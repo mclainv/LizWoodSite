@@ -1,0 +1,148 @@
+{
+  "home": {
+    "title": "Liz Wood - Portfolio",
+    "description": "Home board: selected work by Liz Wood.",
+    "image": "/images/home.png"
+  },
+  "categories": {
+    "concepts": {
+      "title": "Concepts | Liz Wood",
+      "description": "Board of concepts projects by Liz Wood.",
+      "image": "/images/concepts/concepts.png",
+      "projects": {
+        "man-skirts": {
+          "title": "Man Skirts | Concepts | Liz Wood",
+          "description": "Invented description for man-skirts in concepts.",
+          "image": "/images/concepts/man-skirts.png"
+        },
+        "paint-it-black": {
+          "title": "Paint It Black | Concepts | Liz Wood",
+          "description": "Invented description for paint-it-black in concepts.",
+          "image": "/images/concepts/paint-it-black.png"
+        },
+        "pretty-on-the-inside": {
+          "title": "Pretty On The Inside | Concepts | Liz Wood",
+          "description": "Invented description for pretty-on-the-inside in concepts.",
+          "image": "/images/concepts/pretty-on-the-inside.png"
+        }
+      }
+    },
+    "fineart": {
+      "title": "Fineart | Liz Wood",
+      "description": "Board of fineart projects by Liz Wood.",
+      "image": "/images/fineart/fineart.png",
+      "projects": {
+        "boys-with-hoops": {
+          "title": "Boys With Hoops | Fineart | Liz Wood",
+          "description": "Invented description for boys-with-hoops in fineart.",
+          "image": "/images/fineart/boys-with-hoops.png"
+        },
+        "eyes-without-a-face": {
+          "title": "Eyes Without A Face | Fineart | Liz Wood",
+          "description": "Invented description for eyes-without-a-face in fineart.",
+          "image": "/images/fineart/eyes-without-a-face.png"
+        },
+        "figure-study": {
+          "title": "Figure Study | Fineart | Liz Wood",
+          "description": "Invented description for figure-study in fineart.",
+          "image": "/images/fineart/figure-study.png"
+        },
+        "friends-who-skate": {
+          "title": "Friends Who Skate | Fineart | Liz Wood",
+          "description": "Invented description for friends-who-skate in fineart.",
+          "image": "/images/fineart/friends-who-skate.png"
+        },
+        "organ-installation": {
+          "title": "Organ Installation | Fineart | Liz Wood",
+          "description": "Invented description for organ-installation in fineart.",
+          "image": "/images/fineart/organ-installation.png"
+        },
+        "strange-brew": {
+          "title": "Strange Brew | Fineart | Liz Wood",
+          "description": "Invented description for strange-brew in fineart.",
+          "image": "/images/fineart/strange-brew.png"
+        },
+        "sun-queen": {
+          "title": "Sun Queen | Fineart | Liz Wood",
+          "description": "Invented description for sun-queen in fineart.",
+          "image": "/images/fineart/sun-queen.png"
+        }
+      }
+    },
+    "music": {
+      "title": "Music | Liz Wood",
+      "description": "Board of music projects by Liz Wood.",
+      "image": "/images/music/music.png",
+      "projects": {
+        "amyl-and-the-sniffers-merch": {
+          "title": "Amyl And The Sniffers Merch | Music | Liz Wood",
+          "description": "Invented description for amyl-and-the-sniffers-merch in music.",
+          "image": "/images/music/amyl-and-the-sniffers-merch.png"
+        },
+        "band-styling": {
+          "title": "Band Styling | Music | Liz Wood",
+          "description": "Invented description for band-styling in music.",
+          "image": "/images/music/band-styling.png"
+        },
+        "empty-campaign": {
+          "title": "Empty Campaign | Music | Liz Wood",
+          "description": "Invented description for empty-campaign in music.",
+          "image": "/images/music/empty-campaign.png"
+        },
+        "hole-merch": {
+          "title": "Hole Merch | Music | Liz Wood",
+          "description": "Invented description for hole-merch in music.",
+          "image": "/images/music/hole-merch.png"
+        },
+        "running-on-empty-poster": {
+          "title": "Running On Empty Poster | Music | Liz Wood",
+          "description": "Invented description for running-on-empty-poster in music.",
+          "image": "/images/music/running-on-empty-poster.png"
+        },
+        "television-merch": {
+          "title": "Television Merch | Music | Liz Wood",
+          "description": "Invented description for television-merch in music.",
+          "image": "/images/music/television-merch.png"
+        }
+      }
+    },
+    "production": {
+      "title": "Production | Liz Wood",
+      "description": "Board of production projects by Liz Wood.",
+      "image": "/images/production/production.png",
+      "projects": {
+        "capstone-location-shoot": {
+          "title": "Capstone Location Shoot | Production | Liz Wood",
+          "description": "Invented description for capstone-location-shoot in production.",
+          "image": "/images/production/capstone-location-shoot.png"
+        },
+        "capstone-studio-shoot": {
+          "title": "Capstone Studio Shoot | Production | Liz Wood",
+          "description": "Invented description for capstone-studio-shoot in production.",
+          "image": "/images/production/capstone-studio-shoot.png"
+        },
+        "cassidy's-dreamland": {
+          "title": "Cassidy'S Dreamland | Production | Liz Wood",
+          "description": "Invented description for cassidy's-dreamland in production.",
+          "image": "/images/production/cassidy's-dreamland.png"
+        },
+        "homage-to-new-york": {
+          "title": "Homage To New York | Production | Liz Wood",
+          "description": "Invented description for homage-to-new-york in production.",
+          "image": "/images/production/homage-to-new-york.png"
+        },
+        "problem-child": {
+          "title": "Problem Child | Production | Liz Wood",
+          "description": "Invented description for problem-child in production.",
+          "image": "/images/production/problem-child.png"
+        }
+      }
+    },
+    "about": {
+      "title": "About | Liz Wood",
+      "description": "About Liz Wood.",
+      "image": "/images/about/about.png",
+      "projects": {}
+    }
+  }
+}

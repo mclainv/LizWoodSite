@@ -1,0 +1,12 @@
+node_modules
+dist
+.output
+.tanstack
+.nitro
+.vinxi
+.netlify
+.vercel
+.wrangler
+*.log
+.env
+.env.*
