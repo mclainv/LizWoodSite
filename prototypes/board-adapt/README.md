@@ -39,7 +39,9 @@ uniformly scaled to fit both width and height, centred, paper filling the rest. 
 - **C Reflow**: automatic rearrangement computed from the saved layout (see `layout.js`, `reflow()`), vertical scroll. Keeps each Item's rotation, Pin and
   relative size; stagger, slight overlap, stars sprinkled; drops decorative Fixtures (arrows, unmatched labels, most stars). Works for all six Boards.
 - **D Portrait**: a second, hand-written arrangement for a 390-wide phone (`data/portrait-<Board>.json`), scaled with screen width.
-  Exists for **Music** and **Home** only. Other Boards fall back to C and the bar says "no hand layout (C)".
+  Exists for every Board. Home and Music came first; Concepts, Production, Fineart and About were added after round 3, in the same manner as Music:
+  each Project's Items clustered together with its caption beside them. Production puts its Styling Projects under the Styling sign and the rest under Art direction.
+  About is the paragraphs stacked at full width, so its lettering is small (the first paragraph is a 1198 px wide picture drawn at 382 px).
 
 Round 2:
 
@@ -53,7 +55,7 @@ Round 2:
   in view; tap or drag the map to jump. Starts at the left edge.
 
 Round 3, D plus help with scrolling. In D a touch that starts on an Item drags it, and Items cover most of the screen, so the page is hard to scroll
-(issue #21). Each of these is D's hand arrangement with one aid; where D has no hand arrangement they sit on C, as D does:
+(issue #21). Each of these is D's hand arrangement with one aid:
 
 - **H D + rail**: a 36 px strip of bare paper down the right edge, always free to swipe on, with a Pin on a string as the scroll bar. Drag the Pin to scroll
   fast. The Board is drawn about 9% smaller to make room. Items behave as in D.
