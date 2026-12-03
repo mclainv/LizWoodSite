@@ -1,0 +1,52 @@
+{
+  "width": 390,
+  "height": 1936,
+  "nodes": [
+    { "p": "home/EXPLORE.PNG", "x": 8, "y": 4, "w": 62, "z": 300 },
+    { "p": "/assets/LW-LOGO.PNG", "x": 118, "y": 8, "w": 154, "z": 300 },
+    { "p": "home/CONTACT.PNG", "x": 312, "y": 4, "w": 72, "z": 300 },
+    { "p": "/home/speech-bubble-introduction-welcome-to-my-site.png", "x": 36, "y": 112, "w": 318, "z": 250 },
+
+    { "p": "/home/liz-print.png", "x": 188, "y": 360, "w": 202, "z": 20 },
+    { "p": "/home/skateboard.png", "x": 8, "y": 392, "w": 176, "r": -4, "z": 60 },
+    { "p": "/assets/fineart.PNG", "x": 20, "y": 530, "w": 96, "r": -14, "z": 200 },
+    { "p": "/arrows/arrow7.png", "x": 118, "y": 540, "w": 46, "r": 20, "z": 200 },
+    { "p": "home/eyes.png", "x": 4, "y": 628, "w": 200, "r": 10, "z": 62 },
+
+    { "p": "/home/slots.png", "x": 6, "y": 800, "w": 186, "r": 7, "z": 40 },
+    { "p": "home/band-group.png", "x": 176, "y": 810, "w": 208, "r": -13, "z": 42 },
+    { "p": "/home/candy-hearts.png", "x": 236, "y": 936, "w": 130, "r": 17, "z": 44 },
+    { "p": "/assets/music.PNG", "x": 34, "y": 1040, "w": 116, "r": -11, "z": 200 },
+    { "p": "/arrows/arrow4.png", "x": 160, "y": 1034, "w": 30, "r": 70, "z": 200 },
+
+    { "p": "/home/lettering.png", "x": 14, "y": 1110, "w": 160, "r": -2, "z": 86 },
+    { "p": "/home/staircase.png", "x": 214, "y": 1100, "w": 150, "r": -8, "z": 70 },
+    { "p": "/assets/concepts.PNG", "x": 196, "y": 1318, "w": 120, "r": 25, "z": 200 },
+    { "p": "/arrows/arrow10.png", "x": 150, "y": 1318, "w": 38, "r": -154, "z": 200 },
+
+    { "p": "/home/polaroid.png", "x": 10, "y": 1360, "w": 178, "r": -6, "z": 38 },
+    { "p": "home/rabbit.png", "x": 168, "y": 1400, "w": 214, "r": 5, "z": 50 },
+    { "p": "home/black.png", "x": 232, "y": 1500, "w": 136, "r": 18, "z": 89 },
+    { "p": "/assets/production.PNG", "x": 24, "y": 1630, "w": 110, "r": -10, "z": 200 },
+    { "p": "/arrows/arrow8.png", "x": 144, "y": 1650, "w": 40, "r": 30, "z": 200 },
+
+    { "p": "/socials/linkedin.PNG", "x": 40, "y": 1736, "w": 52, "z": 200 },
+    { "p": "/socials/new-york.PNG", "x": 120, "y": 1716, "w": 150, "z": 200 },
+    { "p": "/socials/insta.PNG", "x": 296, "y": 1736, "w": 56, "z": 200 },
+    { "p": "/home/site-credit.png", "x": 20, "y": 1836, "w": 350, "z": 200 },
+
+    { "p": "/stars/star-1.png", "x": 20, "y": 120, "w": 28, "z": 5 },
+    { "p": "/stars/star-4.PNG", "x": 350, "y": 100, "w": 30, "r": 26, "z": 5 },
+    { "p": "/stars/star-7.PNG", "x": 12, "y": 360, "w": 30, "z": 5 },
+    { "p": "/stars/star-3.PNG", "x": 160, "y": 360, "w": 28, "r": 14, "z": 5 },
+    { "p": "/stars/star-9.PNG", "x": 352, "y": 700, "w": 30, "z": 5 },
+    { "p": "/stars/star-12.PNG", "x": 210, "y": 780, "w": 30, "r": -19, "z": 5 },
+    { "p": "/stars/star-5.PNG", "x": 8, "y": 960, "w": 32, "z": 5 },
+    { "p": "/stars/star-8.PNG", "x": 190, "y": 1090, "w": 28, "r": -16, "z": 5 },
+    { "p": "/stars/star-13.PNG", "x": 352, "y": 1300, "w": 30, "z": 5 },
+    { "p": "/stars/star-14.PNG", "x": 8, "y": 1330, "w": 28, "r": 20, "z": 5 },
+    { "p": "/stars/star-2.PNG", "x": 346, "y": 1660, "w": 30, "z": 5 },
+    { "p": "/stars/star-6.PNG", "x": 190, "y": 1680, "w": 28, "r": 16, "z": 5 },
+    { "p": "/stars/star-11.PNG", "x": 10, "y": 1800, "w": 28, "z": 5 }
+  ]
+}

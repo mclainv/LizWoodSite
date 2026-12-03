@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!--
+  PROTOTYPE (throwaway). Question: how should a corkboard page ("Board") adapt from a wide desktop down to an upright phone?
+  Landscape screens: every variant = the one saved arrangement scaled to fit width AND height. Upright screens differ:
+  A Fit = whole Board shrunk to the width | B Pan = fill the height, swipe sideways | C Reflow = auto-rearranged, scroll down | D Portrait = hand-composed 390-wide arrangement (falls back to C).
+  URL: ?variant=A|B|C|D&board=Home|Music|Concepts|Production|Fineart|About  (see README.md)
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>PROTOTYPE - Board adapt</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="hintL" class="edgehint left" hidden>&#8249;&#8249;</div>
+  <div id="hintR" class="edgehint right" hidden>&#8250;&#8250;</div>
+  <div id="progress" hidden><i></i></div>
+  <div id="toast" hidden></div>
+  <pre id="readout" hidden></pre>
+  <div id="bar" role="toolbar" aria-label="Prototype switcher">
+    <button id="prev" aria-label="previous variant">&#9664;</button>
+    <div id="label"><b></b><small></small></div>
+    <button id="next" aria-label="next variant">&#9654;</button>
+    <select id="boardPick" aria-label="Board"></select>
+    <button id="reset" title="re-pin everything">reset</button>
+    <button id="info" aria-label="state readout">i</button>
+  </div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
