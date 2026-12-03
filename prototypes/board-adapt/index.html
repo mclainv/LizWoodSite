@@ -4,7 +4,8 @@
   Landscape screens: every variant = the one saved arrangement scaled to fit width AND height. Upright screens differ:
   A Fit = whole Board shrunk to the width | B Pan = fill the height, swipe sideways | C Reflow = auto-rearranged, scroll down | D Portrait = hand-composed 390-wide arrangement (falls back to C).
   Round 2: E Turn = the saved arrangement turned on its side, scroll down | F One screen = the same turn shrunk to fit, no scrolling | G Pan + map = B with a pinned header and a map of the whole Board.
-  URL: ?variant=A..G&board=Home|Music|Concepts|Production|Fineart|About  (see README.md)
+  Round 3, D plus help with scrolling: H = bare paper margin with a pin on a string | I = swipe scrolls, press and hold lifts a piece | J = a map strip of the whole Board.
+  URL: ?variant=A..J&board=Home|Music|Concepts|Production|Fineart|About  (see README.md)
 -->
 <html lang="en">
 <head>
@@ -20,6 +21,7 @@
   <div id="progress" hidden><i></i></div>
   <div id="pinhead"></div>
   <div id="map" hidden><div class="view"></div></div>
+  <div id="rail" hidden><svg preserveAspectRatio="none"><path fill="none" stroke="#1a1a1a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="thumb"><img alt="scroll"></div></div>
   <div id="toast" hidden></div>
   <pre id="readout" hidden></pre>
   <div id="bar" role="toolbar" aria-label="Prototype switcher">

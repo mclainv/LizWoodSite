@@ -10,7 +10,12 @@ const VARIANTS = [
   { k: "E", name: "Turn" },
   { k: "F", name: "One screen" },
   { k: "G", name: "Pan + map" },
+  { k: "H", name: "D + rail" },
+  { k: "I", name: "D + hold" },
+  { k: "J", name: "D + map" },
 ];
+const RETIRED = ["A", "C"]; // ruled out after round 1: still open by URL, skipped by the arrows
+const RAIL_W = 36; // H: width of the free paper margin that holds the string and pin
 const BOARDS = [["Home", "HomePosition"], ["Music", "Music"], ["Concepts", "Concepts"], ["Production", "Production"], ["Fineart", "Fineart"], ["About", "About"]];
 
 const $ = (id) => document.getElementById(id);
@@ -57,7 +62,7 @@ async function render(keep) {
   const board = await getJson(`data/board-${boardFile(state.board)}.json`);
   const landscape = vw > vh;
   const hasText = board.fixedImages.some((r) => classify(r) === "text"); // About is paragraphs, not a pile: E and F are not built for it
-  let layout, mode, s, sub, warn = false, pinned = null;
+  let layout, mode, s, sub, warn = false, pinned = null, aid = null;
   if (landscape) {
     layout = savedLayout(board);
     s = Math.min(vw / layout.W, vh / layout.H);
@@ -131,7 +136,10 @@ async function render(keep) {
       sub = "no hand layout (C)";
       warn = true;
     }
-    s = vw / layout.W;
+    // round 3: D with something to help the scrolling (a touch that starts on an Item drags it, and Items cover most of the screen)
+    aid = { H: "rail", I: "hold", J: "map" }[state.variant] || null;
+    if (aid) sub = { rail: "margin + pin on a string", hold: "swipe scrolls, hold lifts", map: "map strip" }[aid] + (spec ? "" : " (C)");
+    s = (aid === "rail" ? vw - RAIL_W : vw) / layout.W;
     mode = "scroll";
   }
 
@@ -142,6 +150,7 @@ async function render(keep) {
   current = mount({
     stage: $("stage"), layout, s, mode, vw, vh, resolve, fallen: state.fallen,
     onToast: toast, onFall: () => { updateReadout(); mapRefresh?.(); },
+    ox: aid === "rail" ? 0 : undefined, hold: aid === "hold",
   });
   current.layout = layout;
   current.view = { vw, vh, mode, landscape, s };
@@ -164,7 +173,6 @@ async function render(keep) {
   }
   // G extras: pinned header + map
   $("pinhead").textContent = "";
-  $("map").hidden = !pinned;
   let drawMapView = () => {};
   if (pinned) {
     for (const n of pinned) {
@@ -175,7 +183,12 @@ async function render(keep) {
       img.style.cssText = `width:${w}px;top:${role === "logo" ? 6 : 2}px;` + (role === "explore" ? "left:2px" : role === "contact" ? "right:2px" : `left:${(vw - w) / 2}px`);
       $("pinhead").append(img);
     }
-    const map = $("map"), MW = 164, m = MW / layout.W;
+  }
+  const mapAxis = pinned ? "x" : aid === "map" ? "y" : null;
+  $("map").hidden = !mapAxis;
+  $("map").className = mapAxis === "y" ? "side" : "";
+  if (mapAxis) {
+    const map = $("map"), MW = mapAxis === "x" ? 164 : 56, m = MW / layout.W;
     map.style.width = MW + "px";
     map.style.height = layout.H * m + "px";
     const fillMap = () => {
@@ -189,22 +202,46 @@ async function render(keep) {
     fillMap();
     drawMapView = () => {
       const v = map.querySelector(".view");
-      v.style.left = (sc.scrollLeft / s) * m + "px";
-      v.style.width = (vw / s) * m + "px";
+      if (mapAxis === "x") v.style.cssText = `top:0;bottom:0;left:${(sc.scrollLeft / s) * m}px;width:${(vw / s) * m}px`;
+      else v.style.cssText = `left:0;right:0;top:${(sc.scrollTop / s) * m}px;height:${(vh / s) * m}px`;
     };
-    const jump = (e) => { sc.scrollLeft = ((e.clientX - map.getBoundingClientRect().left) / m) * s - vw / 2; };
+    const jump = (e) => {
+      const r = map.getBoundingClientRect();
+      if (mapAxis === "x") sc.scrollLeft = ((e.clientX - r.left) / m) * s - vw / 2;
+      else sc.scrollTop = ((e.clientY - r.top) / m) * s - vh / 2;
+    };
     map.onpointerdown = (e) => { map.setPointerCapture(e.pointerId); jump(e); };
     map.onpointermove = (e) => { if (map.hasPointerCapture(e.pointerId)) jump(e); };
     mapRefresh = () => setTimeout(fillMap, 0);
   } else mapRefresh = null;
+  // H: a strip of bare paper down the right edge (always free to swipe on) with a pin on a string; drag the pin to scroll
+  const rail = $("rail");
+  rail.hidden = aid !== "rail";
+  let drawRail = () => {};
+  if (aid === "rail") {
+    const top = 10, len = vh - top - 70 - 44; // stops above the switcher bar; 44 = thumb height
+    let d = `M${RAIL_W / 2} ${top}`;
+    for (let y = top + 22; y < top + len + 44; y += 22) d += ` L${(RAIL_W / 2 + Math.sin(y * 0.9) * 1.6).toFixed(1)} ${y}`;
+    rail.querySelector("svg").setAttribute("viewBox", `0 0 ${RAIL_W} ${vh}`);
+    rail.querySelector("path").setAttribute("d", d);
+    const thumb = rail.querySelector(".thumb");
+    thumb.querySelector("img").src = resolve("/tapes/pink_pin.png").file;
+    const maxY = () => sc.scrollHeight - sc.clientHeight;
+    drawRail = () => { thumb.style.top = top + (maxY() ? sc.scrollTop / maxY() : 0) * len + "px"; };
+    let off = 0;
+    thumb.onpointerdown = (e) => { thumb.setPointerCapture(e.pointerId); off = e.clientY - thumb.getBoundingClientRect().top; thumb.classList.add("on"); e.preventDefault(); };
+    thumb.onpointermove = (e) => { if (thumb.hasPointerCapture(e.pointerId)) sc.scrollTop = Math.max(0, Math.min(1, (e.clientY - off - top) / len)) * maxY(); };
+    thumb.onpointerup = thumb.onpointercancel = () => thumb.classList.remove("on");
+  }
   const hint = () => {
+    drawRail();
     const pan = mode === "pan";
     const max = sc.scrollWidth - sc.clientWidth;
     $("hintL").hidden = !pan || sc.scrollLeft < 24;
     $("hintR").hidden = !pan || sc.scrollLeft > max - 24;
     $("progress").hidden = !pan || !!pinned;
-    if (pinned) drawMapView();
-    else if (pan) {
+    if (mapAxis) drawMapView();
+    if (pan && !pinned) {
       const i = $("progress").firstElementChild;
       i.style.left = (sc.scrollLeft / sc.scrollWidth) * 100 + "%";
       i.style.width = (sc.clientWidth / sc.scrollWidth) * 100 + "%";
@@ -253,12 +290,17 @@ async function updateReadout(board) {
   ].filter(Boolean).join("\n");
 }
 
-function setVariant(i) {
-  state.variant = VARIANTS[(i + VARIANTS.length) % VARIANTS.length].k;
+function setVariant(i, dir = 1) {
+  const at = (j) => VARIANTS[((j % VARIANTS.length) + VARIANTS.length) % VARIANTS.length].k;
+  while (RETIRED.includes(at(i))) i += dir;
+  state.variant = at(i);
   state.fallen.clear();
   syncUrl();
   render();
   if (window.innerWidth > window.innerHeight) toast("Landscape: every variant is the same fit-to-screen Board. Turn upright to compare.");
+  else if (state.variant === "H") toast("Swipe the margin, or drag the pin down its string");
+  else if (state.variant === "I") toast("Swipe anywhere to scroll. Press and hold a piece to pick it up, or pull it sideways");
+  else if (state.variant === "J") toast("Drag the little map to move around");
 }
 const idx = () => VARIANTS.findIndex((v) => v.k === state.variant);
 
@@ -268,14 +310,14 @@ for (const [name] of BOARDS) {
   o.value = o.textContent = name;
   $("boardPick").append(o);
 }
-$("prev").onclick = () => setVariant(idx() - 1);
+$("prev").onclick = () => setVariant(idx() - 1, -1);
 $("next").onclick = () => setVariant(idx() + 1);
 $("boardPick").onchange = (e) => { state.board = e.target.value; state.fallen.clear(); syncUrl(); render(); };
 $("reset").onclick = () => { state.fallen.clear(); render(true); };
 $("info").onclick = () => { state.info = !state.info; updateReadout(); };
 window.addEventListener("keydown", (e) => {
   if (e.target.tagName === "SELECT") return;
-  if (e.key === "ArrowLeft") setVariant(idx() - 1);
+  if (e.key === "ArrowLeft") setVariant(idx() - 1, -1);
   if (e.key === "ArrowRight") setVariant(idx() + 1);
 });
 let rt;

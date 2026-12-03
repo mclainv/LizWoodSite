@@ -19,7 +19,7 @@ No build step: the folder is plain HTML + ES modules + CSS with relative URLs, s
 
 ## URL params
 
-- `?variant=A|B|C|D|E|F|G` (default A)
+- `?variant=A|B|C|D|E|F|G|H|I|J` (default A). A and C were ruled out after round 1: they still open by URL, but the arrows skip them.
 - `?board=Home|Music|Concepts|Production|Fineart|About` (default Music)
 - `&info=1` opens the readout. `&scroll=0..1` is a test hook (start position).
 
@@ -52,6 +52,15 @@ Round 2:
 - **G Pan + map**: B, with Explore, logo and Contact pinned to the screen and a small map of the whole Board in the corner. A red frame shows the part
   in view; tap or drag the map to jump. Starts at the left edge.
 
+Round 3, D plus help with scrolling. In D a touch that starts on an Item drags it, and Items cover most of the screen, so the page is hard to scroll
+(issue #21). Each of these is D's hand arrangement with one aid; where D has no hand arrangement they sit on C, as D does:
+
+- **H D + rail**: a 36 px strip of bare paper down the right edge, always free to swipe on, with a Pin on a string as the scroll bar. Drag the Pin to scroll
+  fast. The Board is drawn about 9% smaller to make room. Items behave as in D.
+- **I D + hold**: no extra chrome. A swipe up or down scrolls even when it starts on an Item. To move an Item, press and hold it for 0.28 s until it
+  lifts (it grows a little, gains a shadow, and the phone buzzes where supported), or pull it sideways. A quick tap still opens it; Pins are unchanged.
+- **J D + map**: a strip on the right edge showing the whole Board in miniature, with a red frame around the part in view. Tap or drag it to move. Items behave as in D.
+
 E and F are not built for About (it is paragraphs, not a pile): they fall back to C there and the bar says so.
 
 ## Interaction
@@ -71,7 +80,10 @@ Item drags the Item instead of scrolling (deliberate: that conflict is part of w
 - The old app (`lizwood-client/`) is untouched; no routes are opened.
 
 - E and F are tuned on Home and Music; Concepts, Production and Fineart were only glanced at. Label placement is a search for free paper, not a design.
-- G's map covers a corner of the Board, and is redrawn only when a finger lifts.
+- G's and J's maps cover part of the Board, and are redrawn only when a finger lifts.
+- H, I and J were exercised with emulated touch in headless Chrome (pin drag, swipe on an Item, hold then drag, sideways pull, tap, map tap). How they feel on a real phone,
+  especially I on iPhone Safari, is exactly what needs judging.
+- I with a mouse drags at once, as before: the hold rule is for touch only.
 
 `screenshots/` holds the headless-Chrome captures (emulated 390x844 phone, plus wide screens) used while building this.
 `bun tools/shots.ts <outDir> <name>:<variant>:<board>:<w>:<h>[:<scroll>] ...` retakes them (set PORT to the server's port).

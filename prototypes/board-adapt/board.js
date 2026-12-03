@@ -14,9 +14,10 @@ const PAPER_ASPECT = 3300 / 5100; // height / width of paper.jpg
 
 let topZ = 100000;
 
-// opts: { stage, layout, s, mode: 'fit'|'pan'|'scroll', vw, vh, resolve, fallen:Set, onToast, onFall }
+// opts: { stage, layout, s, mode: 'fit'|'pan'|'scroll', vw, vh, resolve, fallen:Set, onToast, onFall, ox?: left offset override, hold?: bool }
+// hold: a touch on an Item no longer drags at once. Up/down scrolls the page; pressing and holding (HOLD_MS) lifts the Item, and so does pulling it sideways.
 export function mount(opts) {
-  const { stage, layout, s, mode, vw, vh, resolve, fallen, onToast, onFall } = opts;
+  const { stage, layout, s, mode, vw, vh, resolve, fallen, onToast, onFall, hold } = opts;
   const { W, H } = layout;
   stage.textContent = "";
 
@@ -26,7 +27,7 @@ export function mount(opts) {
   if (mode === "scroll") scroller.className = "pan-y";
 
   const sw = W * s, sh = H * s;
-  const ox = Math.max(0, (vw - sw) / 2), oy = Math.max(0, (vh - sh) / 2);
+  const ox = opts.ox ?? Math.max(0, (vw - sw) / 2), oy = Math.max(0, (vh - sh) / 2);
   const sizer = document.createElement("div");
   sizer.id = "sizer";
   sizer.style.cssText = `width:${sw}px;height:${sh}px;margin:${oy}px 0 0 ${ox}px`;
@@ -36,6 +37,7 @@ export function mount(opts) {
   board.id = "board";
   board.style.cssText = `width:${W}px;height:${H}px;transform:scale(${s})`;
   if (mode !== "fit") board.classList.add("clip");
+  if (hold) board.classList.add("hold");
 
   // paper
   if (mode === "pan") {
@@ -106,6 +108,18 @@ export function mount(opts) {
 
   // ---- pointer interaction -------------------------------------------------------------------
   let cur = null;
+  const HOLD_MS = 280;
+  const lift = (c) => {
+    c.type = "drag"; c.moved = true; c.lifted = true;
+    c.n.z = ++topZ; c.el.style.zIndex = c.n.z;
+    c.el.classList.add("lifted");
+    c.el.style.transform = `rotate(${c.n.rot}deg) scale(1.06)`;
+    navigator.vibrate?.(12);
+  };
+  const settle = (c) => { clearTimeout(c.timer); if (c.lifted) { c.el.classList.remove("lifted"); c.el.style.transform = `rotate(${c.n.rot}deg)`; } };
+  board.addEventListener("contextmenu", (e) => e.preventDefault()); // a long press on a picture must not open the browser's image menu
+  // once an Item is in the hand the page must not scroll under it (the touch began on an element that allows vertical panning)
+  board.addEventListener("touchmove", (e) => { if (hold && cur && cur.type === "drag") e.preventDefault(); }, { passive: false });
   board.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const itemEl = e.target.closest(".item");
@@ -114,6 +128,13 @@ export function mount(opts) {
       const n = nodes.get(itemEl.dataset.id);
       const isPin = !!e.target.closest(".pinhit");
       cur = { type: isPin ? "pin" : "drag", n, el: itemEl, id: e.pointerId, sx: e.clientX, sy: e.clientY, nx: n.x, ny: n.y, moved: false };
+      if (hold && !isPin && e.pointerType !== "mouse") {
+        // wait: a still finger lifts the Item after HOLD_MS; until then the browser is free to scroll
+        const c = cur;
+        c.type = "wait";
+        c.timer = setTimeout(() => { if (cur === c && c.type === "wait") { c.sx = c.lx ?? c.sx; c.sy = c.ly ?? c.sy; lift(c); } }, HOLD_MS);
+        return;
+      }
       if (!isPin) { n.z = ++topZ; itemEl.style.zIndex = n.z; }
       e.preventDefault();
     } else if (e.pointerType === "mouse") {
@@ -125,6 +146,13 @@ export function mount(opts) {
   const move = (e) => {
     if (!cur || e.pointerId !== cur.id) return;
     const dx = e.clientX - cur.sx, dy = e.clientY - cur.sy;
+    if (cur.type === "wait") {
+      cur.lx = e.clientX; cur.ly = e.clientY;
+      if (Math.hypot(dx, dy) < 9) return;
+      if (Math.abs(dx) > Math.abs(dy) * 1.3) { cur.sx = e.clientX; cur.sy = e.clientY; clearTimeout(cur.timer); lift(cur); } // a sideways pull picks it up
+      else { clearTimeout(cur.timer); cur = null; } // up or down: it is a scroll, leave it to the browser
+      return;
+    }
     if (!cur.moved && Math.hypot(dx, dy) > 6) cur.moved = true;
     if (!cur.moved) return;
     if (cur.type === "drag") {
@@ -143,14 +171,16 @@ export function mount(opts) {
     if (!cur || e.pointerId !== cur.id) return;
     const c = cur;
     cur = null;
-    if (c.type === "drag") {
+    if (c.timer || c.lifted) settle(c);
+    if (c.type === "wait") onToast(c.n.rec.route ? `would open ${c.n.rec.route}` : "Item has no route (nothing to open)");
+    else if (c.type === "drag") {
       c.el.classList.remove("dragging");
       if (!c.moved) onToast(c.n.rec.route ? `would open ${c.n.rec.route}` : "Item has no route (nothing to open)");
     } else if (c.type === "pin" && !c.moved) fall(c.n, c.el);
   };
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);
-  const cancel = () => { if (cur?.el) cur.el.classList.remove("dragging"); cur = null; };
+  const cancel = () => { if (cur?.el) { cur.el.classList.remove("dragging"); settle(cur); } cur = null; };
   window.addEventListener("pointercancel", cancel);
 
   // simple gravity: acceleration in screen px, converted to Board px; gone once its top leaves the screen / Board

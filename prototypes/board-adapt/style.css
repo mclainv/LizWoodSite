@@ -73,3 +73,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 #map .view { position: absolute; top: 0; bottom: 0; z-index: 2; box-sizing: border-box; border: 2px solid #d4332b; background: rgba(212,51,43,.12); border-radius: 3px; pointer-events: none; }
 /* E / F: a paper-coloured edge around handwriting so a label that does touch a photo stays readable */
 .fix.halo { filter: drop-shadow(0 0 1.5px #f1ecdf) drop-shadow(0 0 2.5px #f1ecdf) drop-shadow(0 0 4px rgba(241,236,223,.9)); }
+
+/* H: the margin. The rail itself lets touches through, so a swipe on the bare paper scrolls natively; only the pin takes hold. */
+#rail { position: fixed; z-index: 2147481400; right: 0; top: 0; bottom: 0; width: 36px; pointer-events: none; border-left: 1px solid rgba(26,26,26,.28); background: linear-gradient(90deg, rgba(60,45,20,.10), rgba(60,45,20,0) 9px); }
+#rail svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#rail .thumb { position: absolute; left: -6px; width: 48px; height: 44px; pointer-events: auto; touch-action: none; cursor: grab; animation: bob 1.1s ease-in-out 3; }
+#rail .thumb img { position: absolute; left: 10px; top: 6px; width: 31px; display: block; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); transition: transform .12s; transform-origin: 40% 80%; }
+#rail .thumb.on img { transform: scale(1.25) rotate(-8deg); }
+@keyframes bob { 50% { transform: translateY(9px); } }
+
+/* I: Items let an up/down swipe through to the page; a lifted Item floats */
+#board.hold .item { touch-action: pan-y; }
+#board.hold .item img { -webkit-touch-callout: none; }
+.item.lifted { filter: drop-shadow(0 10px 12px rgba(0,0,0,.4)); transition: filter .12s; }
+
+/* J: the map as a strip on the right edge */
+#map.side { right: 4px; bottom: auto; top: 50%; transform: translateY(-50%); opacity: .94; }
+#map.side .view { border-width: 2px; }
