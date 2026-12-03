@@ -1,5 +1,5 @@
 // PROTOTYPE wiring: URL params, switcher bar, readout, choosing which layout + scale a variant uses.
-import { savedLayout, reflow, portrait, SAVED } from "./layout.js";
+import { savedLayout, reflow, portrait, turned, classify, DW } from "./layout.js";
 import { mount, makeResolver } from "./board.js";
 
 const VARIANTS = [
@@ -7,6 +7,9 @@ const VARIANTS = [
   { k: "B", name: "Pan" },
   { k: "C", name: "Reflow" },
   { k: "D", name: "Portrait" },
+  { k: "E", name: "Turn" },
+  { k: "F", name: "One screen" },
+  { k: "G", name: "Pan + map" },
 ];
 const BOARDS = [["Home", "HomePosition"], ["Music", "Music"], ["Concepts", "Concepts"], ["Production", "Production"], ["Fineart", "Fineart"], ["About", "About"]];
 
@@ -53,7 +56,8 @@ async function render(keep) {
   lastRender = { vw, vh };
   const board = await getJson(`data/board-${boardFile(state.board)}.json`);
   const landscape = vw > vh;
-  let layout, mode, s, sub, warn = false;
+  const hasText = board.fixedImages.some((r) => classify(r) === "text"); // About is paragraphs, not a pile: E and F are not built for it
+  let layout, mode, s, sub, warn = false, pinned = null;
   if (landscape) {
     layout = savedLayout(board);
     s = Math.min(vw / layout.W, vh / layout.H);
@@ -74,6 +78,49 @@ async function render(keep) {
     s = vw / layout.W;
     mode = "scroll";
     sub = "upright";
+  } else if (state.variant === "E" && hasText) {
+    layout = reflow(board, state.board, (p) => resolve(p)?.vis);
+    s = vw / layout.W;
+    mode = "scroll";
+    sub = "text Board: not built (C)";
+    warn = true;
+  } else if (state.variant === "E") {
+    // the saved arrangement turned on its side: scroll down, pieces about as big as in D
+    layout = turned(board, state.board, (p) => resolve(p)?.vis, { sy: 1.05 });
+    s = vw / layout.W;
+    mode = "scroll";
+    sub = "upright: turned, scrolls";
+  } else if (state.variant === "F" && hasText) {
+    layout = reflow(board, state.board, (p) => resolve(p)?.vis);
+    s = vw / layout.W;
+    mode = "scroll";
+    sub = "text Board: not built (C)";
+    warn = true;
+  } else if (state.variant === "F") {
+    // the same turn, shrunk until the whole Board fits this screen: nothing scrolls
+    const Hd = Math.floor((DW * vh) / vw);
+    // tighter vertical spacing lets the pieces be bigger; take the loosest spacing that still gives decent-sized pieces
+    const fit = (sy) => {
+      const make = (k) => turned(board, state.board, (p) => resolve(p)?.vis, { k, sy, compact: true });
+      let lo = 0.2, hi = 0.95;
+      for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (make(mid).H <= Hd) lo = mid; else hi = mid; }
+      return { k: lo, layout: make(lo) };
+    };
+    let pick = null;
+    for (const sy of [0.85, 0.72, 0.6]) { pick = fit(sy); if (pick.k >= 0.42) break; }
+    layout = pick.layout;
+    layout.H = Hd;
+    s = vw / layout.W;
+    mode = "fit";
+    sub = "upright: turned, no scroll";
+  } else if (state.variant === "G") {
+    // B, with Explore / Logo / Contact pinned to the screen and a small map of the whole Board
+    layout = savedLayout(board);
+    pinned = layout.nodes.filter((n) => ["logo", "explore", "contact"].includes(classify(n.rec)));
+    layout.nodes = layout.nodes.filter((n) => !pinned.includes(n));
+    s = vh / layout.H;
+    mode = "pan";
+    sub = "upright: map + pinned header";
   } else {
     const spec = await getJson(`data/portrait-${state.board}.json`);
     if (spec) {
@@ -94,7 +141,7 @@ async function render(keep) {
   current?.destroy();
   current = mount({
     stage: $("stage"), layout, s, mode, vw, vh, resolve, fallen: state.fallen,
-    onToast: toast, onFall: () => updateReadout(),
+    onToast: toast, onFall: () => { updateReadout(); mapRefresh?.(); },
   });
   current.layout = layout;
   current.view = { vw, vh, mode, landscape, s };
@@ -105,6 +152,7 @@ async function render(keep) {
     const maxX = sc.scrollWidth - sc.clientWidth;
     if (startScroll != null) sc.scrollLeft = startScroll * maxX;
     else if (prevFrac != null) sc.scrollLeft = prevFrac * maxX;
+    else if (pinned) sc.scrollLeft = 0;
     else {
       const logo = layout.nodes.find((n) => /lw-logo/i.test(n.rec.path));
       sc.scrollLeft = Math.max(0, Math.min(maxX, (logo ? logo.x + logo.w / 2 : layout.W / 2) * s - vw / 2));
@@ -114,13 +162,49 @@ async function render(keep) {
     if (startScroll != null) sc.scrollTop = startScroll * maxY;
     else if (prevFracY != null) sc.scrollTop = prevFracY * maxY;
   }
+  // G extras: pinned header + map
+  $("pinhead").textContent = "";
+  $("map").hidden = !pinned;
+  let drawMapView = () => {};
+  if (pinned) {
+    for (const n of pinned) {
+      const role = classify(n.rec), img = document.createElement("img");
+      img.src = resolve(n.rec.path).file;
+      img.alt = n.rec.alt || "";
+      const w = n.w * s * (role === "logo" ? 0.82 : 0.6);
+      img.style.cssText = `width:${w}px;top:${role === "logo" ? 6 : 2}px;` + (role === "explore" ? "left:2px" : role === "contact" ? "right:2px" : `left:${(vw - w) / 2}px`);
+      $("pinhead").append(img);
+    }
+    const map = $("map"), MW = 164, m = MW / layout.W;
+    map.style.width = MW + "px";
+    map.style.height = layout.H * m + "px";
+    const fillMap = () => {
+      map.querySelector(".mini")?.remove();
+      const mini = current.board.cloneNode(true);
+      mini.removeAttribute("id");
+      mini.className = "mini";
+      mini.style.transform = `scale(${m})`;
+      map.prepend(mini);
+    };
+    fillMap();
+    drawMapView = () => {
+      const v = map.querySelector(".view");
+      v.style.left = (sc.scrollLeft / s) * m + "px";
+      v.style.width = (vw / s) * m + "px";
+    };
+    const jump = (e) => { sc.scrollLeft = ((e.clientX - map.getBoundingClientRect().left) / m) * s - vw / 2; };
+    map.onpointerdown = (e) => { map.setPointerCapture(e.pointerId); jump(e); };
+    map.onpointermove = (e) => { if (map.hasPointerCapture(e.pointerId)) jump(e); };
+    mapRefresh = () => setTimeout(fillMap, 0);
+  } else mapRefresh = null;
   const hint = () => {
     const pan = mode === "pan";
     const max = sc.scrollWidth - sc.clientWidth;
     $("hintL").hidden = !pan || sc.scrollLeft < 24;
     $("hintR").hidden = !pan || sc.scrollLeft > max - 24;
-    $("progress").hidden = !pan;
-    if (pan) {
+    $("progress").hidden = !pan || !!pinned;
+    if (pinned) drawMapView();
+    else if (pan) {
       const i = $("progress").firstElementChild;
       i.style.left = (sc.scrollLeft / sc.scrollWidth) * 100 + "%";
       i.style.width = (sc.clientWidth / sc.scrollWidth) * 100 + "%";
@@ -136,6 +220,9 @@ async function render(keep) {
   $("boardPick").value = state.board;
   updateReadout(board);
 }
+
+let mapRefresh = null; // G: redraw the map after an Item moves or falls
+window.addEventListener("pointerup", () => mapRefresh?.());
 
 let boardData = null;
 async function updateReadout(board) {

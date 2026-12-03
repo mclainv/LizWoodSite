@@ -272,3 +272,205 @@ export function portrait(board, spec) {
   }
   return { W: spec.width, H: spec.height, nodes, note: "hand arrangement" + (missing.length ? `; unknown paths: ${missing.join(", ")}` : "") };
 }
+
+// ---- E / F: the saved arrangement turned on its side -------------------------------------------
+// Every Item, label, arrow and star keeps its neighbours: a centre at (x, y) on the wide Board goes to (y, x) on a tall one
+// (left -> top, right -> bottom), pictures stay upright, arrows are mirrored the same way so they still point at their target.
+// Header, big "feature" pictures (Home's welcome bubble and figure) and the footer are re-homed, as in C.
+// opt.k = size factor (default: median Item about 170px wide on a 390 canvas), opt.sy = vertical spacing factor, opt.compact = smaller header/footer.
+export function turned(board, boardName, vis = () => null, opt = {}) {
+  const V = (rec) => vis(rec.path) || [0, 0, 1, 1];
+  const fx = board.fixedImages.map((rec, i) => ({ rec, i, role: classify(rec) }));
+  const byRole = (r) => fx.filter((f) => f.role === r);
+  const items = board.draggableImages.map((rec, i) => ({ rec, i, role: "item" }));
+  const compact = !!opt.compact;
+  const nodes = [];
+  let nid = 0;
+
+  const ws = items.map((it) => (V(it.rec)[2] - V(it.rec)[0]) * it.rec.defaultPosition.width).sort((a, b) => a - b);
+  const median = ws[ws.length >> 1] || 200;
+  const k = opt.k ?? clamp(170 / median, 0.42, 1.2);
+  const sy = opt.sy ?? 1;
+
+  // header: Explore, Logo, Contact, page title under the logo
+  let y = 8;
+  const logo = byRole("logo")[0];
+  if (logo) {
+    const w = Math.min(logo.rec.defaultPosition.width * 0.8, compact ? 118 : 160);
+    const n = fixNode(logo.rec, nid++, (DW - w) / 2, compact ? 4 : 8, w, 0, 1500);
+    nodes.push(n);
+    y = n.y + n.h;
+  }
+  for (const [role, side] of [["explore", 0], ["contact", 1]]) {
+    const e = byRole(role)[0];
+    if (!e) continue;
+    const w = e.rec.defaultPosition.width * (compact ? 0.46 : 0.56);
+    nodes.push(fixNode(e.rec, nid++, side ? DW - w - 4 : 4, 4, w, 0, 1500));
+  }
+  const labels = byRole("label");
+  const title = labels.find((l) => l.rec.defaultPosition.y < 130 && l.rec.defaultPosition.width >= 190);
+  if (title) {
+    const t = title.rec.defaultPosition;
+    const w = Math.min(t.width, compact ? 120 : 150);
+    const n = fixNode(title.rec, nid++, (DW - w) / 2, y - (compact ? 2 : 10), w, t.rotated || 0, 1501);
+    nodes.push(n);
+    y = n.y + n.h;
+  }
+  y += compact ? 2 : 10;
+
+  // intro: the big un-pinned pictures side by side, sharing the width
+  const feats = byRole("feature").sort((a, b) => a.rec.defaultPosition.y - b.rec.defaultPosition.y);
+  let introBottom = y;
+  if (feats.length) {
+    const visW = (f) => (V(f.rec)[2] - V(f.rec)[0]) * f.rec.defaultPosition.width;
+    const fk = Math.min(k * 1.05, (DW - 12) / feats.reduce((s, f) => s + visW(f), 0));
+    const rowH = Math.max(...feats.map((f) => f.rec.defaultPosition.height * fk));
+    let x = (DW - feats.reduce((s, f) => s + visW(f), 0) * fk) / 2;
+    for (const f of feats) {
+      const d = f.rec.defaultPosition, w = d.width * fk, h = d.height * fk;
+      nodes.push(fixNode(f.rec, nid++, x - V(f.rec)[0] * w, y + (rowH - h) / 2, w, d.rotated || 0, 5, h));
+      feats.rects = [...(feats.rects || []), { x0: x, y0: y + (rowH - h) / 2, x1: x + visW(f) * fk, y1: y + (rowH - h) / 2 + h }];
+      x += visW(f) * fk;
+    }
+    introBottom = y + rowH * 0.86; // the pile tucks up under the row a little
+  }
+
+  // the pile: Items, labels, arrows and text, transposed (positions are of the VISIBLE part of each image)
+  const obstacles = []; // rects labels should stay off: header, intro pictures, Items
+  obstacles.push({ x0: 0, y0: 0, x1: DW, y1: y - 6 }, ...(feats.rects || []));
+  const pile = [...items, ...labels.filter((l) => l !== title), ...byRole("arrow"), ...byRole("text")].map((m) => {
+    const d = m.rec.defaultPosition;
+    const kk = m.role === "item" ? k : m.role === "label" ? Math.max(k * 1.1, 0.5) : m.role === "arrow" ? Math.max(k, 0.5) : Math.min(k, (DW - 24) / d.width);
+    const w = d.width * kk, h = d.height * kk, rot = d.rotated || 0;
+    const [a, b, c, e] = m.role === "text" ? [0, 0, 1, 1] : V(m.rec);
+    const { bw, bh } = bbox((c - a) * w, (e - b) * h, rot);
+    const ox = ((a + c) / 2 - 0.5) * w, oy = ((b + e) / 2 - 0.5) * h, tr = (rot * Math.PI) / 180;
+    const rox = ox * Math.cos(tr) - oy * Math.sin(tr), roy = ox * Math.sin(tr) + oy * Math.cos(tr);
+    return { ...m, d, w, h, rot, bw, bh, rox, roy, cx: d.x + d.width / 2 + rox / kk, cy: d.y + d.height / 2 + roy / kk };
+  });
+  const xLo = Math.min(...pile.map((p) => p.cx));
+  const cys = pile.map((p) => p.cy);
+  const midY = (Math.min(...cys) + Math.max(...cys)) / 2;
+  let kxFit = Infinity;
+  for (const p of pile) if (Math.abs(p.cy - midY) > 1 && p.bw < DW - 8) kxFit = Math.min(kxFit, (DW / 2 - 4 - p.bw / 2) / Math.abs(p.cy - midY));
+  const kx = clamp(kxFit, 0.6 * k, (compact ? 1.9 : 1.3) * k);
+  let top = Infinity;
+  for (const p of pile) {
+    p.X = p.bw < DW - 4 ? clamp(DW / 2 + (p.cy - midY) * kx, p.bw / 2 + 2, DW - p.bw / 2 - 2) : DW / 2;
+    p.Y = (p.cx - xLo) * k * sy;
+    top = Math.min(top, p.Y - p.bh / 2);
+  }
+  for (const p of pile) p.Y += introBottom - top;
+  const rectOf = (p, dx = 0, dy = 0) => ({ x0: p.X + dx - p.bw / 2, y0: p.Y + dy - p.bh / 2, x1: p.X + dx + p.bw / 2, y1: p.Y + dy + p.bh / 2 });
+  const over = (r, list) => list.reduce((s, o) => s + Math.max(0, Math.min(r.x1, o.x1) - Math.max(r.x0, o.x0)) * Math.max(0, Math.min(r.y1, o.y1) - Math.max(r.y0, o.y0)), 0) / ((r.x1 - r.x0) * (r.y1 - r.y0));
+  for (const p of pile) if (p.role === "item" || p.role === "text") obstacles.push(rectOf(p));
+  let pileBottom = Math.max(...pile.map((p) => p.Y + p.bh / 2));
+
+  // Labels were at the rim of the wide Board; turned, some land on a picture. Move each to free paper beside the Items it names
+  // (a label's file name equals its Items' route tail), and re-aim its arrow from the label at the nearest of those Items.
+  const pileLabels = pile.filter((p) => p.role === "label");
+  const pileItems = pile.filter((p) => p.role === "item");
+  const arrowsOf = new Map(pileLabels.map((l) => [l, []]));
+  for (const a of pile.filter((p) => p.role === "arrow")) {
+    let best = null, bd = 150;
+    for (const l of pileLabels) { const dd = Math.hypot(l.cx - a.cx, l.cy - a.cy); if (dd < bd) { bd = dd; best = l; } }
+    if (best) arrowsOf.get(best).push(a);
+  }
+  const gap = (r, o) => Math.hypot(Math.max(0, o.x0 - r.x1, r.x0 - o.x1), Math.max(0, o.y0 - r.y1, r.y0 - o.y1));
+  const placedLabels = [];
+  const R = 240;
+  for (const l of pileLabels) {
+    const slug = fileSlug(l.rec.path);
+    const group = pileItems.filter((p) => routeSlug(p.rec.route) === slug);
+    const arrows = arrowsOf.get(l);
+    const aLen = arrows.length ? Math.max(arrows[0].w, arrows[0].h) : 0;
+    const g0 = arrows.length ? aLen * 0.8 : 3;
+    let best = null;
+    for (let dy = -R; dy <= R; dy += 8) for (let dx = -R; dx <= R; dx += 8) {
+      const r = rectOf(l, dx, dy);
+      if (r.x0 < 3 || r.x1 > DW - 3 || r.y1 > pileBottom + 60) continue;
+      const lo = over(r, obstacles) + 8 * over(r, placedLabels);
+      let cost = 700 * Math.max(0, lo - 0.04) + 0.25 * Math.hypot(dx, dy);
+      if (group.length) {
+        const mine = Math.min(...group.map((q) => gap(r, rectOf(q))));
+        const others = Math.min(Infinity, ...pileItems.filter((q) => !group.includes(q)).map((q) => gap(r, rectOf(q))));
+        cost += 1.3 * Math.abs(mine - g0) + 2 * Math.max(0, mine + 14 - others); // beside its own Items, and not nearer to someone else's
+      }
+      else cost += 0.75 * Math.hypot(dx, dy) + 60 * arrows.reduce((s, a) => s + over(rectOf(a, dx, dy), obstacles), 0);
+      if (!best || cost < best.cost) best = { dx, dy, cost };
+    }
+    if (best) for (const q of [l, ...arrows]) { q.X += best.dx; q.Y += best.dy; }
+    const lr = rectOf(l);
+    if (group.length) {
+      const target = group.reduce((m, q) => (gap(lr, rectOf(q)) < gap(lr, rectOf(m)) ? q : m));
+      const tr = rectOf(target);
+      for (const a of arrows) {
+        const alpha = a.d.height / a.d.width > 1.5 ? -90 : -42; // which way the drawing points unrotated: the tall arrows point up, the square ones up and to the right
+        let tx = clamp(l.X, tr.x0, tr.x1), ty = clamp(l.Y, tr.y0, tr.y1);
+        if (Math.hypot(tx - l.X, ty - l.Y) < 1) { tx = target.X; ty = target.Y; }
+        const th = Math.atan2(ty - l.Y, tx - l.X), D = Math.hypot(tx - l.X, ty - l.Y);
+        const edge = Math.min(l.bw / 2 / Math.max(1e-6, Math.abs(Math.cos(th))), l.bh / 2 / Math.max(1e-6, Math.abs(Math.sin(th))));
+        const dist = edge + Math.max(aLen / 2 + 1, (D - edge) / 2);
+        a.X = l.X + Math.cos(th) * dist;
+        a.Y = l.Y + Math.sin(th) * dist;
+        a.aim = (th * 180) / Math.PI - alpha;
+      }
+    } else {
+      for (const a of arrows) { // mirrored arrow: slide it clear of its own label
+        const dx = a.X - l.X, dy = a.Y - l.Y, dl = Math.hypot(dx, dy) || 1;
+        for (let i = 0; i < 20 && over(rectOf(a), [lr]) > 0.05; i++) { a.X += (dx / dl) * 5; a.Y += (dy / dl) * 5; }
+      }
+    }
+    placedLabels.push(lr, ...arrows.map((a) => rectOf(a)));
+  }
+
+  let bottom = introBottom;
+  for (const p of pile) {
+    const x = p.X - p.rox - p.w / 2, yy = p.Y - p.roy - p.h / 2;
+    bottom = Math.max(bottom, p.Y + p.bh / 2);
+    const z = 10 + (p.d.z || 0);
+    if (p.role === "item") nodes.push(itemNode(p.rec, nid++, x, yy, p.w, p.rot, z, p.h));
+    else {
+      const n = fixNode(p.rec, nid++, x, yy, p.w, p.rot, z + (p.role === "label" || p.role === "arrow" ? 400 : 0), p.h);
+      if (p.role === "arrow" && p.aim != null) { n.rot = p.aim; n.x = p.X - p.w / 2; n.y = p.Y - p.h / 2; }
+      else if (p.role === "arrow") n.tf = `matrix(0,1,1,0,0,0) rotate(${p.rot}deg)`; // mirrored across the diagonal, like its position
+      if (p.role === "label" || p.role === "arrow") n.halo = true;
+      nodes.push(n);
+    }
+  }
+
+  // stars: same turn, spread over the whole pile
+  const stars = byRole("star").filter((_, i) => !compact || i % 2 === 0);
+  for (const s of stars) {
+    const d = s.rec.defaultPosition, w = d.width * Math.max(k, 0.6), h = d.height * (w / d.width);
+    const sx = ((d.y + d.height / 2) / SAVED.H) * (DW - w), sY = introBottom + ((d.x + d.width / 2) / SAVED.W) * (bottom - introBottom) - h / 2;
+    nodes.push(fixNode(s.rec, nid++, sx, sY, w, d.rotated || 0, 10 + (d.z || 0), h));
+  }
+
+  // footer: landmark sign flanked by social icons, then the credit line
+  y = bottom + (compact ? 4 : 16);
+  const lm = byRole("landmark")[0], socials = byRole("social");
+  if (lm || socials.length) {
+    let rowH = 0;
+    const lw = compact ? 110 : 150, sw = compact ? 38 : 50;
+    if (lm) {
+      const d = lm.rec.defaultPosition, h = d.height * (lw / d.width);
+      nodes.push(fixNode(lm.rec, nid++, (DW - lw) / 2, y, lw, 0, 1500, h));
+      rowH = h;
+    }
+    socials.forEach((s, si) => {
+      const d = s.rec.defaultPosition, h = d.height * (sw / d.width);
+      const x = lm ? (si % 2 ? DW / 2 + lw / 2 + 10 : DW / 2 - lw / 2 - 10 - sw) : DW / 2 + (si - (socials.length - 1) / 2) * 70 - sw / 2;
+      nodes.push(fixNode(s.rec, nid++, x, y + (rowH ? rowH / 2 - h / 2 : 0), sw, 0, 1500, h));
+      rowH = Math.max(rowH, h);
+    });
+    y += rowH + (compact ? 2 : 12);
+  }
+  const credit = byRole("credit")[0];
+  if (credit) {
+    const d = credit.rec.defaultPosition, w = Math.min(DW - 40, d.width), h = d.height * (w / d.width);
+    nodes.push(fixNode(credit.rec, nid++, (DW - w) / 2, y, w, 0, 1500, h));
+    y += h + 8;
+  }
+  return { W: DW, H: Math.ceil(y + 62), nodes, note: `saved arrangement turned on its side; size factor ${k.toFixed(2)}` };
+}

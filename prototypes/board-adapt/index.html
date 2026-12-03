@@ -3,7 +3,8 @@
   PROTOTYPE (throwaway). Question: how should a corkboard page ("Board") adapt from a wide desktop down to an upright phone?
   Landscape screens: every variant = the one saved arrangement scaled to fit width AND height. Upright screens differ:
   A Fit = whole Board shrunk to the width | B Pan = fill the height, swipe sideways | C Reflow = auto-rearranged, scroll down | D Portrait = hand-composed 390-wide arrangement (falls back to C).
-  URL: ?variant=A|B|C|D&board=Home|Music|Concepts|Production|Fineart|About  (see README.md)
+  Round 2: E Turn = the saved arrangement turned on its side, scroll down | F One screen = the same turn shrunk to fit, no scrolling | G Pan + map = B with a pinned header and a map of the whole Board.
+  URL: ?variant=A..G&board=Home|Music|Concepts|Production|Fineart|About  (see README.md)
 -->
 <html lang="en">
 <head>
@@ -17,6 +18,8 @@
   <div id="hintL" class="edgehint left" hidden>&#8249;&#8249;</div>
   <div id="hintR" class="edgehint right" hidden>&#8250;&#8250;</div>
   <div id="progress" hidden><i></i></div>
+  <div id="pinhead"></div>
+  <div id="map" hidden><div class="view"></div></div>
   <div id="toast" hidden></div>
   <pre id="readout" hidden></pre>
   <div id="bar" role="toolbar" aria-label="Prototype switcher">

@@ -63,7 +63,7 @@ export function mount(opts) {
     const box = document.createElement("div");
     box.className = n.kind === "item" ? "item" : "fix";
     box.dataset.id = n.id;
-    box.style.cssText = `left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px;z-index:${n.z};transform:rotate(${n.rot}deg)`;
+    box.style.cssText = `left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px;z-index:${n.z};transform:${n.tf || `rotate(${n.rot}deg)`}`;
     if (fallen.has(n.id)) box.style.display = "none";
     const pic = document.createElement("img");
     pic.src = img.file;
@@ -92,7 +92,7 @@ export function mount(opts) {
       els.set(n.id, box);
     } else {
       // Fixture: the <img> itself is the positioned element (as in Fixed.jsx)
-      pic.className = "fix";
+      pic.className = "fix" + (n.halo ? " halo" : "");
       pic.style.cssText = box.style.cssText;
       pic.dataset.id = n.id;
       board.append(pic);

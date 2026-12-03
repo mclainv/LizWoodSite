@@ -2,7 +2,10 @@
 
 **PROTOTYPE. Throwaway code. Not for production, not reviewed, no tests.** It exists to answer one question for a portfolio site:
 how should a corkboard page ("Board": paper background, pinned images at absolute pixel positions, arranged for a ~1500 x 860 window)
-adapt from a wide desktop down to a phone held upright? A developer and the artist flip between four variants on real phones and judge.
+adapt from a wide desktop down to a phone held upright? A developer and the artist flip between the variants on real phones and judge.
+
+Round 1 was A to D. The verdict: B and D were the best. B looks familiar but hides content off to the sides; D is tidy on Music but its Home
+lost the pile. Round 2 (E, F, G) tries to keep B's familiar arrangement without the sideways hiding.
 
 ## Run
 
@@ -16,7 +19,7 @@ No build step: the folder is plain HTML + ES modules + CSS with relative URLs, s
 
 ## URL params
 
-- `?variant=A|B|C|D` (default A)
+- `?variant=A|B|C|D|E|F|G` (default A)
 - `?board=Home|Music|Concepts|Production|Fineart|About` (default Music)
 - `&info=1` opens the readout. `&scroll=0..1` is a test hook (start position).
 
@@ -25,7 +28,7 @@ the picker changes Board, `reset` re-pins everything, `i` toggles a readout (vie
 
 ## What is shown
 
-**Screens wider than tall (desktop, laptop, landscape phone): all four variants are identical.** The one saved arrangement (1500 x 860),
+**Screens wider than tall (desktop, laptop, landscape phone): all variants are identical.** The one saved arrangement (1500 x 860),
 uniformly scaled to fit both width and height, centred, paper filling the rest. Turn the phone upright to compare.
 
 **Screens taller than wide:**
@@ -37,6 +40,19 @@ uniformly scaled to fit both width and height, centred, paper filling the rest. 
   relative size; stagger, slight overlap, stars sprinkled; drops decorative Fixtures (arrows, unmatched labels, most stars). Works for all six Boards.
 - **D Portrait**: a second, hand-written arrangement for a 390-wide phone (`data/portrait-<Board>.json`), scaled with screen width.
   Exists for **Music** and **Home** only. Other Boards fall back to C and the bar says "no hand layout (C)".
+
+Round 2:
+
+- **E Turn**: the saved arrangement turned on its side (`layout.js`, `turned()`). A piece at (x, y) on the wide Board goes to (y, x) on a tall one, so
+  left becomes top and every piece keeps its neighbours; pictures stay upright. Explore, logo and Contact become a header, Home's welcome bubble and figure
+  an intro row, socials and credit a footer. Labels are moved to free paper beside the Items they name and their arrows re-aimed. Vertical scroll,
+  pieces about as big as in D. Home is about 1.7 screens, Music about 1.9 (390 x 844). No second arrangement to make by hand.
+- **F One screen**: the same turn, shrunk until the whole Board fits the screen. Nothing scrolls, so nothing can be missed and a touch never has to
+  choose between dragging and scrolling. The cost is size: pieces are about 100 px wide on a 390 x 844 screen, less on a shorter one.
+- **G Pan + map**: B, with Explore, logo and Contact pinned to the screen and a small map of the whole Board in the corner. A red frame shows the part
+  in view; tap or drag the map to jump. Starts at the left edge.
+
+E and F are not built for About (it is paragraphs, not a pile): they fall back to C there and the bar says so.
 
 ## Interaction
 
@@ -54,4 +70,8 @@ Item drags the Item instead of scrolling (deliberate: that conflict is part of w
 - Pin tap area is padded to about 26 screen px, so in A the tap target is larger than the drawn Pin.
 - The old app (`lizwood-client/`) is untouched; no routes are opened.
 
+- E and F are tuned on Home and Music; Concepts, Production and Fineart were only glanced at. Label placement is a search for free paper, not a design.
+- G's map covers a corner of the Board, and is redrawn only when a finger lifts.
+
 `screenshots/` holds the headless-Chrome captures (emulated 390x844 phone, plus wide screens) used while building this.
+`bun tools/shots.ts <outDir> <name>:<variant>:<board>:<w>:<h>[:<scroll>] ...` retakes them (set PORT to the server's port).

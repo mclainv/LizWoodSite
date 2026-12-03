@@ -62,3 +62,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
   #label { min-width: 70px; } #label b { font-size: 13px; }
   #toast { bottom: 46px; } #readout { bottom: 42px; }
 }
+
+/* G: header pinned to the screen, and a map of the whole Board (tap or drag it to jump) */
+#pinhead { position: fixed; z-index: 2147481000; left: 0; right: 0; top: 0; height: 0; pointer-events: none; }
+#pinhead img { position: absolute; display: block; }
+#map { position: fixed; z-index: 2147481500; right: 6px; bottom: calc(62px + env(safe-area-inset-bottom)); overflow: hidden; touch-action: none; cursor: pointer;
+  background: #e9e3d6 url(paper.jpg) center / cover; border: 2px solid #14171c; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+#map .mini { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+#map .mini * { pointer-events: none !important; }
+#map .view { position: absolute; top: 0; bottom: 0; z-index: 2; box-sizing: border-box; border: 2px solid #d4332b; background: rgba(212,51,43,.12); border-radius: 3px; pointer-events: none; }
+/* E / F: a paper-coloured edge around handwriting so a label that does touch a photo stays readable */
+.fix.halo { filter: drop-shadow(0 0 1.5px #f1ecdf) drop-shadow(0 0 2.5px #f1ecdf) drop-shadow(0 0 4px rgba(241,236,223,.9)); }
