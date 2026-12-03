@@ -1,0 +1,7 @@
+// PROTOTYPE: uploads this folder to Cloudflare as static files only (no backend code).
+// Deploy with: npx wrangler deploy   (run from this folder)
+{
+  "name": "lizwood-board-prototype",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." }
+}
