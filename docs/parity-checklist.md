@@ -4,7 +4,7 @@ What lizwood.world does today, written so the rebuild can be judged against it. 
 
 - **Keep** lines are unmarked: the rebuild has to do the same thing, or do it better on purpose.
 - **Drop** marks a bug or an accident. Leave it behind instead of copying it.
-- **Decide** marks behaviour whose intent is unclear. Each one is listed again under [Needs a decision](#needs-a-decision).
+- Seven lines were once marked **Decide**, because the code did not show whether the behaviour was meant. All seven are settled: each is now a keep or a **Drop** that says what replaces it, and the answers are listed under [Decided](#decided).
 
 **How this was checked.** The app was read in full at commit `f6c4d82`, and the public pages of the live site were exercised on 2026-12-02 with a scripted desktop browser at several window sizes. Phone results come from emulated touch in that browser, not a real phone. The Editor was read but not operated, because it writes straight to the live database; every Editor line is from the code.
 
@@ -77,7 +77,9 @@ What lizwood.world does today, written so the rebuild can be judged against it. 
 - [ ] **Drop**: opening an Item's link reloads the whole site, unlike the menu, which changes page in place.
 - [ ] **Drop**: Items are not links to the browser, so they cannot be opened in a new tab, reached by keyboard, or read as links by a screen reader.
 - [ ] **Drop**: one Concepts Item links to `/concepts/man-skirt`, which is not a Project (the Project is `man-skirts`).
-- [ ] **Decide**: the one About Item has no link, so pressing it does nothing.
+- [ ] An Item may have no link. Pressing it then does nothing; it only moves and falls.
+- [ ] The links Liz sets on Items open Categories and Projects only.
+- [ ] **Drop**: the one About Item, Liz's signed polaroid, has no link. Decided: it opens her Instagram in a new tab. This is the single Item that opens an outside address, and the developer wires it in.
 
 ### Unpinning and the fall
 
@@ -88,7 +90,8 @@ What lizwood.world does today, written so the rebuild can be judged against it. 
 - [ ] Clicking a Pin does not open the Item's link.
 - [ ] Tapping a Pin on a phone unpins the Item too (emulated).
 - [ ] **Drop**: Pins are small targets for a finger. 56 of the 62 are under 44 pixels across their narrow side, and 36 are under 24.
-- [ ] **Decide**: how fast the fall is. Today it depends on how many Items the Board has, which is an accident: every Item on the Board starts its own copy of the animation for the one that was unpinned. Observed: the lone About Item takes 3.2 seconds to fall 390 pixels; a Home Item (10 Items) takes 1.5 seconds to fall 620; a Concepts Item (16 Items) takes 1.3 seconds to fall 480.
+- [ ] The fall is the quick drop Home has today: about 1.5 seconds to fall 620 pixels, pause included. Decided: every Board uses that one speed.
+- [ ] **Drop**: the speed of the fall depends on how many Items the Board has, which is an accident: every Item on the Board starts its own copy of the animation for the one that was unpinned. Observed: the lone About Item takes 3.2 seconds to fall 390 pixels; a Home Item (10 Items) takes 1.5 seconds to fall 620; a Concepts Item (16 Items) takes 1.3 seconds to fall 480.
 
 ## Fixtures
 
@@ -97,17 +100,17 @@ What lizwood.world does today, written so the rebuild can be judged against it. 
 - [ ] The logo goes to Home. On Home this resets the Board.
 - [ ] The contact sign starts an email to Liz (the address is in `src/components/images/Fixed.jsx`).
 - [ ] On Home, the LinkedIn and Instagram signs open her profiles in a new tab, and her portrait goes to the About Board.
-- [ ] All other Fixtures do nothing when clicked, including the "New York, NY" sign and every Category and Project label.
+- [ ] All other Fixtures do nothing when clicked, including the "New York, NY" sign and signs that caption no Items, such as "Styling" and "Art direction" on the Production Board.
 - [ ] **Drop**: which Fixture does what is decided by searching the image's file name for a word. On the Fine art Board the "AV installation" label opens Liz's Instagram, because its file name contains "insta".
 - [ ] **Drop**: clickable Fixtures are plain images with a click handler, so they are invisible to keyboards and screen readers.
-- [ ] **Decide**: Category and Project labels look like headings for the Items next to them but are not clickable.
+- [ ] **Drop**: Labels look like headings for the Items next to them but are not clickable. Decided: a Label opens the Category or Project of the Items beside it. Each Label stores its own link, set the same way as an Item's; nothing is worked out from its file name or from which Item is nearest.
 
 ## Cursors
 
 - [ ] The whole site uses Liz's hand-drawn cursor instead of the system arrow.
 - [ ] Anything that acts on a click shows the hand-drawn pointing hand: links, clickable Fixtures, Pins, Gallery images and the full-size viewer.
 - [ ] Items show the hand-drawn grabbing hand.
-- [ ] **Decide**: the grabbing hand is shown whenever the pointer is over an Item, not only while dragging, and there is no separate open-hand cursor.
+- [ ] The grabbing hand is shown whenever the pointer is over an Item, not only while dragging, and there is no separate open-hand cursor. Decided: keep.
 
 ## Menu
 
@@ -127,7 +130,8 @@ What lizwood.world does today, written so the rebuild can be judged against it. 
 
 - [ ] The window is split into a sidebar on the left third and the Gallery on the right two thirds, both on the paper background.
 - [ ] **Drop**: the split is the same on a phone, which leaves a 130-pixel sidebar and a 260-pixel Gallery at 390 wide.
-- [ ] **Decide**: a Project page shows no title and no text. The Project's name appears only as the highlighted sidebar entry, and its description is an image in the Gallery.
+- [ ] A Project page shows no typed title and no typed text. The Project's name appears only as the highlighted sidebar entry, and its Description is an image in the Gallery. Decided: keep the look.
+- [ ] **Drop**: a Project's name and the words of its Description exist only as pictures. Decided: both are also stored as text, used for the browser tab, link previews and screen readers, and not shown on the page.
 
 ### Sidebar
 
@@ -143,19 +147,19 @@ What lizwood.world does today, written so the rebuild can be judged against it. 
 
 - [ ] The Gallery is a single column of full-width images that scrolls on its own; the sidebar stays put.
 - [ ] Order is by file name. Files are numbered (`1…`, `2…`) to set it.
-- [ ] Each Project has one description image. It is always shown second, wherever its file name sorts.
-- [ ] A video plays inline, muted, starting on its own, with the browser's controls, and does not loop. One Project has a video today (the organ installation, a 92 MB file that sorts first).
+- [ ] Each Project has one Description image. It is always shown second, wherever its file name sorts.
+- [ ] A video plays inline, with the browser's controls, and does not loop. One Project has a video today (the organ installation, a 92 MB file that sorts first).
 - [ ] **Drop**: a Project's content is whatever files are in its folder under `public/projects`, baked into the app when the site is built. Changing a Gallery means changing files and redeploying.
 - [ ] **Drop**: alternative text is the file name (for example "1hearts-tanktop").
 - [ ] **Drop**: a video file whose extension is in capitals (`.MP4`) is silently left out, and a `.mov` file would be shown as a broken image.
-- [ ] **Decide**: the video starts playing by itself.
+- [ ] **Drop**: the video starts playing by itself, muted, as soon as the page opens. Decided: it shows a still frame and starts, with sound, only when the visitor presses play.
 
 ### Full-size viewer
 
 - [ ] Clicking a Gallery image opens it large, centred on a dark, blurred backdrop over the whole window.
 - [ ] Clicking anywhere, including on the image, closes it.
 - [ ] **Drop**: Escape does not close it, and there is no close button.
-- [ ] **Decide**: there is no way to step to the next or previous image without closing the viewer.
+- [ ] **Drop**: there is no way to step to the next or previous image without closing the viewer. Decided: the viewer steps through the Gallery in order, by arrows, arrow keys and a swipe on a phone.
 
 ## The Editor
 
@@ -211,14 +215,16 @@ These are gaps the rebuild is meant to close, listed so nobody looks for them in
 - `public/test.json`, an early layout export served publicly.
 - The committed copies of `src/data/menuStructure.ts` and `src/data/projectImages.ts`, which are regenerated on every start and build.
 
-## Needs a decision
+## Decided
 
-Each of these is marked **Decide** above. They are for the developer, on Liz's behalf.
+These seven were marked **Decide** until the developer settled them on Liz's behalf on 2026-12-03, in [Which unclear behaviours of the current site are intended?](https://github.com/mclainv/LizWoodSite/issues/15). The lines above carry the same answers in place.
 
-1. **Fall speed.** The fall has no single speed today. Which one is right: the slow drift of the About Board, the quick drop of the busy Boards, or something else?
-2. **The About Item.** Should it link somewhere, or is an Item that only moves and falls intended?
-3. **Category and Project labels.** Should the hand-lettered labels on Boards become links to what they name?
-4. **Grabbing cursor.** Keep the grabbing hand on hover, or show an open hand until the Item is actually held?
-5. **Project title and text.** Is a page with no title and an image for its description intended, or a stand-in for text that was never built?
-6. **Video.** Should a Gallery video start by itself?
-7. **Full-size viewer.** Should it step between images, or stay a one-image view?
+1. **Fall speed.** One speed on every Board: the quick drop Home has today.
+2. **The About Item.** Liz's signed polaroid opens her Instagram in a new tab, wired in by the developer. Otherwise an Item's link is optional, and the links Liz sets open only Categories and Projects.
+3. **Labels.** A Label opens the Category or Project of the Items beside it, through a link stored on the Label itself. Signs that caption nothing stay plain.
+4. **Grabbing cursor.** Kept: the grabbing hand shows whenever the pointer is over an Item.
+5. **Project title and text.** The page keeps its look, with no typed text. The Project's name and the words of its Description are also stored as text for the browser tab, link previews and screen readers.
+6. **Video.** It waits for the visitor to press play, and plays with sound.
+7. **Full-size viewer.** It steps to the next and previous image.
+
+Left to the prototypes: the exact fall on a phone (touch), and the video's still frame and how stepping looks (navigation and Project pages).

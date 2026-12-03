@@ -22,6 +22,10 @@ _Avoid_: Fixed image, fixed
 The tack, tape or clip that holds an Item to a Board.
 _Avoid_: Tape, tack (these are kinds of Pin)
 
+**Label**:
+A Fixture of hand-lettered words that names the Category or Project of the Items beside it and opens it.
+_Avoid_: Caption, heading
+
 ### Content
 
 **Category**:
@@ -34,6 +38,9 @@ One body of work within a Category, with its own page.
 **Gallery**:
 The ordered set of images and videos shown on a Project's page.
 _Avoid_: Image gallery, pictures
+
+**Description**:
+A Project's hand-lettered text about the work, shown as an image in its Gallery, with the same words also kept as text.
 
 ### Administration
 
