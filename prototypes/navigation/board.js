@@ -1,0 +1,224 @@
+// PROTOTYPE Board renderer + pointer interaction (drag Item, tap Pin to drop, tap Item for a toast, mouse pan).
+// Drawing rules copied from the old app's Draggable.jsx / Fixed.jsx: absolute left/top, rotate() about the element centre,
+// Pin absolutely positioned inside its Item and rotated about its own centre.
+
+import { norm } from "./layout.js";
+
+export function makeResolver(manifest) {
+  const lower = new Map();
+  for (const [k, v] of Object.entries(manifest)) lower.set(norm(k).toLowerCase(), v);
+  return (p) => manifest[p] || manifest[norm(p)] || lower.get(norm(p).toLowerCase()) || null;
+}
+
+const PAPER_ASPECT = 3300 / 5100; // height / width of paper.jpg
+
+let topZ = 100000;
+
+// opts: { stage, layout, s, mode: 'fit'|'pan'|'scroll', vw, vh, resolve, fallen:Set, onOpen(node), onFall, fixLink(node) -> link|null, onFix(node, link), ox?, hold? }
+// (navigation prototype: a pressed Item calls onOpen, and a Fixture with a link is pressable and calls onFix)
+// hold: a touch on an Item no longer drags at once. Up/down scrolls the page; pressing and holding (HOLD_MS) lifts the Item, and so does pulling it sideways.
+export function mount(opts) {
+  const { stage, layout, s, mode, vw, vh, resolve, fallen, onOpen, onFall, hold } = opts;
+  const { W, H } = layout;
+  stage.textContent = "";
+
+  const scroller = document.createElement("div");
+  scroller.id = "scroller";
+  if (mode === "pan") scroller.className = "pan-x";
+  if (mode === "scroll") scroller.className = "pan-y";
+
+  const sw = W * s, sh = H * s;
+  const ox = opts.ox ?? Math.max(0, (vw - sw) / 2), oy = Math.max(0, (vh - sh) / 2);
+  const sizer = document.createElement("div");
+  sizer.id = "sizer";
+  sizer.style.cssText = `width:${sw}px;height:${sh}px;margin:${oy}px 0 0 ${ox}px`;
+  if (mode === "scroll") sizer.style.marginBottom = "0";
+
+  const board = document.createElement("div");
+  board.id = "board";
+  board.style.cssText = `width:${W}px;height:${H}px;transform:scale(${s})`;
+  if (mode !== "fit") board.classList.add("clip");
+  if (hold) board.classList.add("hold");
+
+  // paper
+  if (mode === "pan") {
+    const p = document.createElement("div");
+    p.className = "paper";
+    p.style.cssText = `top:0;height:100%;background-size:cover`;
+    board.append(p);
+  } else if (mode === "scroll") {
+    const stripH = W * PAPER_ASPECT;
+    for (let i = 0, y = 0; y < H; i++, y += stripH) {
+      const p = document.createElement("div");
+      p.className = "paper" + (i % 2 ? " flip" : "");
+      p.style.cssText = `top:${y}px;height:${stripH + 1}px`;
+      board.append(p);
+    }
+  }
+
+  const els = new Map();
+  const nodes = new Map();
+  let missing = 0;
+  for (const n of layout.nodes) {
+    const img = resolve(n.rec.path);
+    if (!img) { missing++; console.warn("no image for", n.rec.path); continue; }
+    nodes.set(n.id, n);
+    const box = document.createElement("div");
+    box.className = n.kind === "item" ? "item" : "fix";
+    box.dataset.id = n.id;
+    box.style.cssText = `left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px;z-index:${n.z};transform:${n.tf || `rotate(${n.rot}deg)`}`;
+    if (fallen.has(n.id)) box.style.display = "none";
+    const pic = document.createElement("img");
+    pic.src = img.file;
+    pic.alt = n.rec.alt || "";
+    pic.draggable = false;
+    pic.decoding = "async";
+    if (n.kind === "item") {
+      pic.className = "pic";
+      box.append(pic);
+      const pr = resolve(n.pin.src);
+      if (pr) {
+        // tap target: at least ~26 screen px, but never more than 60% of the Item
+        const cx = n.pin.x + n.pin.w / 2, cy = n.pin.y + n.pin.h / 2;
+        const hw = Math.min(Math.max(n.pin.w, 26 / s), n.w * 0.6), hh = Math.min(Math.max(n.pin.h, 26 / s), n.h * 0.6);
+        const hit = document.createElement("div");
+        hit.className = "pinhit";
+        hit.style.cssText = `left:${cx - hw / 2}px;top:${cy - hh / 2}px;width:${hw}px;height:${hh}px`;
+        const pimg = document.createElement("img");
+        pimg.src = pr.file;
+        pimg.alt = "pin";
+        pimg.draggable = false;
+        pimg.style.cssText = `left:${(hw - n.pin.w) / 2}px;top:${(hh - n.pin.h) / 2}px;width:${n.pin.w}px;height:${n.pin.h}px;transform:rotate(${n.pin.rot}deg)`;
+        hit.append(pimg);
+        box.append(hit);
+      }
+      els.set(n.id, box);
+    } else {
+      // Fixture: the <img> itself is the positioned element (as in Fixed.jsx)
+      const link = opts.fixLink?.(n);
+      pic.className = "fix" + (n.halo ? " halo" : "") + (link ? " link" : "") + (link?.menu ? " menulink" : "");
+      pic.style.cssText = box.style.cssText;
+      pic.dataset.id = n.id;
+      board.append(pic);
+      continue;
+    }
+    board.append(box);
+  }
+  sizer.append(board);
+  scroller.append(sizer);
+  stage.append(scroller);
+
+  // ---- pointer interaction -------------------------------------------------------------------
+  let cur = null;
+  const HOLD_MS = 280;
+  const lift = (c) => {
+    c.type = "drag"; c.moved = true; c.lifted = true;
+    c.n.z = ++topZ; c.el.style.zIndex = c.n.z;
+    c.el.classList.add("lifted");
+    c.el.style.transform = `rotate(${c.n.rot}deg) scale(1.06)`;
+    navigator.vibrate?.(12);
+  };
+  const settle = (c) => { clearTimeout(c.timer); if (c.lifted) { c.el.classList.remove("lifted"); c.el.style.transform = `rotate(${c.n.rot}deg)`; } };
+  board.addEventListener("click", (e) => { const f = e.target.closest("img.fix.link"); if (f) opts.onFix(nodes.get(f.dataset.id), opts.fixLink(nodes.get(f.dataset.id))); });
+  board.addEventListener("contextmenu", (e) => e.preventDefault()); // a long press on a picture must not open the browser's image menu
+  // once an Item is in the hand the page must not scroll under it (the touch began on an element that allows vertical panning)
+  board.addEventListener("touchmove", (e) => { if (hold && cur && cur.type === "drag") e.preventDefault(); }, { passive: false });
+  board.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const itemEl = e.target.closest(".item");
+    if (itemEl && itemEl.dataset.id) {
+      if (itemEl.classList.contains("falling")) return;
+      const n = nodes.get(itemEl.dataset.id);
+      const isPin = !!e.target.closest(".pinhit");
+      cur = { type: isPin ? "pin" : "drag", n, el: itemEl, id: e.pointerId, sx: e.clientX, sy: e.clientY, nx: n.x, ny: n.y, moved: false };
+      if (hold && !isPin && e.pointerType !== "mouse") {
+        // wait: a still finger lifts the Item after HOLD_MS; until then the browser is free to scroll
+        const c = cur;
+        c.type = "wait";
+        c.timer = setTimeout(() => { if (cur === c && c.type === "wait") { c.sx = c.lx ?? c.sx; c.sy = c.ly ?? c.sy; lift(c); } }, HOLD_MS);
+        return;
+      }
+      if (!isPin) { n.z = ++topZ; itemEl.style.zIndex = n.z; }
+      e.preventDefault();
+    } else if (e.pointerType === "mouse") {
+      // desktop testing: drag empty Board to pan the scroller (touch uses native scrolling)
+      cur = { type: "pan", id: e.pointerId, sx: e.clientX, sy: e.clientY, sl: scroller.scrollLeft, st: scroller.scrollTop, moved: false };
+      e.preventDefault();
+    }
+  });
+  const move = (e) => {
+    if (!cur || e.pointerId !== cur.id) return;
+    const dx = e.clientX - cur.sx, dy = e.clientY - cur.sy;
+    if (cur.type === "wait") {
+      cur.lx = e.clientX; cur.ly = e.clientY;
+      if (Math.hypot(dx, dy) < 9) return;
+      if (Math.abs(dx) > Math.abs(dy) * 1.3) { cur.sx = e.clientX; cur.sy = e.clientY; clearTimeout(cur.timer); lift(cur); } // a sideways pull picks it up
+      else { clearTimeout(cur.timer); cur = null; } // up or down: it is a scroll, leave it to the browser
+      return;
+    }
+    if (!cur.moved && Math.hypot(dx, dy) > 6) cur.moved = true;
+    if (!cur.moved) return;
+    if (cur.type === "drag") {
+      // screen delta / scale = Board delta, so the Item stays under the pointer at any scale
+      cur.n.x = cur.nx + dx / s;
+      cur.n.y = cur.ny + dy / s;
+      cur.el.style.left = cur.n.x + "px";
+      cur.el.style.top = cur.n.y + "px";
+      cur.el.classList.add("dragging");
+    } else if (cur.type === "pan") {
+      scroller.scrollLeft = cur.sl - dx;
+      scroller.scrollTop = cur.st - dy;
+    }
+  };
+  const up = (e) => {
+    if (!cur || e.pointerId !== cur.id) return;
+    const c = cur;
+    cur = null;
+    if (c.timer || c.lifted) settle(c);
+    if (c.type === "wait") onOpen(c.n);
+    else if (c.type === "drag") {
+      c.el.classList.remove("dragging");
+      if (!c.moved) onOpen(c.n);
+    } else if (c.type === "pin" && !c.moved) fall(c.n, c.el);
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+  const cancel = () => { if (cur?.el) { cur.el.classList.remove("dragging"); settle(cur); } cur = null; };
+  window.addEventListener("pointercancel", cancel);
+
+  // simple gravity: acceleration in screen px, converted to Board px; gone once its top leaves the screen / Board
+  function fall(n, el) {
+    el.classList.add("falling");
+    let vy = 0, last = performance.now(), age = 0;
+    const spin = (Math.random() < 0.5 ? -1 : 1) * 0.08;
+    let extra = 0;
+    const tick = (t) => {
+      const dt = Math.min(40, t - last) / 16.67;
+      last = t;
+      age += dt;
+      if (age > 4) {
+        vy += 0.7 * dt;
+        n.y += (vy * dt) / s;
+        extra += spin * vy * dt;
+        el.style.top = n.y + "px";
+        el.style.transform = `rotate(${n.rot + extra}deg)`;
+      }
+      const limit = mode === "fit" ? vh : Math.min(vh, board.getBoundingClientRect().bottom);
+      if (el.getBoundingClientRect().top > limit) {
+        el.style.display = "none";
+        fallen.add(n.id);
+        onFall();
+      } else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  return {
+    scroller, board, s, ox, oy, missing, nodes,
+    destroy() {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+    },
+  };
+}

@@ -1,0 +1,676 @@
+{
+ "categories": [
+  {
+   "key": "production",
+   "menu": {
+    "file": "nav/menu/production.webp",
+    "w": 700,
+    "h": 308
+   },
+   "title": {
+    "file": "nav/title/production.webp",
+    "w": 600,
+    "h": 178
+   },
+   "projects": [
+    {
+     "key": "capstone-location-shoot",
+     "title": {
+      "file": "nav/title/production/capstone-location-shoot.webp",
+      "w": 700,
+      "h": 74
+     },
+     "gallery": [
+      {
+       "file": "nav/g/production/capstone-location-shoot/1pole.webp",
+       "w": 1600,
+       "h": 1061
+      },
+      {
+       "file": "nav/g/production/capstone-location-shoot/2thesis-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 398
+      },
+      {
+       "file": "nav/g/production/capstone-location-shoot/3toop.webp",
+       "w": 1600,
+       "h": 1143
+      },
+      {
+       "file": "nav/g/production/capstone-location-shoot/4frolic.webp",
+       "w": 900,
+       "h": 1600
+      }
+     ]
+    },
+    {
+     "key": "capstone-studio-shoot",
+     "title": {
+      "file": "nav/title/production/capstone-studio-shoot.webp",
+      "w": 700,
+      "h": 87
+     },
+     "gallery": [
+      {
+       "file": "nav/g/production/capstone-studio-shoot/band.webp",
+       "w": 1143,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/production/capstone-studio-shoot/thesis-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 398
+      },
+      {
+       "file": "nav/g/production/capstone-studio-shoot/gen.webp",
+       "w": 1143,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/production/capstone-studio-shoot/sarai.webp",
+       "w": 1143,
+       "h": 1600
+      }
+     ]
+    },
+    {
+     "key": "cassidy's-dreamland",
+     "title": {
+      "file": "nav/title/production/cassidy-s-dreamland.webp",
+      "w": 676,
+      "h": 99
+     },
+     "gallery": [
+      {
+       "file": "nav/g/production/cassidy-s-dreamland/clam.webp",
+       "w": 1067,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/production/cassidy-s-dreamland/cass-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 333
+      },
+      {
+       "file": "nav/g/production/cassidy-s-dreamland/fluevogs.webp",
+       "w": 1600,
+       "h": 1066
+      },
+      {
+       "file": "nav/g/production/cassidy-s-dreamland/tree-standing.webp",
+       "w": 1066,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/production/cassidy-s-dreamland/tree.webp",
+       "w": 1600,
+       "h": 1066
+      }
+     ]
+    },
+    {
+     "key": "homage-to-new-york",
+     "title": {
+      "file": "nav/title/production/homage-to-new-york.webp",
+      "w": 700,
+      "h": 94
+     },
+     "gallery": [
+      {
+       "file": "nav/g/production/homage-to-new-york/cape.webp",
+       "w": 1067,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/production/homage-to-new-york/homage-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 279
+      },
+      {
+       "file": "nav/g/production/homage-to-new-york/running.webp",
+       "w": 1067,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/production/homage-to-new-york/vogue.webp",
+       "w": 1067,
+       "h": 1600
+      }
+     ]
+    },
+    {
+     "key": "problem-child",
+     "title": {
+      "file": "nav/title/production/problem-child.webp",
+      "w": 695,
+      "h": 104
+     },
+     "gallery": [
+      {
+       "file": "nav/g/production/problem-child/fun.webp",
+       "w": 1151,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/production/problem-child/problem-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 296
+      },
+      {
+       "file": "nav/g/production/problem-child/gate.webp",
+       "w": 1051,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/production/problem-child/scrapbook.webp",
+       "w": 1600,
+       "h": 1594
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "concepts",
+   "menu": {
+    "file": "nav/menu/concepts.webp",
+    "w": 700,
+    "h": 326
+   },
+   "title": {
+    "file": "nav/title/concepts.webp",
+    "w": 600,
+    "h": 161
+   },
+   "projects": [
+    {
+     "key": "man-skirts",
+     "title": {
+      "file": "nav/title/concepts/man-skirts.webp",
+      "w": 592,
+      "h": 82
+     },
+     "gallery": [
+      {
+       "file": "nav/g/concepts/man-skirts/1man-skirt-cover.webp",
+       "w": 1236,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/concepts/man-skirts/2skirts-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 290
+      },
+      {
+       "file": "nav/g/concepts/man-skirts/2man-skirt-graphic.webp",
+       "w": 1236,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/concepts/man-skirts/3man-skirt-collage.webp",
+       "w": 1236,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/concepts/man-skirts/4man-skirt-plaid-design.webp",
+       "w": 1236,
+       "h": 1600
+      }
+     ]
+    },
+    {
+     "key": "paint-it-black",
+     "title": {
+      "file": "nav/title/concepts/paint-it-black.webp",
+      "w": 700,
+      "h": 92
+     },
+     "gallery": [
+      {
+       "file": "nav/g/concepts/paint-it-black/1paint-black.webp",
+       "w": 1002,
+       "h": 1370
+      },
+      {
+       "file": "nav/g/concepts/paint-it-black/2black-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 203
+      },
+      {
+       "file": "nav/g/concepts/paint-it-black/3new-yorkers-question.webp",
+       "w": 998,
+       "h": 1366
+      },
+      {
+       "file": "nav/g/concepts/paint-it-black/4stoop.webp",
+       "w": 998,
+       "h": 1366
+      },
+      {
+       "file": "nav/g/concepts/paint-it-black/5hand-photo.webp",
+       "w": 998,
+       "h": 1366
+      },
+      {
+       "file": "nav/g/concepts/paint-it-black/6chair-and-dog-collage.webp",
+       "w": 998,
+       "h": 1366
+      },
+      {
+       "file": "nav/g/concepts/paint-it-black/7big-collage.webp",
+       "w": 998,
+       "h": 1366
+      },
+      {
+       "file": "nav/g/concepts/paint-it-black/8boardwalk.webp",
+       "w": 998,
+       "h": 1366
+      }
+     ]
+    },
+    {
+     "key": "pretty-on-the-inside",
+     "title": {
+      "file": "nav/title/concepts/pretty-on-the-inside.webp",
+      "w": 700,
+      "h": 97
+     },
+     "gallery": [
+      {
+       "file": "nav/g/concepts/pretty-on-the-inside/1scrapbook-cover.webp",
+       "w": 1600,
+       "h": 1236
+      },
+      {
+       "file": "nav/g/concepts/pretty-on-the-inside/pretty-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 398
+      },
+      {
+       "file": "nav/g/concepts/pretty-on-the-inside/2scrapbook-page-lettering.webp",
+       "w": 1600,
+       "h": 954
+      },
+      {
+       "file": "nav/g/concepts/pretty-on-the-inside/3scrapbook-split-pages.webp",
+       "w": 1600,
+       "h": 963
+      },
+      {
+       "file": "nav/g/concepts/pretty-on-the-inside/4scrapbook-full-page.webp",
+       "w": 1600,
+       "h": 967
+      },
+      {
+       "file": "nav/g/concepts/pretty-on-the-inside/5scrapbook-end.webp",
+       "w": 1600,
+       "h": 973
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "fineart",
+   "menu": {
+    "file": "nav/menu/fineart.webp",
+    "w": 573,
+    "h": 505
+   },
+   "title": {
+    "file": "nav/title/fineart.webp",
+    "w": 600,
+    "h": 172
+   },
+   "projects": [
+    {
+     "key": "boys-with-hoops",
+     "title": {
+      "file": "nav/title/fineart/boys-with-hoops.webp",
+      "w": 700,
+      "h": 93
+     },
+     "gallery": [
+      {
+       "file": "nav/g/fineart/boys-with-hoops/boys-with-hoops.webp",
+       "w": 1144,
+       "h": 1453
+      },
+      {
+       "file": "nav/g/fineart/boys-with-hoops/hoops-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 126
+      }
+     ]
+    },
+    {
+     "key": "eyes-without-a-face",
+     "title": {
+      "file": "nav/title/fineart/eyes-without-a-face.webp",
+      "w": 700,
+      "h": 98
+     },
+     "gallery": [
+      {
+       "file": "nav/g/fineart/eyes-without-a-face/eyes-without-a-face.webp",
+       "w": 1600,
+       "h": 1279
+      },
+      {
+       "file": "nav/g/fineart/eyes-without-a-face/face-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 161
+      }
+     ]
+    },
+    {
+     "key": "figure-study",
+     "title": {
+      "file": "nav/title/fineart/figure-study.webp",
+      "w": 637,
+      "h": 91
+     },
+     "gallery": [
+      {
+       "file": "nav/g/fineart/figure-study/figure-study.webp",
+       "w": 1170,
+       "h": 1420
+      },
+      {
+       "file": "nav/g/fineart/figure-study/figure-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 109
+      }
+     ]
+    },
+    {
+     "key": "friends-who-skate",
+     "title": {
+      "file": "nav/title/fineart/friends-who-skate.webp",
+      "w": 688,
+      "h": 101
+     },
+     "gallery": [
+      {
+       "file": "nav/g/fineart/friends-who-skate/skateboard.webp",
+       "w": 1142,
+       "h": 943
+      },
+      {
+       "file": "nav/g/fineart/friends-who-skate/skate-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 182
+      }
+     ]
+    },
+    {
+     "key": "organ-installation",
+     "title": {
+      "file": "nav/title/fineart/organ-installation.webp",
+      "w": 700,
+      "h": 89
+     },
+     "gallery": [
+      {
+       "video": "nav/g/fineart/organ-installation/my-spiral.mp4",
+       "file": "nav/g/fineart/organ-installation/my-spiral-poster.webp",
+       "w": 1280,
+       "h": 720
+      },
+      {
+       "file": "nav/g/fineart/organ-installation/organ-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 398
+      }
+     ]
+    },
+    {
+     "key": "strange-brew",
+     "title": {
+      "file": "nav/title/fineart/strange-brew.webp",
+      "w": 655,
+      "h": 90
+     },
+     "gallery": [
+      {
+       "file": "nav/g/fineart/strange-brew/screen-printing.webp",
+       "w": 1600,
+       "h": 1238
+      },
+      {
+       "file": "nav/g/fineart/strange-brew/screenprint-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 159
+      }
+     ]
+    },
+    {
+     "key": "sun-queen",
+     "title": {
+      "file": "nav/title/fineart/sun-queen.webp",
+      "w": 596,
+      "h": 103
+     },
+     "gallery": [
+      {
+       "file": "nav/g/fineart/sun-queen/sun-queen.webp",
+       "w": 1600,
+       "h": 1589
+      },
+      {
+       "file": "nav/g/fineart/sun-queen/sun-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 166
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "music",
+   "menu": {
+    "file": "nav/menu/music.webp",
+    "w": 700,
+    "h": 350
+   },
+   "title": {
+    "file": "nav/title/music.webp",
+    "w": 597,
+    "h": 237
+   },
+   "projects": [
+    {
+     "key": "amyl-and-the-sniffers-merch",
+     "title": {
+      "file": "nav/title/music/amyl-and-the-sniffers-merch.webp",
+      "w": 700,
+      "h": 78
+     },
+     "gallery": [
+      {
+       "file": "nav/g/music/amyl-and-the-sniffers-merch/shirt-casino.webp",
+       "w": 1236,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/music/amyl-and-the-sniffers-merch/amyl-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 217
+      },
+      {
+       "file": "nav/g/music/amyl-and-the-sniffers-merch/tanktop.webp",
+       "w": 1236,
+       "h": 1600
+      }
+     ]
+    },
+    {
+     "key": "band-styling",
+     "title": {
+      "file": "nav/title/music/band-styling.webp",
+      "w": 686,
+      "h": 86
+     },
+     "gallery": [
+      {
+       "file": "nav/g/music/band-styling/1band-singers.webp",
+       "w": 1600,
+       "h": 1165
+      },
+      {
+       "file": "nav/g/music/band-styling/2band-styling-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 198
+      },
+      {
+       "file": "nav/g/music/band-styling/3singer-portrait.webp",
+       "w": 1070,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/music/band-styling/4band-guitarist.webp",
+       "w": 1054,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/music/band-styling/5band-bass.webp",
+       "w": 1600,
+       "h": 1165
+      }
+     ]
+    },
+    {
+     "key": "empty-campaign",
+     "title": {
+      "file": "nav/title/music/empty-campaign.webp",
+      "w": 600,
+      "h": 91
+     },
+     "gallery": [
+      {
+       "file": "nav/g/music/empty-campaign/band-car.webp",
+       "w": 1600,
+       "h": 1068
+      },
+      {
+       "file": "nav/g/music/empty-campaign/empty-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 137
+      },
+      {
+       "file": "nav/g/music/empty-campaign/band-portrait.webp",
+       "w": 1600,
+       "h": 1068
+      }
+     ]
+    },
+    {
+     "key": "hole-merch",
+     "title": {
+      "file": "nav/title/music/hole-merch.webp",
+      "w": 561,
+      "h": 99
+     },
+     "gallery": [
+      {
+       "file": "nav/g/music/hole-merch/1hearts-tanktop.webp",
+       "w": 1372,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/music/hole-merch/2hole-merch-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 130
+      },
+      {
+       "file": "nav/g/music/hole-merch/3shirt-heart.webp",
+       "w": 1600,
+       "h": 1521
+      },
+      {
+       "file": "nav/g/music/hole-merch/4baby-tee.webp",
+       "w": 1600,
+       "h": 1390
+      }
+     ]
+    },
+    {
+     "key": "running-on-empty-poster",
+     "title": {
+      "file": "nav/title/music/running-on-empty-poster.webp",
+      "w": 700,
+      "h": 79
+     },
+     "gallery": [
+      {
+       "file": "nav/g/music/running-on-empty-poster/poster.webp",
+       "w": 1202,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/music/running-on-empty-poster/poster-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 217
+      }
+     ]
+    },
+    {
+     "key": "television-merch",
+     "title": {
+      "file": "nav/title/music/television-merch.webp",
+      "w": 694,
+      "h": 77
+     },
+     "gallery": [
+      {
+       "file": "nav/g/music/television-merch/shirt-television-butterfly.webp",
+       "w": 1236,
+       "h": 1600
+      },
+      {
+       "file": "nav/g/music/television-merch/television-merch-description.webp",
+       "desc": true,
+       "w": 1600,
+       "h": 166
+      },
+      {
+       "file": "nav/g/music/television-merch/shirt-television.webp",
+       "w": 1236,
+       "h": 1600
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "about": {
+  "file": "nav/menu/about.webp",
+  "w": 500,
+  "h": 206
+ },
+ "menuPaper": {
+  "file": "nav/menu/paper.webp",
+  "w": 537,
+  "h": 945
+ }
+}

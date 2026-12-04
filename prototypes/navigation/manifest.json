@@ -1,0 +1,1905 @@
+{
+ "/tapes/sp5.png": {
+  "file": "img/tapes/sp5.png.webp",
+  "w": 84,
+  "h": 160,
+  "vis": [
+   0.56,
+   0,
+   1,
+   1
+  ]
+ },
+ "/tapes/silver_pin.png": {
+  "file": "img/tapes/silver_pin.png.webp",
+  "w": 86,
+  "h": 106,
+  "vis": [
+   0,
+   0,
+   0.919,
+   0.887
+  ]
+ },
+ "/tapes/pink_pin.png": {
+  "file": "img/tapes/pink_pin.png.webp",
+  "w": 89,
+  "h": 86,
+  "vis": [
+   0,
+   0,
+   0.91,
+   0.884
+  ]
+ },
+ "/home/candy-hearts.png": {
+  "file": "img/home/candy-hearts.png.webp",
+  "w": 737,
+  "h": 900,
+  "vis": [
+   0.001,
+   0.001,
+   0.999,
+   0.999
+  ]
+ },
+ "/home/polaroid.png": {
+  "file": "img/home/polaroid.png.webp",
+  "w": 765,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/tapes/tape6.png": {
+  "file": "img/tapes/tape6.png.webp",
+  "w": 148,
+  "h": 56,
+  "vis": [
+   0,
+   0,
+   0.993,
+   1
+  ]
+ },
+ "/home/lettering.png": {
+  "file": "img/home/lettering.png.webp",
+  "w": 725,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/tapes/sp3.png": {
+  "file": "img/tapes/sp3.png.webp",
+  "w": 160,
+  "h": 52,
+  "vis": [
+   0.331,
+   0,
+   1,
+   1
+  ]
+ },
+ "/home/skateboard.png": {
+  "file": "img/home/skateboard.png.webp",
+  "w": 900,
+  "h": 743,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/home/slots.png": {
+  "file": "img/home/slots.png.webp",
+  "w": 900,
+  "h": 831,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/tapes/red_pin4.png": {
+  "file": "img/tapes/red_pin4.png.webp",
+  "w": 124,
+  "h": 145,
+  "vis": [
+   0.081,
+   0.11,
+   0.976,
+   0.993
+  ]
+ },
+ "/tapes/tape12.png": {
+  "file": "img/tapes/tape12.png.webp",
+  "w": 154,
+  "h": 49,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/tapes/tape13.png": {
+  "file": "img/tapes/tape13.png.webp",
+  "w": 160,
+  "h": 52,
+  "vis": [
+   0.006,
+   0,
+   1,
+   1
+  ]
+ },
+ "/home/staircase.png": {
+  "file": "img/home/staircase.png.webp",
+  "w": 657,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "home/band-group.png": {
+  "file": "img/home/band-group.png.webp",
+  "w": 900,
+  "h": 601,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/home/band-group.png": {
+  "file": "img/home/band-group.png.webp",
+  "w": 900,
+  "h": 601,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "home/black.png": {
+  "file": "img/home/black.png.webp",
+  "w": 706,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/home/black.png": {
+  "file": "img/home/black.png.webp",
+  "w": 706,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/tapes/tape1.png": {
+  "file": "img/tapes/tape1.png.webp",
+  "w": 146,
+  "h": 55,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/tapes/tape3.png": {
+  "file": "img/tapes/tape3.png.webp",
+  "w": 160,
+  "h": 51,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "home/CONTACT.PNG": {
+  "file": "img/home/contact.png.webp",
+  "w": 300,
+  "h": 300,
+  "vis": [
+   0.087,
+   0.163,
+   0.91,
+   0.84
+  ]
+ },
+ "/home/CONTACT.PNG": {
+  "file": "img/home/contact.png.webp",
+  "w": 300,
+  "h": 300,
+  "vis": [
+   0.087,
+   0.163,
+   0.91,
+   0.84
+  ]
+ },
+ "home/EXPLORE.PNG": {
+  "file": "img/home/explore.png.webp",
+  "w": 300,
+  "h": 300,
+  "vis": [
+   0.2,
+   0.143,
+   0.903,
+   0.867
+  ]
+ },
+ "/home/EXPLORE.PNG": {
+  "file": "img/home/explore.png.webp",
+  "w": 300,
+  "h": 300,
+  "vis": [
+   0.2,
+   0.143,
+   0.903,
+   0.867
+  ]
+ },
+ "home/rabbit.png": {
+  "file": "img/home/rabbit.png.webp",
+  "w": 900,
+  "h": 583,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/home/rabbit.png": {
+  "file": "img/home/rabbit.png.webp",
+  "w": 900,
+  "h": 583,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/assets/concepts.PNG": {
+  "file": "img/assets/concepts.png.webp",
+  "w": 651,
+  "h": 303,
+  "vis": [
+   0.068,
+   0.036,
+   0.937,
+   0.95
+  ]
+ },
+ "/assets/fineart.PNG": {
+  "file": "img/assets/fineart.png.webp",
+  "w": 273,
+  "h": 241,
+  "vis": [
+   0.092,
+   0.058,
+   0.875,
+   0.967
+  ]
+ },
+ "/assets/music.PNG": {
+  "file": "img/assets/music.png.webp",
+  "w": 491,
+  "h": 246,
+  "vis": [
+   0.043,
+   0.138,
+   0.937,
+   0.951
+  ]
+ },
+ "/assets/production.PNG": {
+  "file": "img/assets/production.png.webp",
+  "w": 583,
+  "h": 257,
+  "vis": [
+   0.045,
+   0.14,
+   0.93,
+   0.911
+  ]
+ },
+ "/arrows/arrow10.png": {
+  "file": "img/arrows/arrow10.png.webp",
+  "w": 174,
+  "h": 171,
+  "vis": [
+   0.006,
+   0,
+   0.994,
+   0.994
+  ]
+ },
+ "/arrows/arrow4.png": {
+  "file": "img/arrows/arrow4.png.webp",
+  "w": 66,
+  "h": 179,
+  "vis": [
+   0.045,
+   0,
+   0.955,
+   0.994
+  ]
+ },
+ "/arrows/arrow7.png": {
+  "file": "img/arrows/arrow7.png.webp",
+  "w": 174,
+  "h": 171,
+  "vis": [
+   0.006,
+   0,
+   0.994,
+   0.994
+  ]
+ },
+ "/arrows/arrow8.png": {
+  "file": "img/arrows/arrow8.png.webp",
+  "w": 174,
+  "h": 171,
+  "vis": [
+   0.006,
+   0,
+   0.994,
+   0.994
+  ]
+ },
+ "home/eyes.png": {
+  "file": "img/home/eyes.png.webp",
+  "w": 900,
+  "h": 719,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/home/eyes.png": {
+  "file": "img/home/eyes.png.webp",
+  "w": 900,
+  "h": 719,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/home/liz-print.png": {
+  "file": "img/home/liz-print.png.webp",
+  "w": 831,
+  "h": 1224,
+  "vis": [
+   0,
+   0,
+   0.999,
+   1
+  ]
+ },
+ "/socials/linkedin.PNG": {
+  "file": "img/socials/linkedin.png.webp",
+  "w": 145,
+  "h": 145,
+  "vis": [
+   0.034,
+   0.048,
+   0.972,
+   0.979
+  ]
+ },
+ "/socials/insta.PNG": {
+  "file": "img/socials/insta.png.webp",
+  "w": 165,
+  "h": 165,
+  "vis": [
+   0.097,
+   0.097,
+   0.927,
+   0.915
+  ]
+ },
+ "/stars/star-1.png": {
+  "file": "img/stars/star-1.png.webp",
+  "w": 92,
+  "h": 96,
+  "vis": [
+   0.022,
+   0.01,
+   0.913,
+   0.979
+  ]
+ },
+ "/stars/star-10.PNG": {
+  "file": "img/stars/star-10.png.webp",
+  "w": 109,
+  "h": 109,
+  "vis": [
+   0.037,
+   0.037,
+   0.972,
+   0.954
+  ]
+ },
+ "/stars/star-11.PNG": {
+  "file": "img/stars/star-11.png.webp",
+  "w": 119,
+  "h": 99,
+  "vis": [
+   0.008,
+   0.01,
+   0.975,
+   0.98
+  ]
+ },
+ "/socials/new-york.PNG": {
+  "file": "img/socials/new-york.png.webp",
+  "w": 505,
+  "h": 505,
+  "vis": [
+   0.034,
+   0.376,
+   0.931,
+   0.568
+  ]
+ },
+ "/stars/star-12.PNG": {
+  "file": "img/stars/star-12.png.webp",
+  "w": 92,
+  "h": 96,
+  "vis": [
+   0.054,
+   0.01,
+   0.891,
+   0.969
+  ]
+ },
+ "/stars/star-13.PNG": {
+  "file": "img/stars/star-13.png.webp",
+  "w": 92,
+  "h": 98,
+  "vis": [
+   0.054,
+   0.041,
+   0.967,
+   0.969
+  ]
+ },
+ "/stars/star-14.PNG": {
+  "file": "img/stars/star-14.png.webp",
+  "w": 90,
+  "h": 111,
+  "vis": [
+   0.056,
+   0,
+   0.978,
+   0.982
+  ]
+ },
+ "/stars/star-2.PNG": {
+  "file": "img/stars/star-2.png.webp",
+  "w": 90,
+  "h": 96,
+  "vis": [
+   0.056,
+   0.021,
+   0.944,
+   1
+  ]
+ },
+ "/stars/star-3.PNG": {
+  "file": "img/stars/star-3.png.webp",
+  "w": 77,
+  "h": 98,
+  "vis": [
+   0.078,
+   0.01,
+   1,
+   0.99
+  ]
+ },
+ "/stars/star-4.PNG": {
+  "file": "img/stars/star-4.png.webp",
+  "w": 94,
+  "h": 96,
+  "vis": [
+   0.043,
+   0,
+   1,
+   0.99
+  ]
+ },
+ "/stars/star-5.PNG": {
+  "file": "img/stars/star-5.png.webp",
+  "w": 106,
+  "h": 85,
+  "vis": [
+   0.019,
+   0,
+   0.934,
+   0.976
+  ]
+ },
+ "/stars/star-6.PNG": {
+  "file": "img/stars/star-6.png.webp",
+  "w": 96,
+  "h": 96,
+  "vis": [
+   0.052,
+   0.031,
+   0.979,
+   1
+  ]
+ },
+ "/stars/star-7.PNG": {
+  "file": "img/stars/star-7.png.webp",
+  "w": 106,
+  "h": 112,
+  "vis": [
+   0.047,
+   0.027,
+   0.962,
+   0.964
+  ]
+ },
+ "/stars/star-8.PNG": {
+  "file": "img/stars/star-8.png.webp",
+  "w": 105,
+  "h": 107,
+  "vis": [
+   0.029,
+   0.009,
+   0.981,
+   0.963
+  ]
+ },
+ "/stars/star-9.PNG": {
+  "file": "img/stars/star-9.png.webp",
+  "w": 103,
+  "h": 85,
+  "vis": [
+   0.029,
+   0.035,
+   0.951,
+   0.953
+  ]
+ },
+ "/stars/star.png": {
+  "file": "img/stars/star.png.webp",
+  "w": 92,
+  "h": 96,
+  "vis": [
+   0.022,
+   0.01,
+   0.913,
+   0.979
+  ]
+ },
+ "/stars/star10.PNG": {
+  "file": "img/stars/star10.png.webp",
+  "w": 90,
+  "h": 96,
+  "vis": [
+   0.056,
+   0.021,
+   0.944,
+   1
+  ]
+ },
+ "/stars/star11.PNG": {
+  "file": "img/stars/star11.png.webp",
+  "w": 77,
+  "h": 98,
+  "vis": [
+   0.078,
+   0.01,
+   1,
+   0.99
+  ]
+ },
+ "/stars/star12.PNG": {
+  "file": "img/stars/star12.png.webp",
+  "w": 94,
+  "h": 96,
+  "vis": [
+   0.043,
+   0,
+   1,
+   0.99
+  ]
+ },
+ "/stars/star13.PNG": {
+  "file": "img/stars/star13.png.webp",
+  "w": 106,
+  "h": 85,
+  "vis": [
+   0.019,
+   0,
+   0.934,
+   0.976
+  ]
+ },
+ "/stars/star14.PNG": {
+  "file": "img/stars/star14.png.webp",
+  "w": 96,
+  "h": 96,
+  "vis": [
+   0.052,
+   0.031,
+   0.979,
+   1
+  ]
+ },
+ "/stars/star2.PNG": {
+  "file": "img/stars/star2.png.webp",
+  "w": 106,
+  "h": 112,
+  "vis": [
+   0.047,
+   0.027,
+   0.962,
+   0.964
+  ]
+ },
+ "/stars/star3.PNG": {
+  "file": "img/stars/star3.png.webp",
+  "w": 105,
+  "h": 107,
+  "vis": [
+   0.029,
+   0.009,
+   0.981,
+   0.963
+  ]
+ },
+ "/stars/star4.PNG": {
+  "file": "img/stars/star4.png.webp",
+  "w": 113,
+  "h": 93,
+  "vis": [
+   0.035,
+   0.043,
+   0.947,
+   0.946
+  ]
+ },
+ "/stars/star5.PNG": {
+  "file": "img/stars/star5.png.webp",
+  "w": 102,
+  "h": 102,
+  "vis": [
+   0.039,
+   0.039,
+   0.971,
+   0.951
+  ]
+ },
+ "/stars/star6.PNG": {
+  "file": "img/stars/star6.png.webp",
+  "w": 119,
+  "h": 99,
+  "vis": [
+   0.008,
+   0.01,
+   0.975,
+   0.98
+  ]
+ },
+ "/stars/star7.PNG": {
+  "file": "img/stars/star7.png.webp",
+  "w": 92,
+  "h": 96,
+  "vis": [
+   0.054,
+   0.01,
+   0.891,
+   0.969
+  ]
+ },
+ "/stars/star8.PNG": {
+  "file": "img/stars/star8.png.webp",
+  "w": 101,
+  "h": 107,
+  "vis": [
+   0.059,
+   0.037,
+   0.97,
+   0.963
+  ]
+ },
+ "/stars/star9.PNG": {
+  "file": "img/stars/star9.png.webp",
+  "w": 78,
+  "h": 96,
+  "vis": [
+   0.064,
+   0,
+   0.974,
+   0.979
+  ]
+ },
+ "/home/site-credit.png": {
+  "file": "img/home/site-credit.png.webp",
+  "w": 1800,
+  "h": 68,
+  "vis": [
+   0.108,
+   0.235,
+   0.862,
+   0.926
+  ]
+ },
+ "/assets/LW-LOGO.PNG": {
+  "file": "img/assets/lw-logo.png.webp",
+  "w": 533,
+  "h": 376,
+  "vis": [
+   0.036,
+   0.016,
+   0.962,
+   0.944
+  ]
+ },
+ "/tapes/sp6.png": {
+  "file": "img/tapes/sp6.png.webp",
+  "w": 37,
+  "h": 160,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/tapes/tape10.png": {
+  "file": "img/tapes/tape10.png.webp",
+  "w": 160,
+  "h": 50,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/home/speech-bubble-introduction-welcome-to-my-site.png": {
+  "file": "img/home/speech-bubble-introduction-welcome-to-my-site.png.webp",
+  "w": 972,
+  "h": 827,
+  "vis": [
+   0.078,
+   0.077,
+   0.889,
+   0.86
+  ]
+ },
+ "/music/shirt-heart.png": {
+  "file": "img/music/shirt-heart.png.webp",
+  "w": 695,
+  "h": 900,
+  "vis": [
+   0.129,
+   0.278,
+   0.855,
+   0.797
+  ]
+ },
+ "/music/singer-portrait.png": {
+  "file": "img/music/singer-portrait.png.webp",
+  "w": 602,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/music/shirt-television.png": {
+  "file": "img/music/shirt-television.png.webp",
+  "w": 695,
+  "h": 900,
+  "vis": [
+   0.065,
+   0.16,
+   0.938,
+   0.84
+  ]
+ },
+ "/tapes/tape7.png": {
+  "file": "img/tapes/tape7.png.webp",
+  "w": 160,
+  "h": 45,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/music/band-portrait.png": {
+  "file": "img/music/band-portrait.png.webp",
+  "w": 900,
+  "h": 601,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/tapes/sp1.png": {
+  "file": "img/tapes/sp1.png.webp",
+  "w": 160,
+  "h": 94,
+  "vis": [
+   0.081,
+   0,
+   1,
+   1
+  ]
+ },
+ "/music/band-car.png": {
+  "file": "img/music/band-car.png.webp",
+  "w": 900,
+  "h": 601,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/tapes/tape5.png": {
+  "file": "img/tapes/tape5.png.webp",
+  "w": 160,
+  "h": 50,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/music/band-singers.png": {
+  "file": "img/music/band-singers.png.webp",
+  "w": 900,
+  "h": 655,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/music/tanktop.png": {
+  "file": "img/music/tanktop.png.webp",
+  "w": 695,
+  "h": 900,
+  "vis": [
+   0.204,
+   0.104,
+   0.765,
+   0.89
+  ]
+ },
+ "/music/band-guitarist.png": {
+  "file": "img/music/band-guitarist.png.webp",
+  "w": 593,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/music/poster.png": {
+  "file": "img/music/poster.png.webp",
+  "w": 676,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/music/shirt-casino.png": {
+  "file": "img/music/shirt-casino.png.webp",
+  "w": 695,
+  "h": 900,
+  "vis": [
+   0.02,
+   0.182,
+   0.98,
+   0.874
+  ]
+ },
+ "/assets/artistdev.PNG": {
+  "file": "img/assets/artistdev.png.webp",
+  "w": 676,
+  "h": 164,
+  "vis": [
+   0.012,
+   0.116,
+   0.991,
+   0.921
+  ]
+ },
+ "/music/baby-tee.png": {
+  "file": "img/music/baby-tee.png.webp",
+  "w": 695,
+  "h": 900,
+  "vis": [
+   0.194,
+   0.327,
+   0.807,
+   0.698
+  ]
+ },
+ "/assets/CONTACT.PNG": {
+  "file": "img/assets/contact.png.webp",
+  "w": 300,
+  "h": 300,
+  "vis": [
+   0.087,
+   0.163,
+   0.91,
+   0.84
+  ]
+ },
+ "/music/hearts-tanktop.png": {
+  "file": "img/music/hearts-tanktop.png.webp",
+  "w": 695,
+  "h": 900,
+  "vis": [
+   0.252,
+   0.243,
+   0.761,
+   0.724
+  ]
+ },
+ "/assets/EXPLORE.PNG": {
+  "file": "img/assets/explore.png.webp",
+  "w": 300,
+  "h": 300,
+  "vis": [
+   0.2,
+   0.143,
+   0.903,
+   0.867
+  ]
+ },
+ "/arrows/arrow.PNG": {
+  "file": "img/arrows/arrow.png.webp",
+  "w": 99,
+  "h": 267,
+  "vis": [
+   0.051,
+   0,
+   0.96,
+   0.993
+  ]
+ },
+ "/arrows/arrow2.PNG": {
+  "file": "img/arrows/arrow2.png.webp",
+  "w": 174,
+  "h": 171,
+  "vis": [
+   0.006,
+   0,
+   0.994,
+   0.994
+  ]
+ },
+ "/music/shirt-television-butterfly.png": {
+  "file": "img/music/shirt-television-butterfly.png.webp",
+  "w": 695,
+  "h": 900,
+  "vis": [
+   0.085,
+   0.176,
+   0.912,
+   0.897
+  ]
+ },
+ "/arrows/arrow9.png": {
+  "file": "img/arrows/arrow9.png.webp",
+  "w": 107,
+  "h": 105,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/music/television-merch-design.PNG": {
+  "file": "img/music/television-merch-design.png.webp",
+  "w": 243,
+  "h": 161,
+  "vis": [
+   0.016,
+   0.031,
+   0.963,
+   0.969
+  ]
+ },
+ "/music/band-styling.PNG": {
+  "file": "img/music/band-styling.png.webp",
+  "w": 295,
+  "h": 135,
+  "vis": [
+   0.051,
+   0.03,
+   0.963,
+   0.904
+  ]
+ },
+ "/music/empty-campaign.PNG": {
+  "file": "img/music/empty-campaign.png.webp",
+  "w": 265,
+  "h": 141,
+  "vis": [
+   0.091,
+   0.028,
+   0.921,
+   0.986
+  ]
+ },
+ "/music/running-on-empty-poster.PNG": {
+  "file": "img/music/running-on-empty-poster.png.webp",
+  "w": 271,
+  "h": 171,
+  "vis": [
+   0.037,
+   0.012,
+   0.956,
+   0.988
+  ]
+ },
+ "/music/hole-merch-design.PNG": {
+  "file": "img/music/hole-merch-design.png.webp",
+  "w": 224,
+  "h": 218,
+  "vis": [
+   0.058,
+   0.005,
+   0.96,
+   0.963
+  ]
+ },
+ "/music/amyl-and-the-sniffers-merch-design.PNG": {
+  "file": "img/music/amyl-and-the-sniffers-merch-design.png.webp",
+  "w": 303,
+  "h": 199,
+  "vis": [
+   0.036,
+   0,
+   0.934,
+   0.94
+  ]
+ },
+ "/assets/site-credit.png": {
+  "file": "img/assets/site-credit.png.webp",
+  "w": 1800,
+  "h": 68,
+  "vis": [
+   0.108,
+   0.235,
+   0.862,
+   0.926
+  ]
+ },
+ "/tapes/tape2.png": {
+  "file": "img/tapes/tape2.png.webp",
+  "w": 160,
+  "h": 43,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/man-skirt-collage.jpg": {
+  "file": "img/conceptdevelopment/man-skirt-collage.jpg.webp",
+  "w": 695,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/paint-black.png": {
+  "file": "img/conceptdevelopment/paint-black.png.webp",
+  "w": 658,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/tapes/tape9.png": {
+  "file": "img/tapes/tape9.png.webp",
+  "w": 160,
+  "h": 53,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/hand-photo.png": {
+  "file": "img/conceptdevelopment/hand-photo.png.webp",
+  "w": 658,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/man-skirt-cover.jpg": {
+  "file": "img/conceptdevelopment/man-skirt-cover.jpg.webp",
+  "w": 695,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/tapes/white_pin.png": {
+  "file": "img/tapes/white_pin.png.webp",
+  "w": 160,
+  "h": 144,
+  "vis": [
+   0.494,
+   0,
+   1,
+   0.597
+  ]
+ },
+ "/conceptdevelopment/big-collage.png": {
+  "file": "img/conceptdevelopment/big-collage.png.webp",
+  "w": 658,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/man-skirt-plaid-design.JPG": {
+  "file": "img/conceptdevelopment/man-skirt-plaid-design.jpg.webp",
+  "w": 695,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/tapes/tape11.png": {
+  "file": "img/tapes/tape11.png.webp",
+  "w": 154,
+  "h": 49,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/man-skirt-graphic.jpg": {
+  "file": "img/conceptdevelopment/man-skirt-graphic.jpg.webp",
+  "w": 695,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/chair-and-dog-collage.png": {
+  "file": "img/conceptdevelopment/chair-and-dog-collage.png.webp",
+  "w": 658,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/new-yorkers-question.png": {
+  "file": "img/conceptdevelopment/new-yorkers-question.png.webp",
+  "w": 658,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/scrapbook-cover.png": {
+  "file": "img/conceptdevelopment/scrapbook-cover.png.webp",
+  "w": 900,
+  "h": 695,
+  "vis": [
+   0.254,
+   0.122,
+   0.742,
+   0.878
+  ]
+ },
+ "/tapes/red_pin2.png": {
+  "file": "img/tapes/red_pin2.png.webp",
+  "w": 110,
+  "h": 137,
+  "vis": [
+   0.027,
+   0.007,
+   0.918,
+   1
+  ]
+ },
+ "/conceptdevelopment/scrapbook-end.png": {
+  "file": "img/conceptdevelopment/scrapbook-end.png.webp",
+  "w": 900,
+  "h": 547,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/paint-it-black.PNG": {
+  "file": "img/conceptdevelopment/paint-it-black.png.webp",
+  "w": 291,
+  "h": 218,
+  "vis": [
+   0.065,
+   0.078,
+   0.955,
+   0.972
+  ]
+ },
+ "/conceptdevelopment/boardwalk.png": {
+  "file": "img/conceptdevelopment/boardwalk.png.webp",
+  "w": 658,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/scrapbook-page-lettering.png": {
+  "file": "img/conceptdevelopment/scrapbook-page-lettering.png.webp",
+  "w": 900,
+  "h": 536,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/scrapbook-split-pages.png": {
+  "file": "img/conceptdevelopment/scrapbook-split-pages.png.webp",
+  "w": 900,
+  "h": 542,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/stoop.png": {
+  "file": "img/conceptdevelopment/stoop.png.webp",
+  "w": 658,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/man-skirts.PNG": {
+  "file": "img/conceptdevelopment/man-skirts.png.webp",
+  "w": 261,
+  "h": 281,
+  "vis": [
+   0.054,
+   0.064,
+   0.969,
+   0.968
+  ]
+ },
+ "/conceptdevelopment/scrapbook-full-page.png": {
+  "file": "img/conceptdevelopment/scrapbook-full-page.png.webp",
+  "w": 900,
+  "h": 544,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/conceptdevelopment/pretty-on-the-inside.PNG": {
+  "file": "img/conceptdevelopment/pretty-on-the-inside.png.webp",
+  "w": 386,
+  "h": 188,
+  "vis": [
+   0.028,
+   0.08,
+   0.972,
+   0.952
+  ]
+ },
+ "/production/tree.JPG": {
+  "file": "img/production/tree.jpg.webp",
+  "w": 900,
+  "h": 600,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/tapes/tape4.png": {
+  "file": "img/tapes/tape4.png.webp",
+  "w": 149,
+  "h": 53,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/production/clam.jpeg": {
+  "file": "img/production/clam.jpeg.webp",
+  "w": 600,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/production/pole.jpg": {
+  "file": "img/production/pole.jpg.webp",
+  "w": 900,
+  "h": 597,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/production/running.jpg": {
+  "file": "img/production/running.jpg.webp",
+  "w": 600,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/production/fun.png": {
+  "file": "img/production/fun.png.webp",
+  "w": 647,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/production/fluevogs.JPG": {
+  "file": "img/production/fluevogs.jpg.webp",
+  "w": 900,
+  "h": 600,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/production/tree-standing.jpeg": {
+  "file": "img/production/tree-standing.jpeg.webp",
+  "w": 600,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/production/scrapbook.png": {
+  "file": "img/production/scrapbook.png.webp",
+  "w": 900,
+  "h": 897,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/production/band.jpg": {
+  "file": "img/production/band.jpg.webp",
+  "w": 643,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/production/gen.jpg": {
+  "file": "img/production/gen.jpg.webp",
+  "w": 643,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/production/sarai.jpg": {
+  "file": "img/production/sarai.jpg.webp",
+  "w": 643,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/arrows/arrow3.png": {
+  "file": "img/arrows/arrow3.png.webp",
+  "w": 66,
+  "h": 179,
+  "vis": [
+   0.045,
+   0,
+   0.955,
+   0.994
+  ]
+ },
+ "/arrows/arrow5.png": {
+  "file": "img/arrows/arrow5.png.webp",
+  "w": 66,
+  "h": 179,
+  "vis": [
+   0.045,
+   0,
+   0.955,
+   0.994
+  ]
+ },
+ "/production/frolic.jpg": {
+  "file": "img/production/frolic.jpg.webp",
+  "w": 506,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/production/stoop.jpg": {
+  "file": "img/production/stoop.jpg.webp",
+  "w": 900,
+  "h": 643,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/production/gate.png": {
+  "file": "img/production/gate.png.webp",
+  "w": 591,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/production/capstone-location-shoot.PNG": {
+  "file": "img/production/capstone-location-shoot.png.webp",
+  "w": 253,
+  "h": 177,
+  "vis": [
+   0.051,
+   0.006,
+   0.933,
+   0.96
+  ]
+ },
+ "/production/cassidy's-dreamland.PNG": {
+  "file": "img/production/cassidy-s-dreamland.png.webp",
+  "w": 291,
+  "h": 137,
+  "vis": [
+   0.031,
+   0,
+   0.938,
+   0.985
+  ]
+ },
+ "/production/capstone-studio-shoot.PNG": {
+  "file": "img/production/capstone-studio-shoot.png.webp",
+  "w": 251,
+  "h": 194,
+  "vis": [
+   0.036,
+   0.026,
+   0.92,
+   0.974
+  ]
+ },
+ "/production/styling.PNG": {
+  "file": "img/production/styling.png.webp",
+  "w": 601,
+  "h": 223,
+  "vis": [
+   0.028,
+   0.054,
+   0.97,
+   0.924
+  ]
+ },
+ "/production/homage-to-new-york.PNG": {
+  "file": "img/production/homage-to-new-york.png.webp",
+  "w": 324,
+  "h": 164,
+  "vis": [
+   0.031,
+   0.018,
+   0.929,
+   0.97
+  ]
+ },
+ "/production/vogue.png": {
+  "file": "img/production/vogue.png.webp",
+  "w": 600,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/production/problem-child.PNG": {
+  "file": "img/production/problem-child.png.webp",
+  "w": 300,
+  "h": 163,
+  "vis": [
+   0.027,
+   0.025,
+   0.943,
+   0.957
+  ]
+ },
+ "/production/artdirection.PNG": {
+  "file": "img/production/artdirection.png.webp",
+  "w": 515,
+  "h": 254,
+  "vis": [
+   0.033,
+   0.067,
+   0.932,
+   0.953
+  ]
+ },
+ "/tapes/tape8.png": {
+  "file": "img/tapes/tape8.png.webp",
+  "w": 160,
+  "h": 47,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/fineart/install.png": {
+  "file": "img/fineart/install.png.webp",
+  "w": 900,
+  "h": 561,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/fineart/boys-with-hoops.jpg": {
+  "file": "img/fineart/boys-with-hoops.jpg.webp",
+  "w": 709,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/fineart/eyes-without-a-face.jpg": {
+  "file": "img/fineart/eyes-without-a-face.jpg.webp",
+  "w": 900,
+  "h": 719,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/fineart/figure-study.jpg": {
+  "file": "img/fineart/figure-study.jpg.webp",
+  "w": 742,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/fineart/skateboard.jpg": {
+  "file": "img/fineart/skateboard.jpg.webp",
+  "w": 900,
+  "h": 743,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/fineart/figure-study.PNG": {
+  "file": "img/fineart/figure-study.png.webp",
+  "w": 277,
+  "h": 213,
+  "vis": [
+   0.123,
+   0.056,
+   0.949,
+   0.962
+  ]
+ },
+ "/fineart/photo-collage.PNG": {
+  "file": "img/fineart/photo-collage.png.webp",
+  "w": 318,
+  "h": 200,
+  "vis": [
+   0.06,
+   0.03,
+   0.95,
+   0.92
+  ]
+ },
+ "/fineart/screen-printing.jpg": {
+  "file": "img/fineart/screen-printing.jpg.webp",
+  "w": 900,
+  "h": 697,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/fineart/fine-art.PNG": {
+  "file": "img/fineart/fine-art.png.webp",
+  "w": 661,
+  "h": 267,
+  "vis": [
+   0.018,
+   0.154,
+   0.986,
+   0.936
+  ]
+ },
+ "/fineart/sun-queen.jpg": {
+  "file": "img/fineart/sun-queen.jpg.webp",
+  "w": 900,
+  "h": 894,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/fineart/photocollage-drawing.PNG": {
+  "file": "img/fineart/photocollage-drawing.png.webp",
+  "w": 514,
+  "h": 211,
+  "vis": [
+   0.025,
+   0.028,
+   0.982,
+   0.938
+  ]
+ },
+ "/fineart/oil-painting.PNG": {
+  "file": "img/fineart/oil-painting.png.webp",
+  "w": 289,
+  "h": 159,
+  "vis": [
+   0.045,
+   0.019,
+   0.983,
+   0.899
+  ]
+ },
+ "/fineart/av-installation.PNG": {
+  "file": "img/fineart/av-installation.png.webp",
+  "w": 371,
+  "h": 202,
+  "vis": [
+   0.024,
+   0.054,
+   0.957,
+   0.98
+  ]
+ },
+ "/fineart/silkscreened-cotton.PNG": {
+  "file": "img/fineart/silkscreened-cotton.png.webp",
+  "w": 453,
+  "h": 184,
+  "vis": [
+   0.033,
+   0.06,
+   0.965,
+   0.962
+  ]
+ },
+ "/about/liz-signed-polaroid.jpg": {
+  "file": "img/about/liz-signed-polaroid.jpg.webp",
+  "w": 741,
+  "h": 900,
+  "vis": [
+   0,
+   0,
+   1,
+   1
+  ]
+ },
+ "/about/after-a-childhood-spent-moving-around-the-us-paragraph.PNG": {
+  "file": "img/about/after-a-childhood-spent-moving-around-the-us-paragraph.png.webp",
+  "w": 1800,
+  "h": 293,
+  "vis": [
+   0.013,
+   0.096,
+   0.998,
+   0.966
+  ]
+ },
+ "/about/liz-wood-signature.PNG": {
+  "file": "img/about/liz-wood-signature.png.webp",
+  "w": 786,
+  "h": 163,
+  "vis": [
+   0.02,
+   0.153,
+   0.994,
+   0.902
+  ]
+ },
+ "/about/my-name-is-liz-wood-paragraph.PNG": {
+  "file": "img/about/my-name-is-liz-wood-paragraph.png.webp",
+  "w": 1800,
+  "h": 244,
+  "vis": [
+   0.012,
+   0.045,
+   0.99,
+   0.98
+  ]
+ },
+ "/about/after-this-i-spent-2-years-studying-intermedia-art-paragraph.PNG": {
+  "file": "img/about/after-this-i-spent-2-years-studying-intermedia-art-paragraph.png.webp",
+  "w": 1747,
+  "h": 463,
+  "vis": [
+   0.011,
+   0.037,
+   0.991,
+   0.961
+  ]
+ },
+ "/about/operating-from-the-belief-that-paragraph.PNG": {
+  "file": "img/about/operating-from-the-belief-that-paragraph.png.webp",
+  "w": 1473,
+  "h": 182,
+  "vis": [
+   0.007,
+   0.005,
+   0.994,
+   0.967
+  ]
+ },
+ "/about/fair-use-disclaimer.png": {
+  "file": "img/about/fair-use-disclaimer.png.webp",
+  "w": 625,
+  "h": 625,
+  "vis": [
+   0.088,
+   0.154,
+   0.899,
+   0.838
+  ]
+ }
+}

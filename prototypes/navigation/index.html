@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!--
+  PROTOTYPE (throwaway). Question: how should the paper menu, the sidebar and the Project pages work on a desktop and on a phone?
+  Four variants of getting around the whole site, switchable with ?variant=A..D (or the bar at the bottom):
+  A Sidebar, fixed = today's two navigations with the bugs fixed | B One paper menu = one menu everywhere, Projects fold out of it
+  C Strips = no drawer at all, rows of titles across the top | D Index + spread = a full-screen index sheet, and a Project page whose side panel is about the Project.
+  ?motion=cut|fade|sheet|drop picks how one page replaces another. The page itself is in the hash: #/music/hole-merch. See README.md.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PROTOTYPE - Navigation and Project pages</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="pages"></div>
+  <div id="menuLayer"></div>
+  <div id="viewer" hidden></div>
+  <div id="toast" hidden></div>
+  <div id="bar" role="toolbar" aria-label="Prototype switcher">
+    <button id="prev" aria-label="previous variant">&#9664;</button>
+    <div id="label"><b></b><small></small></div>
+    <button id="next" aria-label="next variant">&#9654;</button>
+    <select id="motionPick" aria-label="Page change"></select>
+    <select id="pagePick" aria-label="Jump to a page"></select>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
