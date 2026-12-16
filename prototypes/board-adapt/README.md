@@ -19,9 +19,10 @@ No build step: the folder is plain HTML + ES modules + CSS with relative URLs, s
 
 ## URL params
 
-- `?variant=A|B|C|D|E|F|G|H|I|J` (default A). A and C were ruled out after round 1: they still open by URL, but the arrows skip them.
+- `?variant=A|B|C|D|E|F|G|H|I|J|K` (default A). A and C were ruled out after round 1: they still open by URL, but the arrows skip them.
 - `?board=Home|Music|Concepts|Production|Fineart|About` (default Music)
 - `&info=1` opens the readout. `&scroll=0..1` is a test hook (start position).
+- K only: `&show=1` paints each Item's touchable cells in red; `&slop=8` widens every touch area by that many screen px.
 
 The pill at the bottom is prototype chrome, not part of the design: left/right arrows (or keyboard left/right) cycle variants and update the URL,
 the picker changes Board, `reset` re-pins everything, `i` toggles a readout (viewport, orientation, scale, Board size, Item/Fixture counts).
@@ -62,6 +63,17 @@ Round 3, D plus help with scrolling. In D a touch that starts on an Item drags i
 - **I D + hold**: no extra chrome. A swipe up or down scrolls even when it starts on an Item. To move an Item, press and hold it for 0.28 s until it
   lifts (it grows a little, gains a shadow, and the phone buzzes where supported), or pull it sideways. A quick tap still opens it; Pins are unchanged.
 - **J D + map**: a strip on the right edge showing the whole Board in miniature, with a red frame around the part in view. Tap or drag it to move. Items behave as in D.
+
+Round 4, after the verdict that I is the scroll rule (tried on an iPhone in Safari):
+
+- **K I + exact touch**: I, but an Item is only touched where its picture is visible. A tap, hold or sideways pull on a see-through part of a cut-out
+  goes to the Item underneath if one is visible there, and otherwise to the Board (so it scrolls). Pins are unchanged. The readout (`i`) shows what the
+  masks cost to load and how long each touch test took. Compare with I on Music, where the shirts are the cut-outs: 52 of the 62 Item pictures have no
+  see-through part at all, so K and I only differ on the other 10.
+  How it works: `tools/make-masks.ts` writes `masks.json` once, a grid of one bit per cell (64 cells along the longer side) saying where each picture is
+  visible. On a touch, `board.js` walks down the pile under the finger and looks the cell up. The browser never reads the pictures' pixels.
+  Measured: 35 KB of JSON for 62 pictures, 1.9 KB gzipped (about 570 bytes a picture raw); a touch test takes about 3 microseconds; the mask agrees with
+  the real picture at 98.8% of sampled points, and every disagreement is the mask being one cell generous at an edge.
 
 E and F are not built for About (it is paragraphs, not a pile): they fall back to C there and the bar says so.
 

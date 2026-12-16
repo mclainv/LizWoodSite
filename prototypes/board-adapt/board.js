@@ -14,10 +14,14 @@ const PAPER_ASPECT = 3300 / 5100; // height / width of paper.jpg
 
 let topZ = 100000;
 
-// opts: { stage, layout, s, mode: 'fit'|'pan'|'scroll', vw, vh, resolve, fallen:Set, onToast, onFall, ox?: left offset override, hold?: bool }
+// opts: { stage, layout, s, mode: 'fit'|'pan'|'scroll', vw, vh, resolve, fallen:Set, onToast, onFall, ox?: left offset override, hold?: bool,
+//         maskFor?: (file) => mask, slop?: screen px, showMasks?: bool }
+// maskFor (variant K): an Item is only touched where its picture is visible. A touch on a see-through part goes to the Item underneath, or to the Board.
 // hold: a touch on an Item no longer drags at once. Up/down scrolls the page; pressing and holding (HOLD_MS) lifts the Item, and so does pulling it sideways.
 export function mount(opts) {
-  const { stage, layout, s, mode, vw, vh, resolve, fallen, onToast, onFall, hold } = opts;
+  const { stage, layout, s, mode, vw, vh, resolve, fallen, onToast, onFall, hold, maskFor, slop = 0, showMasks } = opts;
+  const stats = { tests: 0, ms: 0, through: 0 };
+  const maskOf = new Map(); // Item id -> { w, h, d: base64, bits?: Uint8Array } from masks.json
   const { W, H } = layout;
   stage.textContent = "";
 
@@ -75,6 +79,11 @@ export function mount(opts) {
     if (n.kind === "item") {
       pic.className = "pic";
       box.append(pic);
+      const mask = maskFor?.(img.file);
+      if (mask) {
+        maskOf.set(n.id, mask);
+        if (showMasks) box.append(maskPicture(mask));
+      }
       const pr = resolve(n.pin.src);
       if (pr) {
         // tap target: at least ~26 screen px, but never more than 60% of the Item
@@ -106,6 +115,39 @@ export function mount(opts) {
   scroller.append(sizer);
   stage.append(scroller);
 
+  // ---- exact touch areas (variant K) ---------------------------------------------------------
+  function bitsOf(m) { return (m.bits ??= Uint8Array.from(atob(m.d), (c) => c.charCodeAt(0))); }
+  // is the Item's picture visible under this screen point? Undo the Board's scale and the Item's rotation, then look the cell up.
+  function visibleAt(n, cx, cy) {
+    const m = maskOf.get(n.id);
+    if (!m) return true;
+    const t0 = performance.now();
+    const br = board.getBoundingClientRect();
+    const dx = (cx - br.left) / s - (n.x + n.w / 2), dy = (cy - br.top) / s - (n.y + n.h / 2);
+    const a = (-n.rot * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+    const u = (dx * cos - dy * sin) / n.w + 0.5, v = (dx * sin + dy * cos) / n.h + 0.5;
+    const bits = bitsOf(m), col = Math.floor(u * m.w), row = Math.floor(v * m.h);
+    const rx = Math.ceil((slop / (n.w * s)) * m.w), ry = Math.ceil((slop / (n.h * s)) * m.h); // ?slop= widens the touch by that many screen px
+    let hit = false;
+    for (let y = Math.max(0, row - ry); y <= Math.min(m.h - 1, row + ry) && !hit; y++)
+      for (let x = Math.max(0, col - rx); x <= Math.min(m.w - 1, col + rx); x++) {
+        const i = y * m.w + x;
+        if (bits[i >> 3] & (0x80 >> (i & 7))) { hit = true; break; }
+      }
+    stats.tests++;
+    stats.ms += performance.now() - t0;
+    return hit;
+  }
+  // ?show=1: paint the touchable cells over the picture, to see why a touch did or did not land
+  function maskPicture(m) {
+    const c = document.createElement("canvas");
+    c.width = m.w; c.height = m.h; c.className = "maskpic";
+    const g = c.getContext("2d"), bits = bitsOf(m);
+    g.fillStyle = "rgba(212,51,43,.38)";
+    for (let i = 0; i < m.w * m.h; i++) if (bits[i >> 3] & (0x80 >> (i & 7))) g.fillRect(i % m.w, Math.floor(i / m.w), 1, 1);
+    return c;
+  }
+
   // ---- pointer interaction -------------------------------------------------------------------
   let cur = null;
   const HOLD_MS = 280;
@@ -122,11 +164,23 @@ export function mount(opts) {
   board.addEventListener("touchmove", (e) => { if (hold && cur && cur.type === "drag") e.preventDefault(); }, { passive: false });
   board.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    const itemEl = e.target.closest(".item");
+    let itemEl = e.target.closest(".item");
+    let isPin = !!e.target.closest(".pinhit");
+    if (maskFor && itemEl && !isPin) {
+      // walk down the pile under the finger to the first Item whose picture (or Pin) is really there
+      const top = itemEl;
+      itemEl = null;
+      for (const el of document.elementsFromPoint(e.clientX, e.clientY)) {
+        const it = el.closest?.(".item");
+        if (!it || !it.dataset.id || !board.contains(it) || it.classList.contains("falling")) continue;
+        if (el.closest(".pinhit")) { itemEl = it; isPin = true; break; }
+        if (el.classList.contains("pic") && visibleAt(nodes.get(it.dataset.id), e.clientX, e.clientY)) { itemEl = it; break; }
+      }
+      if (itemEl !== top) stats.through++;
+    }
     if (itemEl && itemEl.dataset.id) {
       if (itemEl.classList.contains("falling")) return;
       const n = nodes.get(itemEl.dataset.id);
-      const isPin = !!e.target.closest(".pinhit");
       cur = { type: isPin ? "pin" : "drag", n, el: itemEl, id: e.pointerId, sx: e.clientX, sy: e.clientY, nx: n.x, ny: n.y, moved: false };
       if (hold && !isPin && e.pointerType !== "mouse") {
         // wait: a still finger lifts the Item after HOLD_MS; until then the browser is free to scroll
@@ -211,7 +265,7 @@ export function mount(opts) {
   }
 
   return {
-    scroller, board, s, ox, oy, missing, nodes,
+    scroller, board, s, ox, oy, missing, nodes, stats, masked: maskOf.size, visibleAt, maskOf,
     destroy() {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
