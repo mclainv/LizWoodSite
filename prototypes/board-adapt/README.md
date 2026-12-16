@@ -22,7 +22,7 @@ No build step: the folder is plain HTML + ES modules + CSS with relative URLs, s
 - `?variant=A|B|C|D|E|F|G|H|I|J|K` (default A). A and C were ruled out after round 1: they still open by URL, but the arrows skip them.
 - `?board=Home|Music|Concepts|Production|Fineart|About` (default Music)
 - `&info=1` opens the readout. `&scroll=0..1` is a test hook (start position).
-- K only: `&show=1` paints each Item's touchable cells in red; `&slop=8` widens every touch area by that many screen px.
+- K only: `&show=1` paints each Item's touchable cells in red; `&slop=8` widens every touch area by that many screen px; `&edge=0` switches edge scrolling off.
 
 The pill at the bottom is prototype chrome, not part of the design: left/right arrows (or keyboard left/right) cycle variants and update the URL,
 the picker changes Board, `reset` re-pins everything, `i` toggles a readout (viewport, orientation, scale, Board size, Item/Fixture counts).
@@ -74,6 +74,10 @@ Round 4, after the verdict that I is the scroll rule (tried on an iPhone in Safa
   visible. On a touch, `board.js` walks down the pile under the finger and looks the cell up. The browser never reads the pictures' pixels.
   Measured: 35 KB of JSON for 62 pictures, 1.9 KB gzipped (about 570 bytes a picture raw); a touch test takes about 3 microseconds; the mask agrees with
   the real picture at 98.8% of sampled points, and every disagreement is the mask being one cell generous at an edge.
+
+  K also has **edge scrolling**: an Item held within 84 px of the top of the screen, or of the top of this prototype's bar, carries the Board along (faster the
+  closer to the edge, up to about 900 px a second), and stays under the finger while it does. Without it an Item cannot be carried from one screenful of a
+  two-screen Board to the other.
 
 E and F are not built for About (it is paragraphs, not a pile): they fall back to C there and the bar says so.
 

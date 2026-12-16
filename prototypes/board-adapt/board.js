@@ -15,11 +15,12 @@ const PAPER_ASPECT = 3300 / 5100; // height / width of paper.jpg
 let topZ = 100000;
 
 // opts: { stage, layout, s, mode: 'fit'|'pan'|'scroll', vw, vh, resolve, fallen:Set, onToast, onFall, ox?: left offset override, hold?: bool,
-//         maskFor?: (file) => mask, slop?: screen px, showMasks?: bool }
+//         maskFor?: (file) => mask, slop?: screen px, showMasks?: bool, edge?: { bottom: px covered at the bottom of the screen } }
+// edge (variant K, scrolling Boards): an Item held near the top or bottom of the screen carries the Board along, so it can be moved anywhere.
 // maskFor (variant K): an Item is only touched where its picture is visible. A touch on a see-through part goes to the Item underneath, or to the Board.
 // hold: a touch on an Item no longer drags at once. Up/down scrolls the page; pressing and holding (HOLD_MS) lifts the Item, and so does pulling it sideways.
 export function mount(opts) {
-  const { stage, layout, s, mode, vw, vh, resolve, fallen, onToast, onFall, hold, maskFor, slop = 0, showMasks } = opts;
+  const { stage, layout, s, mode, vw, vh, resolve, fallen, onToast, onFall, hold, maskFor, slop = 0, showMasks, edge } = opts;
   const stats = { tests: 0, ms: 0, through: 0 };
   const maskOf = new Map(); // Item id -> { w, h, d: base64, bits?: Uint8Array } from masks.json
   const { W, H } = layout;
@@ -151,8 +152,29 @@ export function mount(opts) {
   // ---- pointer interaction -------------------------------------------------------------------
   let cur = null;
   const HOLD_MS = 280;
+  // put a dragged Item under the pointer: screen delta / scale = Board delta, plus however far the Board has scrolled since the drag began
+  const place = (c) => {
+    c.n.x = c.nx + (c.px - c.sx) / s;
+    c.n.y = c.ny + (c.py - c.sy + scroller.scrollTop - c.st0) / s;
+    c.el.style.left = c.n.x + "px";
+    c.el.style.top = c.n.y + "px";
+  };
+  const EDGE = 84, EDGE_MAX = 15; // screen px from the edge where scrolling starts; fastest speed in px a frame, reached at the very edge
+  let edgeRaf = 0;
+  const edgeTick = () => {
+    edgeRaf = 0;
+    const c = cur;
+    if (!edge || mode !== "scroll" || !c || c.type !== "drag" || !c.moved) return;
+    const low = vh - edge.bottom - EDGE;
+    const v = c.py < EDGE ? -EDGE_MAX * Math.min(1, (EDGE - c.py) / EDGE) : c.py > low ? EDGE_MAX * Math.min(1, (c.py - low) / EDGE) : 0;
+    if (!v) return;
+    const before = scroller.scrollTop;
+    scroller.scrollTop = before + v;
+    if (scroller.scrollTop !== before) place(c);
+    edgeRaf = requestAnimationFrame(edgeTick); // keeps going while the finger rests in the zone, where no move events arrive
+  };
   const lift = (c) => {
-    c.type = "drag"; c.moved = true; c.lifted = true;
+    c.type = "drag"; c.moved = true; c.lifted = true; c.st0 = scroller.scrollTop; c.px = c.sx; c.py = c.sy;
     c.n.z = ++topZ; c.el.style.zIndex = c.n.z;
     c.el.classList.add("lifted");
     c.el.style.transform = `rotate(${c.n.rot}deg) scale(1.06)`;
@@ -181,7 +203,7 @@ export function mount(opts) {
     if (itemEl && itemEl.dataset.id) {
       if (itemEl.classList.contains("falling")) return;
       const n = nodes.get(itemEl.dataset.id);
-      cur = { type: isPin ? "pin" : "drag", n, el: itemEl, id: e.pointerId, sx: e.clientX, sy: e.clientY, nx: n.x, ny: n.y, moved: false };
+      cur = { type: isPin ? "pin" : "drag", n, el: itemEl, id: e.pointerId, sx: e.clientX, sy: e.clientY, px: e.clientX, py: e.clientY, st0: scroller.scrollTop, nx: n.x, ny: n.y, moved: false };
       if (hold && !isPin && e.pointerType !== "mouse") {
         // wait: a still finger lifts the Item after HOLD_MS; until then the browser is free to scroll
         const c = cur;
@@ -210,12 +232,10 @@ export function mount(opts) {
     if (!cur.moved && Math.hypot(dx, dy) > 6) cur.moved = true;
     if (!cur.moved) return;
     if (cur.type === "drag") {
-      // screen delta / scale = Board delta, so the Item stays under the pointer at any scale
-      cur.n.x = cur.nx + dx / s;
-      cur.n.y = cur.ny + dy / s;
-      cur.el.style.left = cur.n.x + "px";
-      cur.el.style.top = cur.n.y + "px";
+      cur.px = e.clientX; cur.py = e.clientY;
+      place(cur);
       cur.el.classList.add("dragging");
+      if (edge && !edgeRaf) edgeRaf = requestAnimationFrame(edgeTick);
     } else if (cur.type === "pan") {
       scroller.scrollLeft = cur.sl - dx;
       scroller.scrollTop = cur.st - dy;

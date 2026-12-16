@@ -145,7 +145,7 @@ async function render(keep) {
     if (aid) sub = { rail: "margin + pin on a string", hold: "swipe scrolls, hold lifts", map: "map strip" }[aid] + (spec ? "" : " (C)");
     if (state.variant === "K") {
       // round 4: I, but an Item is only touched where its picture is visible
-      sub = "hold, exact touch areas" + (slop ? ` +${slop}px` : "");
+      sub = "hold, exact touch, edge scroll" + (slop ? ` +${slop}px` : "");
       if (!masks) {
         const t0 = performance.now();
         masks = await getJson("masks.json");
@@ -166,6 +166,7 @@ async function render(keep) {
     onToast: toast, onFall: () => { updateReadout(); mapRefresh?.(); },
     ox: aid === "rail" ? 0 : undefined, hold: aid === "hold",
     maskFor: state.variant === "K" && !landscape && masks ? (file) => masks[file] : null, slop, showMasks,
+    edge: state.variant === "K" && params.get("edge") !== "0" ? { bottom: 64 } : null, // 64 = this prototype's bar; the real site has nothing there
   });
   current.layout = layout;
   current.view = { vw, vh, mode, landscape, s };
@@ -319,7 +320,7 @@ function setVariant(i, dir = 1) {
   else if (state.variant === "H") toast("Swipe the margin, or drag the pin down its string");
   else if (state.variant === "I") toast("Swipe anywhere to scroll. Press and hold a piece to pick it up, or pull it sideways");
   else if (state.variant === "J") toast("Drag the little map to move around");
-  else if (state.variant === "K") toast("Like I, but a piece is only touched where you can see it");
+  else if (state.variant === "K") toast("Like I, but a piece is only touched where you can see it. Hold one and carry it to the top or bottom edge");
 }
 const idx = () => VARIANTS.findIndex((v) => v.k === state.variant);
 
