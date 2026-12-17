@@ -79,10 +79,11 @@ async function serveMedia(url: URL, request: Request): Promise<Response> {
 
 function byteRange(range: R2Range | undefined, size: number) {
   if (!range) return undefined
-  if ('suffix' in range) {
+  // R2 returns every key of the range object, set or not: test values, not keys.
+  if ('suffix' in range && range.suffix !== undefined) {
     const length = Math.min(range.suffix, size)
     return { offset: size - length, length }
   }
-  const offset = range.offset ?? 0
-  return { offset, length: range.length ?? size - offset }
+  const { offset = 0, length } = range as { offset?: number; length?: number }
+  return { offset, length: length ?? size - offset }
 }
