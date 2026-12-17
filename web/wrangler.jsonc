@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lizwood",
+  "main": "./src/server.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Prerendered pages are static files. Anything that matches no file reaches
+  // the Worker, which answers server functions and media, and hands every other
+  // address the SPA shell (see src/server.ts).
+  "assets": { "binding": "ASSETS", "not_found_handling": "none" },
+
+  // Production. Nothing deploys here until cutover.
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "https://lizwood.cloudflareaccess.com",
+    "ACCESS_AUD": ""
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "lizwood", "database_id": "b0f5eb34-23e8-4d98-82a4-265e8f140047", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "lizwood-media" }],
+
+  // Previews never inherit the production settings above, so each binding
+  // is restated here pointing at preview-only resources.
+  "previews": {
+    "observability": { "enabled": true },
+    "vars": {
+      "ACCESS_TEAM_DOMAIN": "https://lizwood.cloudflareaccess.com",
+      "ACCESS_AUD": ""
+    },
+    "d1_databases": [
+      { "binding": "DB", "database_name": "lizwood-preview", "database_id": "9c68bc08-0744-4ecf-a936-64904e89a34d", "migrations_dir": "migrations" }
+    ],
+    "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "lizwood-preview-media" }]
+  }
+}

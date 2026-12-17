@@ -1,0 +1,17 @@
+.body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #f4efe4;
+  color: #2b2620;
+}
+
+.page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.preview {
+  max-width: 100%;
+  height: auto;
+}
