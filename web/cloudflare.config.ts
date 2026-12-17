@@ -12,8 +12,9 @@ export default defineConfig((ctx) => {
     ? {
         DB: bindings.d1({ name: 'lizwood-preview', id: '9c68bc08-0744-4ecf-a936-64904e89a34d' }),
         MEDIA: bindings.r2({ name: 'lizwood-preview-media' }),
-        // Audience tag of the Access application that guards Previews.
-        ACCESS_AUD: bindings.text(''),
+        // Audience tag of the Access application "lizwood Editor (previews)",
+        // which guards /edit and /_serverFn on *.preview.lizwood.world.
+        ACCESS_AUD: bindings.text('62162149668d7496240839b59a169e96f0aadd582b2d2da2455dbb685ce30a40'),
       }
     : {
         DB: bindings.d1({ name: 'lizwood', id: 'b0f5eb34-23e8-4d98-82a4-265e8f140047' }),
