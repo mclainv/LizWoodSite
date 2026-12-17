@@ -1,0 +1,30 @@
+{
+  "name": "lizwood-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev",
+    "typecheck": "cf workers types && tsc --noEmit",
+    "build": "cf workers types && tsc --noEmit && cf build",
+    "preview:deploy": "cf previews deploy",
+    "deploy": "cf deploy"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-start": "^1.170.1",
+    "jose": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.1.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "cf": "^1.1.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "wrangler": "^4.175.0"
+  }
+}
