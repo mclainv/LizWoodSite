@@ -1,8 +1,8 @@
 import { env } from 'cloudflare:workers'
 import handler, { createServerEntry } from '@tanstack/react-start/server-entry'
 
-/** Sent by the prerender step so its requests are rendered, not given the shell. */
-export const PRERENDER_HEADER = 'x-lizwood-prerender'
+/** Sent by the prerender step (vite.config.ts) so its requests are rendered, not given the shell. Not exported: every export of a Worker entry must be a handler. */
+const PRERENDER_HEADER = 'x-lizwood-prerender'
 
 // Visitor pages are prerendered static files, served before this Worker runs.
 // What reaches here: server functions, media, the prerender step's own

@@ -2,24 +2,23 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import { publicPaths } from './src/content/site'
+import { publicPaths } from './src/content/site.ts'
 
 const PRERENDER_HEADER = 'x-lizwood-prerender'
 
 /**
  * The site's own origin, for absolute media and page URLs in link previews.
  * Set SITE_URL to override. On Cloudflare's build machine a branch build
- * derives its Preview URL from the branch name.
+ * derives its Preview URL from the branch name, as `cf previews deploy` does.
  */
 function siteUrl(): string {
   if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, '')
   const branch = process.env.WORKERS_CI_BRANCH
-  const subdomain = process.env.WORKERS_SUBDOMAIN ?? 'board-adapt'
-  if (branch && branch !== 'main') {
-    const name = branch.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
-    return `https://${name}-lizwood.${subdomain}.workers.dev`
-  }
   if (branch === 'main') return 'https://lizwood.world'
+  if (branch) {
+    const name = branch.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
+    return `https://${name}.preview.lizwood.world`
+  }
   return 'http://localhost:5173'
 }
 
