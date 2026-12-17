@@ -20,7 +20,9 @@ Run everything with Bun from this folder.
 
 - **Visitor pages** (`/`, each Category Board, each Project page) are prerendered to static files and served before the Worker runs. The list comes from `publicPaths()` in `src/content/site.ts`.
 - **Everything else** reaches the Worker (`src/server.ts`): server functions under `/_serverFn/`, media under `/media/` (from R2), and any other address, which gets the SPA shell (`_shell.html`) with status 200 and is drawn in the browser. This covers the Editor and the not-found page.
-- **The Editor** (`/edit…`) and the server functions sit behind Cloudflare Access. Every server function also verifies the `Cf-Access-Jwt-Assertion` header (`src/server/access.ts`).
+- **The Editor** (`/edit…`) and the server functions sit behind Cloudflare Access. Every server function also verifies the `Cf-Access-Jwt-Assertion` header, through the global `editorOnly` middleware (`src/start.ts`, `src/server/editor-only.ts`).
+- **Prerendering** asks the Worker to render pages with a header carrying a secret made fresh for each build; without it, the Worker never renders a page.
+- **Link-preview addresses** are absolute: `lizwood.world` for production builds, the branch's Preview URL for Preview builds (`CLOUDFLARE_PREVIEW_BUILD`). Set `SITE_URL` to override. Images on the page use relative paths.
 
 ## Data
 

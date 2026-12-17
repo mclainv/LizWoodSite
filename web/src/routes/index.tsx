@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { categories, home } from '../content/site'
-import { mediaUrl, pageHead } from '../content/head'
+import { mediaPath, pageHead } from '../content/head'
 import styles from './root.module.css'
 
 export const Route = createFileRoute('/')({
@@ -22,7 +22,7 @@ function HomeBoard() {
           </li>
         ))}
       </ul>
-      <img className={styles.preview} src={mediaUrl(home.image)} alt="" width={400} />
+      <img className={styles.preview} src={mediaPath(home.image)} alt="" width={400} />
     </main>
   )
 }

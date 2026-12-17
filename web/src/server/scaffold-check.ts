@@ -1,14 +1,16 @@
 import { env } from 'cloudflare:workers'
 import { createServerFn } from '@tanstack/react-start'
-import { requireAccess } from './access'
+import { editorOnly } from './editor-only'
 
 /**
- * Scaffold check: writes one row to the database and reads the row count back,
- * after confirming the request came through Access. Removed once real Editor
- * functions exist.
+ * Scaffold check: writes one row to the database and reads the row count back.
+ * Access is checked by editorOnly before the handler runs. Removed once
+ * real Editor functions exist.
  */
-export const writeAndReadBack = createServerFn({ method: 'POST' }).handler(async () => {
-  const editor = await requireAccess()
+export const writeAndReadBack = createServerFn({ method: 'POST' })
+  .middleware([editorOnly])
+  .handler(async ({ context }) => {
+  const { editor } = context
   const writtenAt = new Date().toISOString()
   await env.DB.prepare('INSERT INTO scaffold_check (written_at, written_by) VALUES (?, ?)')
     .bind(writtenAt, editor.email)

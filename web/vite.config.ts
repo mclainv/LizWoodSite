@@ -1,49 +1,95 @@
+import { execSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { publicPaths } from './src/content/site.ts'
 
+const PRODUCTION_URL = 'https://lizwood.world'
+const PREVIEW_DOMAIN = 'preview.lizwood.world'
 const PRERENDER_HEADER = 'x-lizwood-prerender'
 
-/**
- * The site's own origin, for absolute media and page URLs in link previews.
- * Set SITE_URL to override. On Cloudflare's build machine a branch build
- * derives its Preview URL from the branch name, as `cf previews deploy` does.
- */
-function siteUrl(): string {
-  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, '')
-  const branch = process.env.WORKERS_CI_BRANCH
-  if (branch === 'main') return 'https://lizwood.world'
-  if (branch) {
-    const name = branch.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
-    return `https://${name}.preview.lizwood.world`
+function currentBranch(): string | undefined {
+  if (process.env.WORKERS_CI_BRANCH) return process.env.WORKERS_CI_BRANCH
+  try {
+    return execSync('git branch --show-current', { encoding: 'utf8' }).trim() || undefined
+  } catch {
+    return undefined
   }
-  return 'http://localhost:5173'
+}
+
+/**
+ * Cloudflare names a Preview after its branch. Its exact slug rules are not
+ * published; this follows the usual hostname rules. SITE_URL overrides it.
+ */
+function previewSlug(branch: string): string {
+  return branch
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 63)
+    .replace(/-+$/, '')
+}
+
+/**
+ * The site's own origin, used only in link-preview tags. `cf previews deploy`
+ * sets CLOUDFLARE_PREVIEW_BUILD, the same signal cloudflare.config.ts reads
+ * as ctx.isPreview, so the address and the bindings always agree.
+ */
+function siteUrl(command: 'build' | 'serve'): string {
+  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, '')
+  if (command === 'serve') return 'http://localhost:5173'
+  if (process.env.CLOUDFLARE_PREVIEW_BUILD !== 'true') return PRODUCTION_URL
+  const branch = currentBranch()
+  if (!branch) {
+    throw new Error('Preview build: cannot tell which branch this is, so cannot form its Preview URL. Set SITE_URL.')
+  }
+  return `https://${previewSlug(branch)}.${PREVIEW_DOMAIN}`
 }
 
 const isEditor = (path: string) => path === '/edit' || path.startsWith('/edit/')
 
-export default defineConfig({
-  define: { __SITE_URL__: JSON.stringify(siteUrl()) },
-  plugins: [
-    cloudflare({ viteEnvironment: { name: 'ssr' } }),
-    tanstackStart({
-      // The shell must not take the home page's place: mask it at a path no page uses.
-      spa: {
-        enabled: true,
-        maskPath: '/__shell',
-        prerender: { outputPath: '/_shell', headers: { [PRERENDER_HEADER]: '1' } },
-      },
-      pages: publicPaths().map((path) => ({ path })),
-      prerender: {
-        enabled: true,
-        crawlLinks: false,
-        failOnError: true,
-        headers: { [PRERENDER_HEADER]: '1' },
-        filter: (page) => !isEditor(page.path),
-      },
-    }),
-    viteReact(),
-  ],
+export default defineConfig(({ command }) => {
+  // A development build compiles in the local bypass of the Access check.
+  // Refuse to produce one, so it cannot be deployed by mistake.
+  if (command === 'build' && process.env.NODE_ENV && process.env.NODE_ENV !== 'production') {
+    throw new Error(`Refusing to build with NODE_ENV=${process.env.NODE_ENV}. Unset it or set it to "production".`)
+  }
+
+  // Fresh for every build: only this build's prerender step can ask the Worker
+  // to render a page. Referenced only by server code, so it never reaches the
+  // browser. Kept in process.env because Vite loads this config more than once
+  // per build, and every load must agree.
+  process.env.LIZWOOD_PRERENDER_TOKEN ??= randomBytes(24).toString('hex')
+  const prerenderToken = process.env.LIZWOOD_PRERENDER_TOKEN
+  const prerenderHeaders = { [PRERENDER_HEADER]: prerenderToken }
+
+  return {
+    define: {
+      __SITE_URL__: JSON.stringify(siteUrl(command)),
+      __PRERENDER_TOKEN__: JSON.stringify(prerenderToken),
+    },
+    plugins: [
+      cloudflare({ viteEnvironment: { name: 'ssr' } }),
+      tanstackStart({
+        // The shell must not take the home page's place: mask it at a path no page uses.
+        spa: {
+          enabled: true,
+          maskPath: '/__shell',
+          prerender: { outputPath: '/_shell', headers: prerenderHeaders },
+        },
+        pages: publicPaths().map((path) => ({ path })),
+        prerender: {
+          enabled: true,
+          crawlLinks: false,
+          failOnError: true,
+          headers: prerenderHeaders,
+          filter: (page) => !isEditor(page.path),
+        },
+      }),
+      viteReact(),
+    ],
+  }
 })
