@@ -8,6 +8,8 @@ What lizwood.world does today, written so the rebuild can be judged against it. 
 
 **How this was checked.** The app was read in full at commit `f6c4d82`, and the public pages of the live site were exercised on 2026-12-02 with a scripted desktop browser at several window sizes. Phone results come from emulated touch in that browser, not a real phone. The Editor was read but not operated, because it writes straight to the live database; every Editor line is from the code.
 
+**How lines are signed off.** Each pull request that builds something lists the lines it delivers and how each is proven: the name of a test, "checked by hand on the preview", or "checked on a real phone". The developer ticks those lines here when merging. For a **Drop** line, a tick means the old behaviour is confirmed gone. The new site replaces the old one only when every line is ticked. Swiping, holding and dragging by touch always need a check on a real iPhone.
+
 ## Routes
 
 - [ ] `/` shows the Home Board.
@@ -31,8 +33,8 @@ What lizwood.world does today, written so the rebuild can be judged against it. 
 - [ ] The paper background fills the window.
 - [ ] Each image sits at its saved position, size, rotation and stacking order.
 - [ ] Each Item carries its Pin, at the Pin's saved position, size and rotation relative to the Item. There are 26 Pin images (pins, tapes, clips) in `public/tapes`.
-- [ ] The page never scrolls.
-- [ ] Every Board repeats a shared set of Fixtures: the logo, the explore sign, the contact sign, the site credit and about 28 hand-drawn stars. Each Board stores its own positions for them.
+- [ ] On a screen wider than it is tall, the page never scrolls. Decided: on an upright screen the phone Arrangement scrolls down ([ADR 0003](adr/0003-two-hand-made-arrangements-per-board.md)).
+- [ ] Every Board repeats a shared set of Fixtures: the logo, the explore sign, the contact sign, the site credit and about 28 hand-drawn stars. Decided: the logo, both signs and the credit sit in one uniform place on every Board, and only the stars keep positions of their own.
 - [ ] Home also has the welcome speech bubble, Liz's portrait, the social signs and one hand-lettered label with an arrow per Category.
 - [ ] Category Boards have a hand-lettered Category title, and a hand-lettered label per Project with arrows pointing at its Items.
 - [ ] The About Board is mostly Fixtures: four hand-lettered paragraphs, a signature and a fair-use note, plus one Item.
