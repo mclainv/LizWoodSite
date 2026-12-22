@@ -15,7 +15,7 @@ An image pinned to a Board that a visitor can drag around and unpin so that it f
 _Avoid_: Draggable, draggable image
 
 **Fixture**:
-An image on a Board that stays where it is, such as a Label, a star, an arrow or a social link.
+An image on a Board that stays where it is, such as a Label, a Decoration or a social link.
 _Avoid_: Fixed image, fixed
 
 **Pin**:
@@ -26,12 +26,23 @@ _Avoid_: Tape, tack (these are kinds of Pin)
 A Fixture of hand-lettered words that names the Category or Project of the Items beside it and opens it.
 _Avoid_: Caption, heading
 
+**Decoration**:
+A star or an arrow: a Fixture that opens nothing and belongs to one Arrangement only. Everything else on a Board is in both.
+
 **Header**:
 The logo, the explore sign and the contact sign, which sit in the same place on every Board and which only the developer changes.
 
+**Credit**:
+The hand-lettered line at the bottom of every Board saying who the site was designed with. Like the Header, only the developer changes it.
+_Avoid_: Footer, site credit
+
 **Arrangement**:
-Where every Item and Fixture sits on a Board for one kind of screen. A Board has a desktop Arrangement and a phone Arrangement.
+Where every Item and Fixture sits on a Board for one kind of screen. A Board has a desktop Arrangement, shown on screens wider than they are tall, and a phone Arrangement, shown on upright screens, tablets included.
 _Avoid_: Layout, view, positions
+
+**Waiting**:
+Said of an Item or Fixture that Liz has not yet placed in one of a Board's two Arrangements. Visitors still see it there, at a spot the site picks.
+_Avoid_: Unplaced, pending
 
 ### Content
 
