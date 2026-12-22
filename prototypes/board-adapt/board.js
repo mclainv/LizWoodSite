@@ -20,7 +20,7 @@ let topZ = 100000;
 // maskFor (variant K): an Item is only touched where its picture is visible. A touch on a see-through part goes to the Item underneath, or to the Board.
 // hold: a touch on an Item no longer drags at once. Up/down scrolls the page; pressing and holding (HOLD_MS) lifts the Item, and so does pulling it sideways.
 export function mount(opts) {
-  const { stage, layout, s, mode, vw, vh, resolve, fallen, onToast, onFall, hold, maskFor, slop = 0, showMasks, edge } = opts;
+  const { stage, layout, s, mode, vw, vh, resolve, fallen, onToast, onFall, hold, maskFor, slop = 0, showMasks, edge, bleed } = opts;
   const stats = { tests: 0, ms: 0, through: 0 };
   const maskOf = new Map(); // Item id -> { w, h, d: base64, bits?: Uint8Array } from masks.json
   const { W, H } = layout;
@@ -43,6 +43,8 @@ export function mount(opts) {
   board.style.cssText = `width:${W}px;height:${H}px;transform:scale(${s})`;
   if (mode !== "fit") board.classList.add("clip");
   if (hold) board.classList.add("hold");
+  const side = bleed && mode === "scroll" ? ox / s : 0; // L: Board px of bare paper on each side when the Board is narrower than the screen
+  if (side) { board.classList.remove("clip"); board.style.overflowY = "clip"; board.style.overflowX = "visible"; }
 
   // paper
   if (mode === "pan") {
@@ -51,11 +53,11 @@ export function mount(opts) {
     p.style.cssText = `top:0;height:100%;background-size:cover`;
     board.append(p);
   } else if (mode === "scroll") {
-    const stripH = W * PAPER_ASPECT;
+    const stripH = (W + 2 * side) * PAPER_ASPECT;
     for (let i = 0, y = 0; y < H; i++, y += stripH) {
       const p = document.createElement("div");
       p.className = "paper" + (i % 2 ? " flip" : "");
-      p.style.cssText = `top:${y}px;height:${stripH + 1}px`;
+      p.style.cssText = `top:${y}px;height:${stripH + 1}px` + (side ? `;left:${-side}px;width:${W + 2 * side}px` : "");
       board.append(p);
     }
   }

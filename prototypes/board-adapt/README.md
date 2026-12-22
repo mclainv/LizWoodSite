@@ -19,7 +19,7 @@ No build step: the folder is plain HTML + ES modules + CSS with relative URLs, s
 
 ## URL params
 
-- `?variant=A|B|C|D|E|F|G|H|I|J|K` (default A). A and C were ruled out after round 1: they still open by URL, but the arrows skip them.
+- `?variant=A|B|C|D|E|F|G|H|I|J|K|L` (default A). A and C were ruled out after round 1: they still open by URL, but the arrows skip them.
 - `?board=Home|Music|Concepts|Production|Fineart|About` (default Music)
 - `&info=1` opens the readout. `&scroll=0..1` is a test hook (start position).
 - K only: `&show=1` paints each Item's touchable cells in red; `&slop=8` widens every touch area by that many screen px; `&edge=0` switches edge scrolling off.
@@ -78,6 +78,12 @@ Round 4, after the verdict that I is the scroll rule (tried on an iPhone in Safa
   K also has **edge scrolling**: an Item held within 84 px of the top of the screen, or of the top of this prototype's bar, carries the Board along (faster the
   closer to the edge, up to about 900 px a second), and stays under the finger while it does. Without it an Item cannot be carried from one screenful of a
   two-screen Board to the other.
+
+Round 5, after the verdict that upright screens get a second, hand-made arrangement (D with K's touch rules):
+
+- **L New Home**: K, with two changes. Home is recomposed (`data/portrait-Home2.json`) so its Items overlap in a pile again, with each Label at the right
+  edge pointing into it; about 1.9 screens tall on a 390 x 844 phone, where D's is 2.3. And an upright Board stops growing at 600 px wide and sits centred, with
+  paper to the edges, so an upright tablet gets the phone arrangement at a sensible size. The other Boards are D's. K keeps the old Home to compare.
 
 E and F are not built for About (it is paragraphs, not a pile): they fall back to C there and the bar says so.
 

@@ -14,8 +14,10 @@ const VARIANTS = [
   { k: "I", name: "D + hold" },
   { k: "J", name: "D + map" },
   { k: "K", name: "I + exact touch" },
+  { k: "L", name: "New Home" },
 ];
 const RETIRED = ["A", "C"]; // ruled out after round 1: still open by URL, skipped by the arrows
+const MAX_W = 600; // L: an upright Board stops growing at this width and sits centred, paper to the edges
 const RAIL_W = 36; // H: width of the free paper margin that holds the string and pin
 const BOARDS = [["Home", "HomePosition"], ["Music", "Music"], ["Concepts", "Concepts"], ["Production", "Production"], ["Fineart", "Fineart"], ["About", "About"]];
 
@@ -32,6 +34,7 @@ const slop = Number(params.get("slop") || 0); // K: widen each exact touch area 
 const showMasks = params.get("show") === "1"; // K: paint the touchable cells over each Item
 let masks = null, maskLoad = null; // K only: masks.json and what it cost to fetch
 
+const exactTouch = () => state.variant === "K" || state.variant === "L";
 const boardFile = (name) => BOARDS.find(([a]) => a === name)[1];
 const cache = {};
 const getJson = async (url) => {
@@ -131,7 +134,7 @@ async function render(keep) {
     mode = "pan";
     sub = "upright: map + pinned header";
   } else {
-    const spec = await getJson(`data/portrait-${state.board}.json`);
+    const spec = await getJson(`data/portrait-${state.board}${state.variant === "L" && state.board === "Home" ? "2" : ""}.json`);
     if (spec) {
       layout = portrait(board, spec);
       sub = "hand layout (D)";
@@ -141,9 +144,9 @@ async function render(keep) {
       warn = true;
     }
     // round 3: D with something to help the scrolling (a touch that starts on an Item drags it, and Items cover most of the screen)
-    aid = { H: "rail", I: "hold", J: "map", K: "hold" }[state.variant] || null;
+    aid = { H: "rail", I: "hold", J: "map", K: "hold", L: "hold" }[state.variant] || null;
     if (aid) sub = { rail: "margin + pin on a string", hold: "swipe scrolls, hold lifts", map: "map strip" }[aid] + (spec ? "" : " (C)");
-    if (state.variant === "K") {
+    if (exactTouch()) {
       // round 4: I, but an Item is only touched where its picture is visible
       sub = "hold, exact touch, edge scroll" + (slop ? ` +${slop}px` : "");
       if (!masks) {
@@ -153,7 +156,7 @@ async function render(keep) {
         maskLoad = { ms: performance.now() - t0, wire: e?.transferSize || 0, raw: e?.decodedBodySize || 0 };
       }
     }
-    s = (aid === "rail" ? vw - RAIL_W : vw) / layout.W;
+    s = (aid === "rail" ? vw - RAIL_W : state.variant === "L" ? Math.min(vw, MAX_W) : vw) / layout.W;
     mode = "scroll";
   }
 
@@ -165,8 +168,9 @@ async function render(keep) {
     stage: $("stage"), layout, s, mode, vw, vh, resolve, fallen: state.fallen,
     onToast: toast, onFall: () => { updateReadout(); mapRefresh?.(); },
     ox: aid === "rail" ? 0 : undefined, hold: aid === "hold",
-    maskFor: state.variant === "K" && !landscape && masks ? (file) => masks[file] : null, slop, showMasks,
-    edge: state.variant === "K" && params.get("edge") !== "0" ? { bottom: 64 } : null, // 64 = this prototype's bar; the real site has nothing there
+    bleed: state.variant === "L",
+    maskFor: exactTouch() && !landscape && masks ? (file) => masks[file] : null, slop, showMasks,
+    edge: exactTouch() && params.get("edge") !== "0" ? { bottom: 64 } : null, // 64 = this prototype's bar; the real site has nothing there
   });
   current.layout = layout;
   current.view = { vw, vh, mode, landscape, s };
@@ -276,7 +280,7 @@ async function render(keep) {
 
 let mapRefresh = null; // G: redraw the map after an Item moves or falls
 window.__proto = { get current() { return current; } }; // test hook for the headless checks
-window.addEventListener("pointerup", () => { mapRefresh?.(); if (state.variant === "K") updateReadout(); });
+window.addEventListener("pointerup", () => { mapRefresh?.(); if (exactTouch()) updateReadout(); });
 
 let boardData = null;
 async function updateReadout(board) {
@@ -304,8 +308,8 @@ async function updateReadout(board) {
     `Pin long side on screen ~${Math.round(med(pw))}px (tap area >= 26px)`,
     `Fixtures ${fixes.length}/${fx} shown, ${fx - fixes.length} dropped`,
     current.missing ? `MISSING images: ${current.missing}` : "",
-    maskLoad && state.variant === "K" ? `masks.json ${maskLoad.raw} B (${maskLoad.wire} B on the wire) in ${maskLoad.ms.toFixed(0)} ms; ${current.masked} Items masked` : "",
-    state.variant === "K" ? `touch tests ${current.stats.tests}, ${current.stats.tests ? ((current.stats.ms / current.stats.tests) * 1000).toFixed(0) : 0} us each; ${current.stats.through} touches went through a gap` : "",
+    maskLoad && exactTouch() ? `masks.json ${maskLoad.raw} B (${maskLoad.wire} B on the wire) in ${maskLoad.ms.toFixed(0)} ms; ${current.masked} Items masked` : "",
+    exactTouch() ? `touch tests ${current.stats.tests}, ${current.stats.tests ? ((current.stats.ms / current.stats.tests) * 1000).toFixed(0) : 0} us each; ${current.stats.through} touches went through a gap` : "",
   ].filter(Boolean).join("\n");
 }
 
@@ -320,6 +324,7 @@ function setVariant(i, dir = 1) {
   else if (state.variant === "H") toast("Swipe the margin, or drag the pin down its string");
   else if (state.variant === "I") toast("Swipe anywhere to scroll. Press and hold a piece to pick it up, or pull it sideways");
   else if (state.variant === "J") toast("Drag the little map to move around");
+  else if (state.variant === "L") toast("K's touch rules, Home recomposed as a pile, and on a tablet the Board stops growing at 600 px wide");
   else if (state.variant === "K") toast("Like I, but a piece is only touched where you can see it. Hold one and carry it to the top or bottom edge");
 }
 const idx = () => VARIANTS.findIndex((v) => v.k === state.variant);
