@@ -1,10 +1,9 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { about } from '../content/site'
-import { mediaPath, pageHead } from '../content/head'
+import { mediaPath } from '../content/head'
 import styles from './root.module.css'
 
 export const Route = createFileRoute('/about')({
-  head: () => pageHead({ ...about, path: '/about' }),
   component: AboutBoard,
 })
 
