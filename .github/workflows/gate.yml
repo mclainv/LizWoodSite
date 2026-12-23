@@ -1,0 +1,83 @@
+# Runs on every pull request into `revamp`. A rule on that branch blocks merging
+# until the last job, `gate`, passes. There is deliberately no filter on which
+# files changed: a pull request that skipped this workflow would never report a
+# result, and the rule would hold it up forever.
+name: Pull request gate
+
+on:
+  pull_request:
+    branches: [revamp]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Types, lint and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/set-up-web
+      - run: bun run typecheck
+      # Run these even after a failure above, so one run shows everything wrong.
+      - run: bun run lint
+        if: ${{ !cancelled() }}
+      - run: bun run test
+        if: ${{ !cancelled() }}
+
+  build:
+    name: Production build and page check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/set-up-web
+      - run: bunx cf build
+
+  browser:
+    name: Browser tests (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/set-up-web
+      - run: bunx playwright install --with-deps ${{ matrix.browser }}
+      - run: bun run build:test
+      - run: bunx playwright test --project='${{ matrix.browser }}-*'
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: browser-report-${{ matrix.browser }}
+          path: web/playwright-report
+          retention-days: 7
+
+  # The one result the rule on `revamp` waits for.
+  gate:
+    name: gate
+    if: ${{ always() }}
+    needs: [checks, build, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every job above passed
+        run: test "$RESULTS" = "success success success"
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

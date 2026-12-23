@@ -5,6 +5,10 @@
   "scripts": {
     "dev": "cf dev",
     "typecheck": "cf workers types && tsc --noEmit",
+    "lint": "oxlint",
+    "test": "vitest run",
+    "test:browser": "bun run build:test && playwright test",
+    "build:test": "vite build --mode test",
     "build": "cf workers types && tsc --noEmit && cf build",
     "preview:deploy": "cf previews deploy",
     "deploy": "cf deploy"
@@ -18,13 +22,18 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.1.1",
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "cf": "^1.1.0",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
+    "vitest": "^5.1.2",
     "wrangler": "^4.175.0"
   }
 }
