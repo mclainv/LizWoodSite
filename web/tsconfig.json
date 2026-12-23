@@ -17,6 +17,9 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
+    "paths": {
+      "#site": ["./src/content/scaffold.ts"]
+    },
     "types": [
       "vite/client",
       "node"
@@ -24,8 +27,10 @@
   },
   "include": [
     "src",
-    "vite.config.ts",
-    "cloudflare.config.ts",
+    "build",
+    "e2e",
+    "test-site",
+    "*.ts",
     ".cloudflare/types"
   ]
 }
