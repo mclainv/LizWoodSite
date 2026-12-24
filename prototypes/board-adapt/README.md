@@ -19,10 +19,12 @@ No build step: the folder is plain HTML + ES modules + CSS with relative URLs, s
 
 ## URL params
 
-- `?variant=A|B|C|D|E|F|G|H|I|J|K|L` (default A). A and C were ruled out after round 1: they still open by URL, but the arrows skip them.
+- `?variant=A` to `O` (default M). A to L are settled rounds: they still open by URL, but the arrows only cycle M, N and O.
 - `?board=Home|Music|Concepts|Production|Fineart|About` (default Music)
 - `&info=1` opens the readout. `&scroll=0..1` is a test hook (start position).
 - K only: `&show=1` paints each Item's touchable cells in red; `&slop=8` widens every touch area by that many screen px; `&edge=0` switches edge scrolling off.
+- M, N, O: `&pin=26|36|44|52` smallest touch area of a Pin in screen px, `&fall=drop|tumble|flutter`, `&show=1` paints every touch area (Pins blue, pictures red).
+  The small bar above the main one changes the same three things.
 
 The pill at the bottom is prototype chrome, not part of the design: left/right arrows (or keyboard left/right) cycle variants and update the URL,
 the picker changes Board, `reset` re-pins everything, `i` toggles a readout (viewport, orientation, scale, Board size, Item/Fixture counts).
@@ -84,6 +86,27 @@ Round 5, after the verdict that upright screens get a second, hand-made arrangem
 - **L New Home**: K, with two changes. Home is recomposed (`data/portrait-Home2.json`) so its Items overlap in a pile again, with each Label at the right
   edge pointing into it; about 1.9 screens tall on a 390 x 844 phone, where D's is 2.3. And an upright Board stops growing at 600 px wide and sits centred, with
   paper to the edges, so an upright tablet gets the phone arrangement at a sensible size. The other Boards are D's. K keeps the old Home to compare.
+
+Round 6, how a finger opens, moves and unpins an Item (issue #11). All on L's Boards, with K's scroll and hold rules. Code: `touch.js`.
+
+- **M One tap**: tap the picture to open it, tap its Pin and it falls. The Pin's touch area is larger than the drawn Pin.
+- **N Pick first**: the first tap opens nothing. It brings the piece forward with a bigger Pin and a paper tag naming where it leads. The second tap chooses:
+  the tag or the picture opens, the Pin drops it, bare paper puts it back. Touch only; a mouse behaves as in M.
+- **O Throw**: M, and a piece let go while moving faster than 900 px a second tears off the Board.
+
+The same in all three: a swipe that starts on a Pin scrolls (in K and L it did nothing); Labels, the logo and the signs can be tapped; a piece let go past the edge
+slides back until its middle is on the Board; on a sideways phone nothing scrolls, so a pull in any direction picks a piece up at once.
+"Opening" shows a stand-in page, and coming back resets the Board, as the parity checklist says, so a mistaken tap costs what it would cost on the real site.
+Press "Back, I didn't mean to open that" after a mistake: the readout (`i`) then says how many px from the nearest Pin the finger landed.
+
+Which one a touch means: the nearest visible Pin whose touch area it is in, then the top picture or Label there, then a Label close by. A Pin's area is at least
+the chosen size each way, but never more than half the picture's short side unless the Pin is drawn bigger.
+
+The falls: **drop** is Home's fall today, copied from the old app's arithmetic (620 px in 1.4 s, straight down); **tumble** is the same speed, turning towards the
+side its Pin is on; **flutter** sways like a sheet of paper and takes nearly twice as long. All are in Board units.
+
+`bun tools/measure-touch.ts` measures the touch areas on every Board, `bun tools/check-touch.ts` runs 94 emulated-touch checks, `bun tools/falls.ts <folder>` records
+the falls. All three need the prototype served and `PORT` set to its port.
 
 E and F are not built for About (it is paragraphs, not a pile): they fall back to C there and the bar says so.
 

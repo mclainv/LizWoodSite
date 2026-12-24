@@ -3,6 +3,7 @@
 // Pin absolutely positioned inside its Item and rotated about its own centre.
 
 import { norm } from "./layout.js";
+import { attachTouch } from "./touch.js";
 
 export function makeResolver(manifest) {
   const lower = new Map();
@@ -152,6 +153,11 @@ export function mount(opts) {
   }
 
   // ---- pointer interaction -------------------------------------------------------------------
+  // round 6 (M, N, O): everything a finger does lives in touch.js instead
+  if (opts.touch) {
+    const touch = attachTouch({ scroller, board, layout, s, mode, vw, vh, side, nodes, els, maskOf, bitsOf, resolve, fallen, opts: opts.touch });
+    return { scroller, board, s, ox, oy, missing, nodes, stats, masked: maskOf.size, maskOf, touch, destroy: touch.destroy };
+  }
   let cur = null;
   const HOLD_MS = 280;
   // put a dragged Item under the pointer: screen delta / scale = Board delta, plus however far the Board has scrolled since the drag began
