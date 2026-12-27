@@ -1,0 +1,7 @@
+screenshots/
+tools/
+serve.ts
+README.md
+wrangler.jsonc
+.assetsignore
+.wrangler/
