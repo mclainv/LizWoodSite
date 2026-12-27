@@ -23,7 +23,7 @@ export async function browser() {
   while (!ver && Date.now() < until) { try { ver = await (await fetch(`http://127.0.0.1:${dbg}/json/version`)).json(); } catch { await sleep(150); } }
   if (!ver) { proc.kill(); throw new Error("Chrome did not start"); }
   const root = await connect(ver.webSocketDebuggerUrl);
-  const base = `http://localhost:${process.env.PORT ?? 3000}/`;
+  const base = `${process.env.BASE ?? `http://localhost:${process.env.PORT ?? 3000}`}/`;
   return {
     close: () => { spawnSync("taskkill", ["/pid", String(proc.pid), "/T", "/F"], { stdio: "ignore", timeout: 5000 }); proc.kill(); }, // kill() alone can leave Chrome running on Windows
     // pictures: false leaves them out. Where everything sits comes from the data, so gestures behave the same and the machine stays quick enough to time them.
