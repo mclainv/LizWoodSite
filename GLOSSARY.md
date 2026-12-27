@@ -69,3 +69,19 @@ _Avoid_: Admin panel, edit page
 **Draft**:
 The unpublished state of the whole site that Liz's changes are saved to. Visitors see it only once she publishes.
 _Avoid_: Staging, preview
+
+**Publish**:
+To send the whole Draft live at once, except for Unfinished Projects.
+_Avoid_: Save, deploy
+
+**Published copy**:
+A numbered copy of the whole site, made each time the Draft is published. The live site always shows one of them.
+_Avoid_: Version, snapshot, release
+
+**Unfinished**:
+Said of a Project in the Draft that still lacks its title image, its Description or anything in its Gallery. It stays in the Draft when the rest is published, and so do the Items and Labels that open it.
+_Avoid_: Incomplete, hidden
+
+**Recently removed**:
+What Liz has taken off the site in the last 30 days and can still restore.
+_Avoid_: Trash, deleted
