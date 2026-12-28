@@ -83,5 +83,10 @@ export async function saveCopy(
   }
 }
 
+const NEWEST = `withdrawn_at IS NULL ORDER BY number DESC LIMIT 1`
+
+/** The number of the copy the next build will show. */
+export const NEWEST_NUMBER = `(SELECT number FROM published WHERE ${NEWEST})`
+
 /** The copy every build shows. */
-export const NEWEST_COPY = `SELECT number, site FROM published WHERE withdrawn_at IS NULL ORDER BY number DESC LIMIT 1`
+export const NEWEST_COPY = `SELECT number, site FROM published WHERE ${NEWEST}`

@@ -1,5 +1,5 @@
 import { stamp, type RunBatch } from './database.ts'
-import { saveCopy } from './save-copy.ts'
+import { NEWEST_NUMBER, saveCopy } from './save-copy.ts'
 
 // Sending a published copy out, and knowing how that went.
 
@@ -35,7 +35,6 @@ export async function liveNumber(assets: Fetcher): Promise<number | null> {
   return ((await response.json()) as { number: number }).number
 }
 
-const NEWEST = `(SELECT max(number) FROM published WHERE withdrawn_at IS NULL)`
 /** A copy asked for at or before this has been waited for long enough. */
 export const patienceEnds = (now: Date) => stamp(new Date(now.getTime() - PATIENCE_MS))
 
@@ -45,7 +44,7 @@ export const newestCopyState = (live: number, cutoff: number) => `SELECT number,
     WHEN failed_at IS NOT NULL OR started_at <= ?${cutoff} THEN 'failed'
     WHEN started_at IS NULL THEN 'waiting'
     ELSE 'publishing'
-  END AS state FROM published WHERE number = ${NEWEST}`
+  END AS state FROM published WHERE number = ${NEWEST_NUMBER}`
 
 export function progressFrom(row: Record<string, unknown> | undefined, live: number | null): Progress {
   if (!row) return { state: 'live', number: null, live }
@@ -92,7 +91,7 @@ export async function tryAgain(
   const [[claimed] = []] = await run([
     {
       sql: `UPDATE published SET started_at = ?1, failed_at = NULL
-        WHERE number = ${NEWEST} AND number > coalesce(?2, 0)
+        WHERE number = ${NEWEST_NUMBER} AND number > coalesce(?2, 0)
           AND (failed_at IS NOT NULL OR started_at IS NULL OR started_at <= ?3)
         RETURNING number`,
       params: [stamp(now), live, patienceEnds(now)],
@@ -114,7 +113,7 @@ export async function buildFailed(run: RunBatch, live: number | null, now: Date)
   const [marked = []] = await run([
     {
       sql: `UPDATE published SET failed_at = ?1
-        WHERE number = ${NEWEST} AND number > ?2 AND failed_at IS NULL RETURNING number`,
+        WHERE number = ${NEWEST_NUMBER} AND number > ?2 AND failed_at IS NULL RETURNING number`,
       params: [stamp(now), live],
     },
   ])
