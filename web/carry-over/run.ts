@@ -25,6 +25,8 @@ const web = resolve(import.meta.dirname, '..')
 
 // 1. Read the old site.
 const files = oldFiles(join(web, '../lizwood-client/public'))
+// About's paragraphs, cut into words and set in shorter lines, so they can be read on a phone.
+const fileOf = (path: string) => (path.startsWith('lettering/') ? join(import.meta.dirname, path) : files.at(path))
 const read = (file: string) => JSON.parse(readFileSync(join(import.meta.dirname, 'old', file), 'utf8')) as unknown
 const boards = Object.fromEntries(
   ['home', 'about', ...fixedPages.categories.map(({ slug }) => slug)].map((board) => [
@@ -41,9 +43,10 @@ const paths = new Set(
   [
     ...items.flatMap(({ path, defaultPosition: { pin } }) => [path, pin!.src]),
     ...fixtures.map(({ path }) => path),
+    ...Object.values(boards).flatMap(({ phone }) => phone.nodes.flatMap(({ picture }) => picture ?? [])),
     ...old.projects.flatMap(({ title, description, gallery }) => [title, description, ...gallery]),
     ...Object.keys(words.pictures),
-  ].map((path) => files.at(path)),
+  ].map(fileOf),
 )
 const stored = new Map<string, StoredFile>()
 const waiting = [...paths]
@@ -54,7 +57,7 @@ await Promise.all(
 )
 
 // 2. Turn it into the Draft.
-const draft = draftFrom(old, words, (path) => stored.get(files.at(path))!)
+const draft = draftFrom(old, words, (path) => stored.get(fileOf(path))!)
 
 // 3. Check it: nothing lost on the way, and the site can be built from it.
 const count = (rows: DraftRows) => ({

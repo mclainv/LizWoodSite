@@ -15,7 +15,8 @@ export type OldSite = {
     string,
     {
       desktop: { draggableImages: OldPiece[]; fixedImages: OldPiece[] }
-      phone: { nodes: { p: string; x: number; y: number; w: number; r?: number; z?: number }[] }
+      /** `picture` is shown instead of `p`, in its own proportions. */
+      phone: { nodes: { p: string; x: number; y: number; w: number; r?: number; z?: number; picture?: string }[] }
     }
   >
   /** `gallery` is in the order the old site shows, without the Description. */
@@ -91,8 +92,10 @@ export function draftFrom(old: OldSite, words: OldWords, fileAt: (path: string) 
 
   const named = new Set<string>()
   for (const [board, { desktop, phone }] of Object.entries(old.boards)) {
-    const place = (piece_id: string, arrangement: 'desktop' | 'phone', box: Omit<Box, 'rotated'>, path: string, rotation: number, stack: number) =>
-      rows.placement.push({ piece_id, arrangement, ...fit(box, path), rotation, stack, waiting: 0, media_id: null })
+    const place = (
+      piece_id: string, arrangement: 'desktop' | 'phone', box: Omit<Box, 'rotated'>, path: string, rotation: number, stack: number,
+      media_id: string | null = null,
+    ) => rows.placement.push({ piece_id, arrangement, ...fit(box, path), rotation, stack, waiting: 0, media_id })
 
     const pieces = [
       ...desktop.draggableImages.map((piece) => ({ piece, isItem: true })),
@@ -128,8 +131,9 @@ export function draftFrom(old: OldSite, words: OldWords, fileAt: (path: string) 
         continue
       }
       if (isDecoration) rows.piece.push({ id: onPhone, ...row })
-      const phoneBox = { x: node.x, y: node.y, width: node.w, height: (node.w * box.height) / box.width }
-      place(onPhone, 'phone', phoneBox, path, node.r ?? box.rotated ?? 0, nodes.indexOf(node) + 1)
+      const own = node.picture === undefined ? undefined : keep(node.picture)
+      const phoneBox = { x: node.x, y: node.y, width: node.w, height: (node.w * (own?.height ?? box.height)) / (own?.width ?? box.width) }
+      place(onPhone, 'phone', phoneBox, node.picture ?? path, node.r ?? box.rotated ?? 0, nodes.indexOf(node) + 1, own?.id)
     }
   }
 

@@ -10,6 +10,7 @@ const files: Record<string, StoredFile> = {
   'tapes/pin.png': file('pin', 50, 50),
   'assets/music.png': file('music', 300, 100),
   'home/sign.png': file('sign', 10, 10),
+  'lettering/photo.png': file('narrow', 100, 200),
   'stars/star.png': file('star', 20, 20),
   'sidebar/music/moths.png': file('title', 90, 30),
   'projects/music/moths/words.png': file('words', 900, 100),
@@ -79,6 +80,16 @@ test('on the phone a piece keeps its desktop rotation unless it was given anothe
   // 80 wide and, by the old box of 160 by 80, 40 tall: its centre is 60, 220.
   expect(placed(rows, 'home/photo', 'phone')).toMatchObject({ x: 60, y: 220, width: 80, rotation: -4, stack: 2 })
   expect(placed(rows, 'home/music', 'phone')).toMatchObject({ rotation: 7, stack: 1 })
+})
+
+test('the phone can show a picture made for it, in its own proportions', () => {
+  const site = old()
+  Object.assign(site.boards.home!.phone.nodes[0]!, { picture: 'lettering/photo.png' })
+  const rows = draftFrom(site, words, fileAt)
+  // Its box is 80 wide at 20, 200, and 1 to 2: 160 tall, so its centre is 60, 280.
+  expect(placed(rows, 'home/photo', 'phone')).toMatchObject({ x: 60, y: 280, width: 80, media_id: 'narrow' })
+  expect(placed(rows, 'home/photo')).toMatchObject({ width: 160, media_id: null })
+  expect(rows.media.map((m) => m.id)).toContain('narrow')
 })
 
 test('a star on both Arrangements becomes a Decoration on each', () => {
