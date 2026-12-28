@@ -1,25 +1,44 @@
-// What the public site is made of, and how to find things in it. The content
-// itself is the module `#site`: vite.config.ts points that at the scaffold's
-// content, or at the test site for the tests' build.
-import { site } from '#site'
+// What the public site is made of, and how to find things in it. The content is
+// the newest published copy, fetched before the build (build/fetch-copy.ts) and
+// handed to the pages by build/site-content.ts. Boards are fetched one at a
+// time, so a visitor downloads only the ones they open.
+import { boards } from '#boards'
+import { about, categories, home } from '#site'
+import type { Board, Picture } from './board.ts'
 
 /** What any public page needs: something to be titled, described and previewed by. */
 export type Page = {
   title: string
   description: string
-  /** Key of the page's preview image in the media bucket. */
+  /** Address on this site of the picture shown in link previews. */
   image: string
 }
 
 export type Project = Page & { slug: string }
 
-export type Category = Page & { slug: string; projects: Project[] }
+/** A Category as the code knows it. Only the developer changes these. */
+export type FixedCategory = Page & { slug: string; titlePicture: TitlePicture }
 
-export type Site = { home: Page; about: Page; categories: Category[] }
+export type Category = FixedCategory & { projects: Project[] }
+
+/** Hand-lettered words: `src` is an address on this site. */
+export type TitlePicture = Omit<Picture, 'file'> & { src: string }
+
+/** The pages that are part of the code, not of what Liz publishes. */
+export type FixedPages = { home: Page; about: Page & { titlePicture: TitlePicture }; categories: FixedCategory[] }
+
+export type Forward = { from: string; to: string }
+
+export type Site = Omit<FixedPages, 'categories'> & {
+  categories: Category[]
+  boards: Board[]
+  /** Addresses Projects used to have. */
+  forwards: Forward[]
+}
 
 export type PublicPage = Page & { path: string }
 
-export const { home, about, categories } = site
+export { about, categories, home }
 
 export function findCategory(slug: string): Category | undefined {
   return categories.find((c) => c.slug === slug)
@@ -29,4 +48,11 @@ export function findProject(category: string, project: string) {
   const c = findCategory(category)
   const p = c?.projects.find((x) => x.slug === project)
   return c && p ? { category: c, project: p } : undefined
+}
+
+/** The Board at an address: `/`, `/about` or a Category's. */
+export async function loadBoard(path: string): Promise<Board> {
+  const load = boards[path]
+  if (!load) throw new Error(`There is no Board at ${path}`)
+  return (await load()).default
 }

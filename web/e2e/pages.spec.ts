@@ -1,8 +1,16 @@
 import { expect, test } from '@playwright/test'
-import { publicPages } from '../src/content/public-pages.ts'
-import { galleries, site } from '../test-site/site.ts'
 
-for (const { path, title } of publicPages(site)) {
+// The test site's public pages. Glass Harbor is missing because it is Unfinished.
+const pages = [
+  ['/', 'Liz Wood'],
+  ['/about', 'About'],
+  ['/puppets', 'Shadow puppets'],
+  ['/puppets/moth-parade', 'Moth Parade'],
+  ["/puppets/night's-garden", "Night's Garden"],
+  ['/puppets/paper-boats', 'Paper Boats'],
+] as const
+
+for (const [path, title] of pages) {
   test(`${path} opens directly, with its picture, and fits the screen`, async ({ page }) => {
     const problems: string[] = []
     page.on('pageerror', (error) => problems.push(String(error)))
@@ -39,9 +47,22 @@ test('an apostrophe in an address may also arrive encoded', async ({ page }) => 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText("Night's Garden")
 })
 
-for (const address of ['/nothing-here', '/puppets/nothing-here']) {
-  test(`${address} says nothing is there and leads back Home`, async ({ page }) => {
+for (const address of ['/puppets/moths', '/puppets/moths/', "/puppets/moth's-march", '/puppets/moth%27s-march']) {
+  test(`the old address ${address} leads to where the Project is now`, async ({ page }) => {
     await page.goto(address)
+    await expect(page).toHaveURL('/puppets/moth-parade')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Moth Parade')
+  })
+}
+
+test('the site says which published copy it was built from', async ({ request }) => {
+  expect(await (await request.get('/published.json')).json()).toEqual({ number: 1 })
+})
+
+// The last one is an Unfinished Project's address.
+for (const address of ['/nothing-here', '/puppets/nothing-here', '/puppets/glass-harbor']) {
+  test(`${address} says nothing is there and leads back Home`, async ({ page }) => {
+    expect((await page.goto(address))?.status()).toBe(404)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Not found')
     await page.getByRole('link', { name: 'Back to the home Board' }).click()
     await expect(page).toHaveURL('/')
@@ -49,8 +70,7 @@ for (const address of ['/nothing-here', '/puppets/nothing-here']) {
 }
 
 test('a video can be fetched in parts, as phones do', async ({ request }) => {
-  const video = galleries['moth-parade']!.find((file) => file.endsWith('.mp4'))!
-  const part = await request.get(`/media/${video}`, { headers: { range: 'bytes=0-99' } })
+  const part = await request.get('/media/puppets/moth-parade.mp4', { headers: { range: 'bytes=0-99' } })
   expect(part.status()).toBe(206)
   expect(part.headers()['content-type']).toBe('video/mp4')
   expect((await part.body()).length).toBe(100)

@@ -5,7 +5,7 @@ const garden = {
   path: "/puppets/night's-garden",
   title: "Night's Garden",
   description: 'Moths & lanterns.',
-  image: 'puppets/night.png',
+  image: '/media/puppets/night.png',
 }
 // Written out by hand, the way React writes it, so the check is not compared with itself.
 const gardenHtml = `<!DOCTYPE html><html lang="en"><head>
@@ -17,7 +17,7 @@ const gardenHtml = `<!DOCTYPE html><html lang="en"><head>
   <meta property="og:url" content="https://site.example/puppets/night&#x27;s-garden"/>
 </head><body><h1>Night&#x27;s Garden</h1></body></html>`
 
-const check = (html: string | undefined) => checkPages([garden], 'https://site.example', () => html)
+const check = (html: string | undefined) => checkPages([garden], 'https://site.example', () => html, () => false)
 
 test('a page with its own title and preview tags passes', () => {
   expect(check(gardenHtml)).toEqual([])
@@ -39,4 +39,12 @@ test.each([
   const problems = check(gardenHtml.replace(from, to))
   expect(problems).toHaveLength(1)
   expect(problems[0]).toMatch(new RegExp(`^/puppets/night's-garden: ${tag} `))
+})
+
+test('a preview picture that belongs to the code has to be there', () => {
+  const home = { ...garden, image: '/previews/garden.jpg' }
+  const html = gardenHtml.replace('/media/puppets/night.png', '/previews/garden.jpg')
+  const checkHome = (files: string[]) => checkPages([home], 'https://site.example', () => html, (path) => files.includes(path))
+  expect(checkHome(['/previews/garden.jpg'])).toEqual([])
+  expect(checkHome([])).toEqual(["/puppets/night's-garden: there is no picture at /previews/garden.jpg"])
 })

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useServerFn } from '@tanstack/react-start'
-import { writeAndReadBack } from '../server/scaffold-check'
+import { saveDraftAsCopy } from '../server/draft'
 import styles from './root.module.css'
 
 export const Route = createFileRoute('/edit')({
@@ -9,10 +9,10 @@ export const Route = createFileRoute('/edit')({
   component: Editor,
 })
 
-type Result = Awaited<ReturnType<typeof writeAndReadBack>>
+type Result = Awaited<ReturnType<typeof saveDraftAsCopy>>
 
 function Editor() {
-  const check = useServerFn(writeAndReadBack)
+  const save = useServerFn(saveDraftAsCopy)
   const [pending, setPending] = useState(false)
   const [result, setResult] = useState<Result>()
   const [error, setError] = useState<string>()
@@ -22,7 +22,7 @@ function Editor() {
     setPending(true)
     setError(undefined)
     try {
-      setResult(await check())
+      setResult(await save())
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -33,17 +33,16 @@ function Editor() {
   return (
     <main className={styles.page}>
       <h1>Editor</h1>
-      <p>Scaffold check: write one row to this deployment&apos;s database and read the count back.</p>
+      <p>Save the whole Draft as a published copy. Visitors see it once the site is next rebuilt.</p>
       <form onSubmit={onSubmit}>
         <button type="submit" disabled={pending}>
-          {pending ? 'Writing…' : 'Write and read back'}
+          {pending ? 'Saving…' : 'Save a copy'}
         </button>{' '}
         {error && <span role="alert">{error}</span>}
       </form>
       {result && (
         <p>
-          Signed in as {result.email}. Wrote a row at {result.writtenAt}; the table now holds{' '}
-          {result.rows} rows.
+          Signed in as {result.email}. Saved copy {result.number}.
         </p>
       )}
     </main>

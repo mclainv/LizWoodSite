@@ -1,0 +1,119 @@
+import { expect, test } from 'vitest'
+import { fixedPages } from '../../test-site/fixed-pages.ts'
+import { siteFrom, type CopyTables, type PublishedCopy } from './published-copy.ts'
+
+const image = (id: string, file = `${id}.png`) => ({ id, file, kind: 'image' as const, width: 90, height: 60 })
+const project = (id: string, change: Partial<CopyTables['project'][number]> = {}) => ({
+  id, category: 'puppets', slug: id, name: id, title_media_id: 'title', description_media_id: 'words', description_text: 'Words.', ...change,
+})
+const entry = (project_id: string, media_id: string, position: number) => ({ id: `${project_id}-${media_id}`, project_id, media_id, alt: '', position })
+const piece = (id: string, change: Partial<CopyTables['piece'][number]> = {}): CopyTables['piece'][number] => ({
+  id, board: 'home', kind: 'label', media_id: 'moth', alt: 'Moths', link_project_id: null, link_board: null, link_url: null,
+  pin_media_id: null, pin_x: null, pin_y: null, pin_width: null, pin_rotation: null, ...change,
+})
+const place = (piece_id: string, arrangement: 'desktop' | 'phone', media_id: string | null = null) => ({
+  piece_id, arrangement, x: 10, y: 20, width: 30, rotation: 4, stack: 5, waiting: 0 as const, media_id,
+})
+const both = (id: string) => [place(id, 'desktop'), place(id, 'phone')]
+
+/** A copy with one Project, changed as each test needs. */
+const siteWith = (change: Partial<PublishedCopy> = {}) =>
+  siteFrom(
+    {
+      shape: 1,
+      media: [image('title'), image('words'), image('moth', "puppets/night's moth.PNG"), image('pin'), { ...image('film', 'film.mp4'), kind: 'video' }],
+      project: [project('moths')],
+      gallery_entry: [entry('moths', 'moth', 1)],
+      forward: [],
+      piece: [],
+      placement: [],
+      ...change,
+    },
+    fixedPages,
+  )
+const puppets = (site: ReturnType<typeof siteWith>) => site.categories[0]!.projects
+const pieces = (site: ReturnType<typeof siteWith>, path = '/') => site.boards.find((b) => b.path === path)!.pieces
+
+test('every Board exists, even with nothing on it', () => {
+  expect(siteWith().boards).toEqual([
+    { path: '/', pieces: [] },
+    { path: '/about', pieces: [] },
+    { path: '/puppets', pieces: [] },
+  ])
+})
+
+test('Projects are in alphabetical order by name', () => {
+  const site = siteWith({
+    project: [project('b', { name: 'boats' }), project('a', { name: 'Zebra' }), project('c', { name: 'Ants' })],
+    gallery_entry: ['a', 'b', 'c'].map((id) => entry(id, 'moth', 1)),
+  })
+  expect(puppets(site).map((p) => p.title)).toEqual(['Ants', 'boats', 'Zebra'])
+})
+
+test('a Project is previewed by the first picture in its Gallery, passing over a video', () => {
+  const site = siteWith({ gallery_entry: [entry('moths', 'words', 3), entry('moths', 'moth', 2.5), entry('moths', 'film', 1)] })
+  expect(puppets(site)[0]!.image).toBe("/media/puppets/night's%20moth.PNG")
+})
+
+test('a Project with only a video is previewed by its title picture', () => {
+  expect(puppets(siteWith({ gallery_entry: [entry('moths', 'film', 1)] }))[0]!.image).toBe('/media/title.png')
+})
+
+test('a long Description is cut between words for link previews', () => {
+  const words = `${'moth '.repeat(39)}lanterns, and more`
+  const { description } = puppets(siteWith({ project: [project('moths', { description_text: `  ${words}\n` })] }))[0]!
+  expect(description).toBe(`${'moth '.repeat(39).trim()}…`)
+})
+
+test('an Item carries its Pin, its place in each Arrangement and its own phone picture', () => {
+  const pin = { pin_media_id: 'pin', pin_x: 0.5, pin_y: -0.1, pin_width: 40, pin_rotation: 3 }
+  const site = siteWith({
+    piece: [piece('p', { kind: 'item', link_project_id: 'moths', ...pin })],
+    placement: [place('p', 'desktop'), place('p', 'phone', 'words')],
+  })
+  const spot = { x: 10, y: 20, width: 30, rotation: 4, stack: 5 }
+  expect(pieces(site)).toEqual([
+    {
+      id: 'p',
+      kind: 'item',
+      alt: 'Moths',
+      picture: { file: "puppets/night's moth.PNG", width: 90, height: 60 },
+      link: { to: 'page', path: '/puppets/moths' },
+      pin: { picture: { file: 'pin.png', width: 90, height: 60 }, x: 0.5, y: -0.1, width: 40, rotation: 3 },
+      spots: { desktop: spot, phone: { ...spot, picture: { file: 'words.png', width: 90, height: 60 } } },
+    },
+  ])
+})
+
+test.each([
+  [{ link_board: 'about' }, { to: 'page', path: '/about' }],
+  [{ link_board: 'home' }, { to: 'page', path: '/' }],
+  [{ link_board: 'puppets' }, { to: 'page', path: '/puppets' }],
+  [{ link_url: 'https://example.com/' }, { to: 'outside', url: 'https://example.com/' }],
+  [{}, null],
+])('a piece with %o opens the right thing', (link, opens) => {
+  expect(pieces(siteWith({ piece: [piece('p', link)], placement: both('p') }))[0]!.link).toEqual(opens)
+})
+
+test('an old address leads to wherever the Project is now', () => {
+  const site = siteWith({ forward: [{ category: 'music', slug: 'old-moths', project_id: 'moths' }] })
+  expect(site.forwards).toEqual([{ from: '/music/old-moths', to: '/puppets/moths' }])
+})
+
+test('a forward gives way to a Project that is at its address again', () => {
+  expect(siteWith({ forward: [{ category: 'puppets', slug: 'moths', project_id: 'moths' }] }).forwards).toEqual([])
+})
+
+test.each<[string, Partial<PublishedCopy>, RegExp]>([
+  ['a form this code does not know', { shape: 99 }, /form 99/],
+  ['a Label on one Arrangement', { piece: [piece('p')], placement: [place('p', 'desktop')] }, /p is on 1 Arrangement/],
+  ['a star on both', { piece: [piece('p', { kind: 'decoration' })], placement: both('p') }, /p is on 2 Arrangement/],
+  ['a missing file', { piece: [piece('p', { media_id: 'gone' })], placement: both('p') }, /p uses the file gone/],
+  ['a video pinned to a Board', { piece: [piece('p', { media_id: 'film' })], placement: both('p') }, /film\.mp4, which is not a picture/],
+  ['a link to a Project that is not there', { piece: [piece('p', { link_project_id: 'x' })], placement: both('p') }, /p opens x/],
+  ['a Board that does not exist', { piece: [piece('p', { board: 'attic' })], placement: both('p') }, /p is on attic/],
+  ['a Project in no Category', { project: [project('moths', { category: 'attic' })] }, /moths is in attic/],
+  ['an empty Gallery', { gallery_entry: [] }, /moths has nothing in its Gallery/],
+])('%s stops the build', (_, change, reason) => {
+  expect(() => siteWith(change)).toThrow(reason)
+})
