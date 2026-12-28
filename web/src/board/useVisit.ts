@@ -2,12 +2,15 @@
 import { useMemo, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import type { ArrangementName, Board, Piece } from '../content/board.ts'
 import type { BoardPieceProps } from './BoardPiece.tsx'
-import { PHONE_SCREEN, boardSize, clampToBoard, stackOrder, toBoard, type Point } from './coordinates.ts'
+import { PHONE_SCREEN, boardSize, clampToBoard, fall, stackOrder, toBoard, type Point } from './coordinates.ts'
 
 /** How an Item differs from where Liz left it, in each Arrangement. */
 type Change = {
   moved: Partial<Record<ArrangementName, Point>>
   stack: Partial<Record<ArrangementName, number>>
+  /** Unpinned: it falls, and then it is gone. */
+  falling?: BoardPieceProps['falling']
+  gone?: boolean
 }
 
 /** A press on an Item, which more than `DRAG_AFTER` screen px of movement makes a drag. */
@@ -93,6 +96,15 @@ export function useVisit(board: Board, boardElement: RefObject<HTMLElement | nul
     press.current = null
   }
 
+  function unpin(piece: Piece, pin: HTMLElement) {
+    if (press.current?.id === piece.id) press.current = null
+    const item = pin.closest('[data-piece]')!
+    const top = Math.min(item.getBoundingClientRect().top, pin.getBoundingClientRect().top)
+    const unit = boardElement.current!.getBoundingClientRect().width / boardSize(board, arrangementNow()).width
+    const falling = fall(top, window.innerHeight, unit)
+    change(piece.id, (now) => ({ ...now, falling }))
+  }
+
   /** The click that ends a drag opens nothing. One from the keyboard is not part of a drag. */
   function click(event: MouseEvent) {
     if (dragged.current && event.detail !== 0) {
@@ -105,12 +117,17 @@ export function useVisit(board: Board, boardElement: RefObject<HTMLElement | nul
   return {
     /** Over every piece, as Liz left them. */
     headerStack: { desktop: order.desktop.size + 1, phone: order.phone.size + 1 },
-    propsFor(piece: Piece): BoardPieceProps {
+    /** Nothing for a piece that has fallen away. */
+    propsFor(piece: Piece): BoardPieceProps | undefined {
       const changed = changes.get(piece.id)
+      if (changed?.gone) return undefined
       return {
         piece,
         stack: { desktop: order.desktop.get(piece.id), phone: order.phone.get(piece.id), ...changed?.stack },
         moved: changed?.moved,
+        falling: changed?.falling,
+        onFallen: () => change(piece.id, (now) => ({ ...now, gone: true })),
+        onUnpin: (pin) => unpin(piece, pin),
         handlers:
           piece.kind === 'item'
             ? {

@@ -26,7 +26,14 @@ export function Header({ stack, onLogo }: { stack: Stack; onLogo?: () => void })
       <button type="button" className={styles.fixed} style={at(EXPLORE, stack)} onClick={() => menu.current?.showModal()}>
         <img src={explore} alt="Explore" width={250} height={250} draggable={false} />
       </button>
-      <Link to="/" className={styles.fixed} style={at(LOGO, stack)} onClick={onLogo} draggable={false}>
+      <Link
+        to="/"
+        className={styles.fixed}
+        style={at(LOGO, stack)}
+        // Not when it opens in another tab.
+        onClick={(event) => !(event.ctrlKey || event.metaKey || event.shiftKey) && onLogo?.()}
+        draggable={false}
+      >
         <img src={logo} alt="Liz Wood" width={400} height={282} draggable={false} />
       </Link>
       <a href="mailto:lizwood224@gmail.com" className={styles.fixed} style={at(CONTACT, stack)} draggable={false}>
