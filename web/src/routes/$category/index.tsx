@@ -1,35 +1,20 @@
-import { Link, createFileRoute, notFound } from '@tanstack/react-router'
-import { findCategory } from '../../content/site'
+import { createFileRoute, notFound } from '@tanstack/react-router'
+import { BoardPage } from '../../board/BoardPage'
 import { pageHead } from '../../content/head'
-import styles from '../root.module.css'
+import { findCategory, loadBoard } from '../../content/site'
 
 export const Route = createFileRoute('/$category/')({
-  loader: ({ params }) => {
+  loader: async ({ params }) => {
     const category = findCategory(params.category)
     if (!category) throw notFound()
-    return category
+    return { category, board: await loadBoard(`/${category.slug}`) }
   },
   head: ({ loaderData }) =>
-    loaderData ? pageHead({ ...loaderData, path: `/${loaderData.slug}` }) : {},
+    loaderData ? pageHead({ ...loaderData.category, path: `/${loaderData.category.slug}` }) : {},
   component: CategoryBoard,
 })
 
 function CategoryBoard() {
-  const category = Route.useLoaderData()
-  return (
-    <main className={styles.page}>
-      <h1>{category.title}</h1>
-      <p>Scaffold of the {category.title} Board.</p>
-      <ul>
-        {category.projects.map((p) => (
-          <li key={p.slug}>
-            <Link to="/$category/$project" params={{ category: category.slug, project: p.slug }}>
-              {p.title}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <Link to="/">Home</Link>
-    </main>
-  )
+  const { category, board } = Route.useLoaderData()
+  return <BoardPage title={category.title} board={board} />
 }

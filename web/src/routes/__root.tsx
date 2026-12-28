@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import type { ReactNode } from 'react'
 import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
+import { Menu } from '../board/Menu'
 import styles from './root.module.css'
 
 export const Route = createRootRoute({
@@ -10,6 +11,7 @@ export const Route = createRootRoute({
   component: () => (
     <RootDocument>
       <Outlet />
+      <Menu />
     </RootDocument>
   ),
   notFoundComponent: () => (
