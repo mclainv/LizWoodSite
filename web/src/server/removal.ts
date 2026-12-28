@@ -22,6 +22,11 @@ export type Removal = {
 export const RECENTLY_REMOVED = `SELECT id, kind, name, removed_at, off_site_at FROM removal
   ORDER BY removed_at DESC, rowid DESC`
 
+/** True of an entry of `removal` whose thing is in the Draft again. */
+export const THING_IS_BACK = REMOVABLE.map(
+  (kind) => `kind = '${kind}' AND json_extract(contents, '$.${kind}[0].id') IN (SELECT id FROM ${kind})`,
+).join(' OR ')
+
 // What each removal is called and takes, ?1 being the id of the thing removed.
 const WHAT: Record<Removable, { name: string; takes: Partial<Record<Table, string>> }> = {
   piece: {

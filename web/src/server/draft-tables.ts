@@ -52,6 +52,15 @@ export function copyJson(from: Sources): string {
   return `json_object('shape', ${COPY_SHAPE}, ${jsonRows({ media, ...from })})`
 }
 
+/** The whole Draft in the same form, Unfinished Projects and all. */
+export const DRAFT_JSON = copyJson({
+  project: 'project',
+  gallery_entry: 'gallery_entry',
+  forward: 'forward',
+  piece: 'piece',
+  placement: 'placement',
+})
+
 /**
  * Adds to a table the rows that a stored JSON holds for it. `column` of `holder`
  * is the JSON, and `where` picks the one row of `holder`.
