@@ -4,8 +4,12 @@ import type { Statement } from '../src/server/database.ts'
 type ProjectRow = CopyTables['project'][number]
 type Pictures = 'title_media_id' | 'description_media_id'
 
-/** Rows for the Draft's tables. As in a published copy, except that a Project may be Unfinished. */
-export type DraftRows = Omit<CopyTables, 'project'> & {
+/**
+ * Rows for the Draft's tables. As in a published copy, except that a Project may
+ * be Unfinished, and that an Item's picture may say where it can be seen.
+ */
+export type DraftRows = Omit<CopyTables, 'project' | 'media'> & {
+  media: (CopyTables['media'][number] & { visible?: string | null })[]
   project: (Omit<ProjectRow, Pictures> & { [Column in Pictures]: string | null })[]
 }
 
