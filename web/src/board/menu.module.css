@@ -1,0 +1,73 @@
+/* A sheet of lined paper that slides in from the left, its torn edge off the screen. */
+.menu {
+  position: fixed;
+  z-index: 1000000; /* while it slides out, where the top layer has already let go of it */
+  inset: 0 auto auto 0;
+  width: 300px;
+  max-width: none;
+  height: 80vh;
+  height: 80dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  translate: -100% 0;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    translate 0.3s ease-in-out,
+    display 0.3s allow-discrete,
+    overlay 0.3s allow-discrete;
+}
+
+.menu[open] {
+  translate: -20px 0;
+}
+
+@starting-style {
+  .menu[open] {
+    translate: -100% 0;
+  }
+}
+
+.menu::backdrop {
+  background: none;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  padding-bottom: 2vh;
+  background: url('../assets/menu-paper.webp') top center / auto 100% no-repeat;
+}
+
+.sheet a {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  place-items: center;
+  transition: transform 0.2s ease;
+}
+
+.sheet a:hover {
+  transform: scale(1.1);
+}
+
+.sheet img {
+  width: 300px;
+  height: 15vh;
+  max-height: 80px;
+  object-fit: contain;
+  transition: opacity 0.2s ease;
+}
+
+.sheet .about img {
+  max-height: 40px;
+}
+
+.sheet a:hover img {
+  opacity: 0.8;
+}

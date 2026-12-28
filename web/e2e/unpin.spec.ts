@@ -49,7 +49,7 @@ const holdFall = (page: Page, id: string, ms: number) =>
   }, ms)
 
 const expectClose = (box: Box, expected: Box) => {
-  for (const [i, n] of expected.entries()) expect(Math.abs(box[i]! - n), `${box} is not ${expected}`).toBeLessThanOrEqual(1)
+  for (const [i, n] of expected.entries()) expect(Math.abs(box[i]! - n), `${box.join()} is not ${expected.join()}`).toBeLessThanOrEqual(1)
 }
 
 test('an unpinned Item pauses, then falls straight down gathering speed, its Pin with it', async ({ page }) => {
@@ -144,12 +144,21 @@ test('leaving a Board and coming back restores what Liz made', async ({ page }) 
   await expect(piece(page, 'home-moon')).toHaveCount(0)
 
   await page.getByRole('link', { name: 'Shadow puppets' }).click()
-  await expect(page).toHaveURL('/puppets')
+  // Wait for that Board to be drawn: the address changes first, and going back
+  // before then never leaves this one.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shadow puppets')
   await page.goBack()
 
   await expectBox(piece(page, 'home-moth'), MOTH)
   await expect(piece(page, 'home-moon')).toBeVisible()
   expect(await page.evaluate(() => 'sameVisit' in window)).toBe(true)
+
+  // A reload brings back what has fallen since.
+  await unpin(page, 'A paper moon')
+  await expect(piece(page, 'home-moon')).toHaveCount(0)
+  await page.reload()
+  await expectBox(piece(page, 'home-moth'), MOTH)
+  await expect(piece(page, 'home-moon')).toBeVisible()
 })
 
 test('the logo resets Home, and leads there from another Board', async ({ page }) => {
@@ -166,7 +175,7 @@ test('the logo resets Home, and leads there from another Board', async ({ page }
   await expect(piece(page, 'home-moon')).toBeVisible()
 
   await page.getByRole('link', { name: 'Shadow puppets' }).click()
-  await expect(page).toHaveURL('/puppets')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shadow puppets')
   await page.getByRole('link', { name: 'Liz Wood' }).click()
   await expect(page).toHaveURL('/')
   await expect(piece(page, 'home-moth')).toBeVisible()

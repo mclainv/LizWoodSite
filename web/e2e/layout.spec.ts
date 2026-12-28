@@ -137,6 +137,14 @@ test('an upright screen shows the phone picture where a piece has one', async ({
   await expectBox(words, [55, 151.2, 280, 537.6])
 })
 
+test('the paper fills the window, however far a Board is scrolled', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 500 }) // upright enough to scroll: /puppets is 1633 tall
+  await page.goto('/puppets')
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect(page.locator('[data-paper]')).toHaveCSS('background-image', /paper.*\.jpg/)
+  await expectBox(page.locator('[data-paper]'), [0, 0, 600, 500])
+})
+
 // The Header and the Credit sit in the same places on every Board.
 for (const [path, phoneBoardHeight] of [['/', 571], ['/puppets', 1061.5], ['/about', 1125.74]] as const) {
   test(`${path} has the Header and the Credit in their places`, async ({ page, isMobile }) => {
