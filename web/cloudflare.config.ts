@@ -18,6 +18,8 @@ export default defineConfig((ctx) => {
       entrypoint: './src/server.ts',
       observability: { enabled: true },
       domains: target.domains,
+      // The daily job (src/server/daily-job.ts).
+      triggers: [triggers.scheduled({ schedule: '17 9 * * *' })],
       workersDev: false,
       previewUrls: false,
       // Pages live at /fineart, not /fineart/: serve fineart/index.html there without a redirect.
