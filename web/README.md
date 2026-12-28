@@ -35,7 +35,7 @@ There are three kinds, told apart by file name:
 - **Browser tests again without rebuilding:** `bunx playwright test`, with `--project=chromium-phone` or a file name to narrow it. It tests the last `bun run build:test`, so rebuild after changing the site. Add `--ui` to watch.
 - **Workers tests must not import `cloudflare:test`.** That loads the whole app, which Vitest can't build. Use `env` from `cloudflare:workers`.
 
-**The test site** (`test-site/`) is a small invented site: three Boards and three Projects, with the awkward cases from the real content. `e2e/seed.ts` loads it into a fresh local database and bucket, through the same tables as the real content, and saves its published copy. The tests' build shows that copy, and so does any build run with `SITE=test`.
+**The test site** (`test-site/`) is a small invented site: three Boards and three Projects, with the awkward cases from the real content. `e2e/seed.ts` loads it into a fresh local database and bucket, through the same tables as the real content, saves its published copy, and then removes two pieces so that the Editor has changes to show. The tests' build shows that copy, and so does any build run with `SITE=test`.
 
 **Logging in.** The `test` mode in `cloudflare.config.ts` is a separate Worker that trusts passes the tests sign themselves, with a key made fresh for each run (`e2e/access-server.ts`, `e2e/pass.ts`). The code that checks passes is the same in every build, and no other mode trusts that key.
 
