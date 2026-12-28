@@ -9,13 +9,14 @@ Run everything with Bun from this folder.
 | Command | What it does |
 | --- | --- |
 | `bun install` | Install dependencies |
-| `bun run dev` | Local dev server (local D1 and R2 simulations; Access is skipped) |
+| `bun run dev` | Local dev server with the test site (local D1 and R2 simulations; Access is skipped) |
 | `bun run typecheck` | Generate Worker types, then type-check |
 | `bun run lint` | Lint, with rules that read the types |
 | `bun run test` | Unit and Workers tests, in a few seconds |
 | `bun run test:browser` | Build the tests' version of the site, then run the browser tests against it |
-| `bun run build` | Type-check, build and prerender every public page |
-| `bun run preview:deploy` | Build with Preview settings and deploy a Preview for the current branch |
+| `bun run fetch-copy` | Fetch the newest published copy, to build real content here. Add `--preview` for the Previews' |
+| `bun run build` | Type-check, build and prerender every public page, from the copy fetched last |
+| `bun run preview:deploy` | Fetch, build, migrate and deploy a Preview for the current branch |
 
 `cf` needs Node 24. On the ARM laptop, put the ARM64 Node first: `export PATH="/c/Program Files/nodejs:$PATH"`.
 
@@ -34,7 +35,7 @@ There are three kinds, told apart by file name:
 - **Browser tests again without rebuilding:** `bunx playwright test`, with `--project=chromium-phone` or a file name to narrow it. It tests the last `bun run build:test`, so rebuild after changing the site. Add `--ui` to watch.
 - **Workers tests must not import `cloudflare:test`.** That loads the whole app, which Vitest can't build. Use `env` from `cloudflare:workers`.
 
-**The test site** (`test-site/`) is a small invented site: three Boards and three Projects, with the awkward cases from the real content. The tests' build shows it instead of the real content (`#site`, set in `vite.config.ts`), and `e2e/seed.ts` puts its media in a fresh local bucket before each run.
+**The test site** (`test-site/`) is a small invented site: three Boards and three Projects, with the awkward cases from the real content. `e2e/seed.ts` loads it into a fresh local database and bucket, through the same tables as the real content, and saves its published copy. The tests' build shows that copy, and so does any build run with `SITE=test`.
 
 **Logging in.** The `test` mode in `cloudflare.config.ts` is a separate Worker that trusts passes the tests sign themselves, with a key made fresh for each run (`e2e/access-server.ts`, `e2e/pass.ts`). The code that checks passes is the same in every build, and no other mode trusts that key.
 
@@ -47,11 +48,26 @@ There are three kinds, told apart by file name:
 ## How requests are served
 
 - **Visitor pages** (`/`, each Category Board, each Project page) are prerendered to static files and served before the Worker runs. The list comes from `publicPages()` in `src/content/public-pages.ts`.
-- **Everything else** reaches the Worker (`src/server.ts`): server functions under `/_serverFn/`, media under `/media/` (from R2), and any other address, which gets the SPA shell (`_shell.html`) with status 200 and is drawn in the browser. This covers the Editor and the not-found page.
+- **Everything else** reaches the Worker (`src/server.ts`): server functions under `/_serverFn/`, media under `/media/` (from R2), and any other address, which gets the SPA shell (`_shell.html`) and is drawn in the browser: the Editor, or the not-found page with status 404.
 - **The Editor** (`/edit…`) and the server functions sit behind Cloudflare Access. Every server function also verifies the `Cf-Access-Jwt-Assertion` header, through the global `editorOnly` middleware (`src/start.ts`, `src/server/editor-only.ts`).
 - **Prerendering** asks the Worker to render pages with a header carrying a secret made fresh for each build; without it, the Worker never renders a page.
 - **Link-preview addresses** are absolute: `lizwood.world` for production builds, the branch's Preview URL for Preview builds (`CLOUDFLARE_PREVIEW_BUILD`). Set `SITE_URL` to override. Images on the page use relative paths.
 
-## Data
+## Content
 
-`cloudflare.config.ts` gives production and Previews separate bindings: Previews use the `lizwood-preview` D1 database and the `lizwood-preview-media` bucket, never production's. Migrations are in `migrations/`.
+**The tables hold only the Draft** (`docs/adr/0004`), and `migrations/` describes them. Previews use the `lizwood-preview` D1 database and the `lizwood-preview-media` bucket, never production's.
+
+1. **Saving.** `saveCopy()` in `src/server/save-copy.ts` saves the whole Draft as a numbered published copy. Everything that publishes goes through it: the Editor, the tests and scripts.
+2. **Fetching.** Before a build, `build/fetch-copy.ts` writes the newest copy that isn't withdrawn to `.site/`. With no copy in the database, the build stops.
+3. **Reading.** `siteFrom()` in `src/content/published-copy.ts` turns the copy into the site, and stops the build if anything in it is missing or misplaced.
+4. **Showing.** Pages import `src/content/site.ts`. Each Board is a file of its own, downloaded when it is opened. The build also writes the forwards (`_redirects`) and `published.json`, the number of the copy that is live.
+
+Home, About and the Categories are not in the database: they are in `src/content/fixed-pages.ts`, with their pictures in `public/`.
+
+**To change what a copy holds**, raise `COPY_SHAPE` and turn older copies into the new form in `siteFrom()`. The newest copy may be older than the code.
+
+## Deploying
+
+Cloudflare runs `bun run typecheck`, then `build/deploy.ts`, on every push: fetch the copy, build, apply new migrations, deploy. Migrations come last so a failed build changes nothing, and they may only add to the tables, because the old site runs on them until the deploy is done. All Previews share one database, so a branch that must break it needs its own.
+
+Cloudflare's deploy key can't reach D1. The build settings therefore hold a second key, `D1_BUILD_TOKEN` ("lizwood builds: D1 only"), which can read and change the account's D1 databases and nothing else. On a developer's machine `cf` uses its own login (`cf auth login`).
