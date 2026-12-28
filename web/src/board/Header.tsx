@@ -1,12 +1,12 @@
 // The Header and the Credit: on every Board, in one place for each kind of
 // Arrangement, and changed only by the developer.
-import { useRef, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import contact from '../assets/contact.webp'
 import credit from '../assets/credit.webp'
 import explore from '../assets/explore.webp'
 import logo from '../assets/logo.webp'
-import { Menu } from './Menu.tsx'
+import { openMenu } from './Menu.tsx'
 import styles from './board.module.css'
 
 /** Top left corner and width, in Board units. */
@@ -20,10 +20,9 @@ const CONTACT: Places = { desktop: { x: 1322, y: 1, width: 152 }, phone: { x: 30
 type Stack = { desktop: number; phone: number }
 
 export function Header({ stack, onLogo }: { stack: Stack; onLogo?: () => void }) {
-  const menu = useRef<HTMLDialogElement>(null)
   return (
     <header>
-      <button type="button" className={styles.fixed} style={at(EXPLORE, stack)} onClick={() => menu.current?.showModal()}>
+      <button type="button" className={styles.fixed} style={at(EXPLORE, stack)} onClick={openMenu}>
         <img src={explore} alt="Explore" width={250} height={250} draggable={false} />
       </button>
       <Link
@@ -39,7 +38,6 @@ export function Header({ stack, onLogo }: { stack: Stack; onLogo?: () => void })
       <a href="mailto:lizwood224@gmail.com" className={styles.fixed} style={at(CONTACT, stack)} draggable={false}>
         <img src={contact} alt="Let's talk" width={300} height={300} draggable={false} />
       </a>
-      <Menu ref={menu} />
     </header>
   )
 }
