@@ -124,7 +124,12 @@ export async function restore(run: RunBatch, removal: string): Promise<void> {
   const tables = ['project', 'gallery_entry', 'forward', 'piece', 'placement'] as const
   const statements: Statement[] = [
     refuseIf(CANNOT_RESTORE, [removal]),
-    ...tables.map((table) => ({ sql: insertFrom(table, from), params: [removal] })),
+    // What opens a Project may be on the Board again already, put back by a
+    // discard: it stays as it is.
+    ...tables.map((table) => ({
+      sql: insertFrom(table, from, { orIgnore: table === 'piece' || table === 'placement' }),
+      params: [removal],
+    })),
     { sql: 'DELETE FROM removal WHERE id = ?1 RETURNING id', params: [removal] },
   ]
   let gone: Row[] | undefined

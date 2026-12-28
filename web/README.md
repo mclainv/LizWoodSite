@@ -55,9 +55,11 @@ There are three kinds, told apart by file name:
 
 ## Content
 
-**The tables hold only the Draft** (`docs/adr/0004`), and `migrations/` describes them. Previews use the `lizwood-preview` D1 database and the `lizwood-preview-media` bucket, never production's.
+**The tables hold only the Draft** (`docs/adr/0004`), and `migrations/` describes them. Previews use the `lizwood-preview` D1 database and the `lizwood-preview-media` and `lizwood-preview-backups` buckets, never production's.
 
 1. **Saving.** `saveCopy()` in `src/server/save-copy.ts` saves the whole Draft as a numbered published copy. Everything that publishes goes through it: the Editor, the tests and scripts.
+
+Every write to the Draft goes through `changeDraft()` (`src/server/change-draft.ts`), which counts it, so publishing and discarding can refuse a Draft that has changed since it was shown. `src/server/draft-tables.ts` holds the tables' column lists: a new column that a copy should hold goes there.
 2. **Fetching.** Before a build, `build/fetch-copy.ts` writes the newest copy that isn't withdrawn to `.site/`. With no copy in the database, the build stops.
 3. **Reading.** `siteFrom()` in `src/content/published-copy.ts` turns the copy into the site, and stops the build if anything in it is missing or misplaced.
 4. **Showing.** Pages import `src/content/site.ts`. Each Board is a file of its own, downloaded when it is opened. The build also writes the forwards (`_redirects`) and `published.json`, the number of the copy that is live.
@@ -66,9 +68,28 @@ Home, About and the Categories are not in the database: they are in `src/content
 
 **To change what a copy holds**, raise `COPY_SHAPE` and turn older copies into the new form in `siteFrom()`. The newest copy may be older than the code.
 
+## Publishing and what surrounds it
+
+The server functions in `src/server/draft.ts` are thin; each job has a module of its own.
+
+| Job | Module |
+| --- | --- |
+| Publish, "Try again", how it is going, a failed build | `src/server/publish.ts` |
+| Discard the changes, after saving the Draft to `BACKUPS` | `src/server/discard.ts` |
+| Remove and restore | `src/server/removal.ts` |
+| The address a Project gets | `src/server/address.ts` |
+| The daily job: the 30 days, unused files, and Monday's export of every table to `BACKUPS` | `src/server/daily-job.ts` |
+| What publishing would change, worked out in the browser | `src/editor/` |
+
+- **The deploy hook** is a secret, `DEPLOY_HOOK`. Where it isn't set, publishing saves the copy, starts no build and says so.
+- **What is live** is the number in the deployment's own `published.json`.
+- **A failed build** is for now noticed after 25 minutes. `buildFailed()` is ready for the queue of build events and the email that are still to be built.
+
 ## Deploying
 
 Cloudflare runs `bun run typecheck`, then `build/deploy.ts`, on every push: fetch the copy, build, apply new migrations, deploy. Migrations come last so a failed build changes nothing, and they may only add to the tables, because the old site runs on them until the deploy is done. All Previews share one database, so a branch that must break it needs its own.
+
+Before a deploy, the buckets it names must exist: `lizwood-backups` and `lizwood-preview-backups`, beside the media ones.
 
 A new database needs its first migrations and its first copy by hand, since a build stops without a copy: `cf d1 migrations apply <id>`, then a script that fills the Draft and calls `saveCopy()`.
 

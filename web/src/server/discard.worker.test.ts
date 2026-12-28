@@ -4,7 +4,7 @@ import { loadTestSite, migrate, rows, run } from '../../test-site/database.ts'
 import { fixedPages } from '../../test-site/fixed-pages.ts'
 import { discard } from './discard.ts'
 import { publish } from './publish.ts'
-import { remove, type Removable } from './removal.ts'
+import { remove, restore, type Removable } from './removal.ts'
 import { saveCopy } from './save-copy.ts'
 
 beforeAll(migrate)
@@ -216,4 +216,20 @@ test('nothing is discarded while a publish is on its way, and it can be once tha
 
   await discard(run, env.BACKUPS, { version: await version(), live: 1, now: new Date('2026-12-28T10:25:00Z') })
   expect(await column(`SELECT alt FROM piece WHERE id = 'home-moon'`)).toEqual(['A paper moon'])
+})
+
+test('a removed new Project can still be restored after what opened it went back', async () => {
+  await save()
+  await sql(
+    `INSERT INTO project VALUES ('new-p', 'puppets', 'tin-birds', 'Tin Birds', 'moon', 'moon', 'Birds.')`,
+    `INSERT INTO gallery_entry VALUES ('g-new', 'new-p', 'moon', '', 1)`,
+    // An Item of the site now opens it.
+    `UPDATE piece SET link_project_id = 'new-p' WHERE id = 'puppets-boats'`,
+  )
+  const { removal } = await take('project', 'new-p')
+  await back()
+  await restore(run, removal)
+  expect(await column(`SELECT link_project_id FROM piece WHERE id = 'puppets-boats'`)).toEqual(['p-boats'])
+  expect(await column(`SELECT id FROM gallery_entry WHERE project_id = 'new-p'`)).toEqual(['g-new'])
+  expect(await column(`SELECT count(*) FROM placement WHERE piece_id = 'puppets-boats'`)).toEqual(['2'])
 })

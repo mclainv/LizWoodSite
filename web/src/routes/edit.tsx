@@ -61,7 +61,7 @@ function Contents({ data, reload }: { data: EditorData; reload: () => Promise<vo
 
   const found = useMemo(() => whatChanged(data.draft, data.live?.site ?? null, categories), [data])
   const { changes, warnings, problems } = sentences(found, categories)
-  const { state, number, live } = useProgress(data.progress, reload)
+  const { state, number } = useProgress(data.progress, reload)
   const { version, removed, canBuild } = data
 
   const publishing = state === 'publishing'
@@ -77,7 +77,7 @@ function Contents({ data, reload }: { data: EditorData; reload: () => Promise<vo
         <output>{progressLine(state, number, canBuild)}</output>
       </p>
       {/* Stays while its own answer is on the way. */}
-      {(state === 'failed' || (state === 'waiting' && canBuild && live !== null)) && (
+      {canBuild && (state === 'failed' || state === 'waiting') && (
         <Action label="Try again" busy="Asking…" run={() => again()} reload={reload} />
       )}
 

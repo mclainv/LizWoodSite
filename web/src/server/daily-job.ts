@@ -26,12 +26,14 @@ export async function dailyJob({ run, media, backups, live, now }: {
 async function exportTables(run: RunBatch, backups: R2Bucket, now: Date) {
   const [columns = []] = await run([
     {
-      sql: `SELECT t.name AS of, c.name AS name FROM sqlite_master AS t, pragma_table_info(t.name) AS c
+      sql: `SELECT t.name AS of_table, c.name AS name FROM sqlite_master AS t, pragma_table_info(t.name) AS c
         WHERE t.type = 'table' AND t.name NOT GLOB 'sqlite_*' AND t.name NOT GLOB '_cf_*' ORDER BY t.name, c.cid`,
     },
   ])
   const tables = new Map<string, string[]>()
-  for (const { of, name } of columns) tables.set(String(of), [...(tables.get(String(of)) ?? []), String(name)])
+  for (const { of_table, name } of columns) {
+    tables.set(String(of_table), [...(tables.get(String(of_table)) ?? []), String(name)])
+  }
   const rows = await run(
     [...tables].map(([table, its]) => ({
       sql: `SELECT json_object(${its.map((name) => `'${name}', "${name}"`).join(', ')}) AS row FROM "${table}"`,
