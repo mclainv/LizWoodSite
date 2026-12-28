@@ -91,6 +91,7 @@ export function draftFrom(old: OldSite, words: OldWords, fileAt: (path: string) 
   }
 
   const named = new Set<string>()
+  const ids = new Set<string>()
   for (const [board, { desktop, phone }] of Object.entries(old.boards)) {
     const place = (
       piece_id: string, arrangement: 'desktop' | 'phone', box: Omit<Box, 'rotated'>, path: string, rotation: number, stack: number,
@@ -111,7 +112,7 @@ export function draftFrom(old: OldSite, words: OldWords, fileAt: (path: string) 
       named.add(key)
       const label = words.labels[key]
       const isDecoration = DECORATION.test(clean(path))
-      const id = `${board}/${nameOf(path)}`
+      const id = freeId(`${board}/${nameOf(path)}`)
       const row = {
         board,
         kind: isItem ? ('item' as const) : isDecoration ? ('decoration' as const) : label ? ('label' as const) : ('plain' as const),
@@ -135,6 +136,14 @@ export function draftFrom(old: OldSite, words: OldWords, fileAt: (path: string) 
       const phoneBox = { x: node.x, y: node.y, width: node.w, height: (node.w * (own?.height ?? box.height)) / (own?.width ?? box.width) }
       place(onPhone, 'phone', phoneBox, node.picture ?? path, node.r ?? box.rotated ?? 0, nodes.indexOf(node) + 1, own?.id)
     }
+  }
+
+  /** On Fine art, a painting and its Label are both called figure-study. */
+  function freeId(name: string) {
+    let id = name
+    for (let n = 2; ids.has(id); n++) id = `${name}-${n}`
+    ids.add(id)
+    return id
   }
 
   function pinOf({ defaultPosition: { pin, width, height } }: OldPiece) {

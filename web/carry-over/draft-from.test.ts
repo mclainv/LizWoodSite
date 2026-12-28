@@ -82,6 +82,16 @@ test('on the phone a piece keeps its desktop rotation unless it was given anothe
   expect(placed(rows, 'home/music', 'phone')).toMatchObject({ rotation: 7, stack: 1 })
 })
 
+test('two pieces on a Board whose files have the same name stay apart', () => {
+  const twin: OldPiece = { path: '/home/photo.jpg', defaultPosition: at(300, 300, 100, 100, 40) }
+  const site = old({ fixedImages: [label, star, twin] }, [{ p: '/home/photo.jpg', x: 0, y: 500, w: 50, z: 3 }])
+  const rows = draftFrom(site, { ...words, pictures: { ...words.pictures, 'home/photo.jpg': 'A sign' } }, (path) =>
+    path.endsWith('photo.jpg') ? files['home/sign.png']! : fileAt(path))
+  expect(rows.piece.map((p) => p.id)).toEqual(['home/photo', 'home/music', 'home/star@desktop', 'home/photo-2'])
+  expect(placed(rows, 'home/photo-2')).toMatchObject({ x: 350, y: 350, width: 100 })
+  expect(placed(rows, 'home/photo-2', 'phone')).toMatchObject({ x: 25, y: 525, width: 50 })
+})
+
 test('the phone can show a picture made for it, in its own proportions', () => {
   const site = old()
   Object.assign(site.boards.home!.phone.nodes[0]!, { picture: 'lettering/photo.png' })

@@ -14,10 +14,11 @@ import { databases, mediaBuckets } from '../build/databases.ts'
 import { insertRows, type DraftRows } from '../build/draft-rows.ts'
 import { fixedPages } from '../src/content/fixed-pages.ts'
 import { COPY_SHAPE, siteFrom, type CopyTables } from '../src/content/published-copy.ts'
-import type { Statement } from '../src/server/database.ts'
+import type { RunBatch, Statement } from '../src/server/database.ts'
 import { NEWEST_COPY, saveCopy } from '../src/server/save-copy.ts'
 import { draftFrom, type OldSite, type StoredFile } from './draft-from.ts'
 import { contentType, megabytes, oldFiles, oldProjects, storedFile } from './files.ts'
+import { rehearsalDatabase } from './rehearsal.ts'
 import * as words from './words.ts'
 
 const SAVED_BY = 'carry-over'
@@ -78,6 +79,8 @@ if (onDesktop !== items.length + fixtures.length - header) {
 }
 const site = siteFrom({ shape: COPY_SHAPE, ...(draft as CopyTables) }, fixedPages)
 console.log(`The site can be built from it: ${site.boards.length} Boards, ${site.categories.flatMap((c) => c.projects).length} Projects, ${site.forwards.length} forward(s).`)
+await load(rehearsalDatabase(join(web, 'migrations')))
+console.log('Loading it worked in a database in memory.')
 
 const which = (['production', 'preview'] as const).find((name) => process.argv.includes(`--${name}`))
 if (!which) {
@@ -110,24 +113,28 @@ for (const type of new Set(missing.map(({ file }) => contentType(file)))) {
 }
 rmSync(folder, { recursive: true })
 
-// The rows go in parts, because a command can only be so long. Until the copy is saved, no build shows them.
-const tables = ['placement', 'piece', 'forward', 'gallery_entry', 'project', 'media', 'removal', 'published']
-const statements: Statement[] = [
-  ...tables.map((table) => ({ sql: `DELETE FROM ${table}` })),
-  { sql: `DELETE FROM sqlite_sequence WHERE name = 'published'` },
-  ...insertRows(draft),
-]
-for (let from = 0; from < statements.length; ) {
-  let [to, length] = [from, 0]
-  while (to < statements.length && length < 20_000) length += JSON.stringify(statements[to++]).length
-  await run(statements.slice(from, to))
-  from = to
-}
-const { number } = await saveCopy(run, SAVED_BY, fixedPages.categories)
-
-// 5. Read it back.
-const [[newest] = []] = await run([{ sql: NEWEST_COPY }])
-const copy = JSON.parse(String(newest?.site)) as CopyTables
-const [before, after] = [JSON.stringify(count(draft)), JSON.stringify(count(copy))]
-if (before !== after) throw new Error(`Loaded ${before}, and the copy holds ${after}.`)
+const number = await load(run)
 console.log(`Saved as published copy ${number} in ${target.name}. The next build shows it.`)
+
+/** Replaces the Draft and every copy, saves copy 1, and reads it back. Answers with its number. */
+async function load(run: RunBatch) {
+  // The rows go in parts, because a command can only be so long. Until the copy is saved, no build shows them.
+  const tables = ['placement', 'piece', 'forward', 'gallery_entry', 'project', 'media', 'removal', 'published']
+  const statements: Statement[] = [
+    ...tables.map((table) => ({ sql: `DELETE FROM ${table}` })),
+    { sql: `DELETE FROM sqlite_sequence WHERE name = 'published'` },
+    ...insertRows(draft),
+  ]
+  for (let from = 0; from < statements.length; ) {
+    let [to, length] = [from, 0]
+    while (to < statements.length && length < 20_000) length += JSON.stringify(statements[to++]).length
+    await run(statements.slice(from, to))
+    from = to
+  }
+  const { number } = await saveCopy(run, SAVED_BY, fixedPages.categories)
+
+  const [[newest] = []] = await run([{ sql: NEWEST_COPY }])
+  const [before, after] = [count(draft), count(JSON.parse(String(newest?.site)) as CopyTables)].map((counts) => JSON.stringify(counts))
+  if (before !== after) throw new Error(`Loaded ${before}, and the copy holds ${after}.`)
+  return number
+}
