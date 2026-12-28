@@ -12,7 +12,7 @@ export function BoardPage({ title, board }: { title: string; board: Board }) {
   const [resets, setResets] = useState(0)
   return (
     <main className={styles.screen}>
-      <div className={styles.paper} />
+      <div className={styles.paper} data-paper />
       <h1 className={styles.title}>{title}</h1>
       <Corkboard
         key={`${board.path} ${resets}`}

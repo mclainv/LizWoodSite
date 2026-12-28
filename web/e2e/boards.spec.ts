@@ -51,6 +51,14 @@ test.describe('links', () => {
     await expect(page).toHaveURL('/')
   })
 
+  test('an Item and a Label can be opened from the keyboard', async ({ page }) => {
+    await open(page, '/')
+    await page.getByRole('link', { name: 'Shadow puppets' }).press('Enter')
+    await expect(page).toHaveURL('/puppets')
+    await page.getByRole('link', { name: 'Paper boats' }).press('Enter')
+    await expect(page).toHaveURL('/puppets/paper-boats')
+  })
+
   test('an Item with an outside address opens it in a new tab', async ({ page, context }) => {
     await context.route('https://example.com/**', (route) => route.fulfill({ contentType: 'text/html', body: 'there' }))
     await open(page, '/about')
