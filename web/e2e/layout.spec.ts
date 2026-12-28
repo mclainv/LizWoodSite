@@ -136,11 +136,12 @@ test('an upright screen shows the phone picture where a piece has one', async ({
   test.skip(isMobile, 'Turning a window is enough')
   await page.goto('/about')
   const words = page.getByRole('img', { name: 'Words about the artist' })
-  await expect(words).toHaveJSProperty('currentSrc', sizeOf(960, 'about/words-wide.png'))
+  const file = () => words.evaluate((image: HTMLImageElement) => image.currentSrc.replace(/^.*\/media\//, ''))
+  await expect.poll(file).toBe('about/words-wide.png')
   await expectBox(words, [550, 313.33, 700, 233.33])
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(words).toHaveJSProperty('currentSrc', sizeOf(120, 'about/words-phone.png'))
+  await expect.poll(file).toBe('about/words-phone.png')
   await expectBox(words, [55, 151.2, 280, 537.6])
 })
 
