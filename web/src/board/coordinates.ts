@@ -36,6 +36,17 @@ export function boardSize(board: Board, arrangement: ArrangementName): Size {
 }
 
 /**
+ * Each piece's place in one Arrangement's stack as a stylesheet can use it:
+ * whole numbers from 1, where stored values may be fractions.
+ */
+export function stackOrder(pieces: Piece[], arrangement: ArrangementName): Map<string, number> {
+  const inOrder = pieces
+    .filter((piece) => piece.spots[arrangement])
+    .sort((a, b) => a.spots[arrangement]!.stack - b.spots[arrangement]!.stack)
+  return new Map(inOrder.map((piece, i) => [piece.id, i + 1]))
+}
+
+/**
  * Where a point of the window is on a Board, given where and how wide the Board
  * is drawn in that window.
  */

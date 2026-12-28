@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { Piece, Spot } from '../content/board.ts'
-import { boardSize, clampToBoard, fall, phoneHeight, toBoard } from './coordinates.ts'
+import { boardSize, clampToBoard, fall, phoneHeight, stackOrder, toBoard } from './coordinates.ts'
 
 const spot = (rest: Partial<Spot>): Spot => ({ x: 195, y: 0, width: 100, rotation: 0, stack: 1, ...rest })
 
@@ -42,6 +42,16 @@ test('a desktop Board is always 1500 by 860, a phone Board 390 wide and as tall 
   const board = { path: '/', pieces: [piece({ desktop: spot({ y: 9000 }), phone: spot({ y: 500 }) })] }
   expect(boardSize(board, 'desktop')).toEqual({ width: 1500, height: 860 })
   expect(boardSize(board, 'phone')).toEqual({ width: 390, height: 629 })
+})
+
+test('the stack is whole numbers from 1, in each Arrangement its own, ties going to the later piece', () => {
+  const at = (id: string, desktop: number, phone: number) => ({
+    ...piece({ desktop: spot({ stack: desktop }), phone: spot({ stack: phone }) }),
+    id,
+  })
+  const pieces = [at('a', 89, 1), at('b', 21, 2), at('c', 21.5, 3), at('d', 21, 0)]
+  expect(stackOrder(pieces, 'desktop')).toEqual(new Map([['b', 1], ['d', 2], ['c', 3], ['a', 4]]))
+  expect(stackOrder(pieces, 'phone')).toEqual(new Map([['d', 1], ['a', 2], ['b', 3], ['c', 4]]))
 })
 
 test('a point on the screen is found on the Board at whatever size the Board is drawn', () => {

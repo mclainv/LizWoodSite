@@ -3,6 +3,12 @@
   font-family: system-ui, sans-serif;
   background: #f4efe4;
   color: #2b2620;
+  cursor: url('../assets/cursor.png'), auto;
+}
+
+/* Whatever acts on a click. */
+:where(a[href], button:enabled) {
+  cursor: url('../assets/pointer.png') 10 0, pointer;
 }
 
 .page {

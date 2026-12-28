@@ -1,0 +1,83 @@
+/* One Board unit is --u, set on the Board. Each piece carries its centre (x, y),
+   width (w), height as a share of width (a), rotation (r) and stack (z) for both
+   Arrangements. */
+.piece {
+  --x: var(--dx);
+  --y: var(--dy);
+  --w: var(--dw);
+  --a: var(--da);
+  position: absolute;
+  left: calc((var(--x) - var(--w) / 2) * var(--u));
+  top: calc((var(--y) - var(--w) * var(--a) / 2) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--w) * var(--a) * var(--u));
+  rotate: var(--dr);
+  z-index: var(--dz);
+}
+
+.piece[data-only='phone'] {
+  display: none;
+}
+
+@media (orientation: portrait) {
+  .piece {
+    --x: var(--px);
+    --y: var(--py);
+    --w: var(--pw);
+    --a: var(--pa);
+    rotate: var(--pr);
+    z-index: var(--pz);
+  }
+
+  .piece[data-only='phone'] {
+    display: block;
+  }
+
+  .piece[data-only='desktop'] {
+    display: none;
+  }
+}
+
+.link,
+.piece img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Over the picture's link. */
+.pin {
+  position: absolute;
+  display: block;
+  left: calc(var(--pin-x) * 100%);
+  top: calc(var(--pin-y) * 100%);
+  width: calc(var(--pin-width) * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 0;
+  translate: -50% -50%;
+  rotate: var(--pin-turn);
+}
+
+.pin img {
+  height: auto;
+}
+
+.piece[data-kind='item'],
+.piece[data-kind='item'] .link {
+  cursor: url('../assets/grabbing.png') 15 15, grab;
+}
+
+/* Straight down, gathering speed: this curve is time squared, one constant acceleration. */
+.falling {
+  animation-name: fall;
+  animation-timing-function: cubic-bezier(0.333333, 0, 0.666667, 0.333333);
+  animation-fill-mode: forwards;
+}
+
+@keyframes fall {
+  to {
+    translate: 0 calc(var(--fall-distance) * var(--u));
+  }
+}
