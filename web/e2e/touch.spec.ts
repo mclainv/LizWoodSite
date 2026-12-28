@@ -3,8 +3,8 @@ import { touch } from './touch.ts'
 
 test.skip(({ browserName, hasTouch }) => browserName !== 'chromium' || !hasTouch, 'Real touches exist only in Chromium')
 
-// Short enough that a scaffold page has to scroll.
-test.use({ viewport: { width: 390, height: 200 } })
+// Upright and short, so that the Board has to scroll. The touches are on bare paper.
+test.use({ viewport: { width: 390, height: 400 } })
 
 /** What the page itself is told about fingers and presses. */
 async function listen(page: Page) {
@@ -20,7 +20,7 @@ async function listen(page: Page) {
 test('a swipe up scrolls the page down', async ({ page }) => {
   await page.goto('/puppets')
   const heard = await listen(page)
-  await touch(page, { from: { x: 300, y: 170 }, to: { x: 300, y: 40 } })
+  await touch(page, { from: { x: 30, y: 320 }, to: { x: 30, y: 120 } })
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50)
   // The browser took the finger over to scroll, as it does on a phone.
   expect(await heard()).toEqual(['pointerdown:touch', 'pointercancel:touch'])
@@ -37,7 +37,7 @@ test('a press and hold keeps the finger down, still, for the time asked', async 
         window.addEventListener('pointerup', (e) => done(e.timeStamp - down))
       }),
   )
-  await touch(page, { from: { x: 300, y: 60 }, holdMs: 600 })
+  await touch(page, { from: { x: 30, y: 130 }, holdMs: 600 })
   expect(await pressed).toBeGreaterThanOrEqual(600)
   expect(await heard()).not.toContain('pointercancel:touch')
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
@@ -46,6 +46,6 @@ test('a press and hold keeps the finger down, still, for the time asked', async 
 test('a quick touch is a tap', async ({ page }) => {
   await page.goto('/puppets')
   const heard = await listen(page)
-  await touch(page, { from: { x: 300, y: 60 } })
+  await touch(page, { from: { x: 30, y: 130 } })
   await expect.poll(heard).toContain('click:touch')
 })

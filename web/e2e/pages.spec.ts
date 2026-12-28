@@ -32,8 +32,8 @@ test('a visitor can go from Home to a Project and back without the page reloadin
   await page.goto('/')
   await page.evaluate(() => Object.assign(window, { sameVisit: true }))
 
-  await page.getByRole('link', { name: 'Shadow puppets' }).click()
-  await page.getByRole('link', { name: "Night's Garden" }).click()
+  await page.getByRole('link', { name: 'Shadow puppets' }).click() // the Label
+  await page.getByRole('link', { name: 'A garden at night' }).click() // an Item
   await expect(page.getByRole('heading', { level: 1 })).toHaveText("Night's Garden")
   await expect(page).toHaveURL("/puppets/night's-garden")
 
