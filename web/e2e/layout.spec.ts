@@ -90,15 +90,58 @@ test('a Decoration shows only in its own Arrangement', async ({ page, isMobile }
   await expect(piece(page, 'home-star-phone')).toBeVisible()
 })
 
+const sizeOf = (width: number, file: string) =>
+  `http://localhost:4600/cdn-cgi/image/width=${width},quality=75,format=auto,onerror=redirect/media/${file}`
+
+// The words are 700 units wide on the desktop Board, and their file 1,200 px.
+for (const [width, height, fetched] of [
+  [1500, 860, 960], // 700 px
+  [900, 860, 480], // 420 px
+  [2100, 860, 960], // the height decides: still 700 px
+  [2400, 1376, 1920], // 1,120 px: the file at its full 1,200
+] as const) {
+  test(`a window of ${width} by ${height} fetches the smallest size that is sharp`, async ({ browser, isMobile }) => {
+    test.skip(isMobile, 'The window decides, not the device')
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
+    await page.goto('/about')
+    await expect(page.getByRole('img', { name: 'Words about the artist' })).toHaveJSProperty('currentSrc', sizeOf(fetched, 'about/words-wide.png'))
+    await page.close()
+  })
+}
+
+test('a sharper screen fetches a larger size', async ({ browser, isMobile }) => {
+  test.skip(isMobile, 'The window decides, not the device')
+  const page = await browser.newPage({ viewport: { width: 900, height: 860 }, deviceScaleFactor: 2 })
+  await page.goto('/about')
+  await expect(page.getByRole('img', { name: 'Words about the artist' })).toHaveJSProperty('currentSrc', sizeOf(960, 'about/words-wide.png')) // 840 px
+  await page.close()
+})
+
+test('a Pin keeps its place until its picture arrives', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'One size is enough')
+  await page.route(/pink-pin/, () => {}) // never answered
+  await page.goto('/', { waitUntil: 'commit' })
+  await expectBox(page.getByRole('button', { name: 'Unpin Paper moths' }), desktop.pin)
+})
+
+test('pieces of the other Arrangement are not fetched', async ({ page }) => {
+  const fetched: string[] = []
+  page.on('request', (request) => fetched.push(new URL(request.url()).pathname.replace(/^.*\/media\//, '')))
+  await page.goto('/', { waitUntil: 'networkidle' })
+  const upright = await page.evaluate(() => matchMedia('(orientation: portrait)').matches)
+  expect(fetched.filter((file) => file.startsWith('stars/'))).toEqual([upright ? 'stars/star-phone.png' : 'stars/star.png'])
+})
+
 test('an upright screen shows the phone picture where a piece has one', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Turning a window is enough')
   await page.goto('/about')
   const words = page.getByRole('img', { name: 'Words about the artist' })
-  await expect(words).toHaveJSProperty('currentSrc', 'http://localhost:4600/media/about/words-wide.png')
+  const file = () => words.evaluate((image: HTMLImageElement) => image.currentSrc.replace(/^.*\/media\//, ''))
+  await expect.poll(file).toBe('about/words-wide.png')
   await expectBox(words, [550, 313.33, 700, 233.33])
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(words).toHaveJSProperty('currentSrc', 'http://localhost:4600/media/about/words-phone.png')
+  await expect.poll(file).toBe('about/words-phone.png')
   await expectBox(words, [55, 151.2, 280, 537.6])
 })
 

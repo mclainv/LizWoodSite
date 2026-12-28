@@ -31,6 +31,16 @@ export function phoneHeight(pieces: Piece[]): number {
   return Math.max(0, ...bottoms) + PHONE_FOOT
 }
 
+/**
+ * How wide something so many Board units across is drawn, as an image's `sizes`
+ * says it: the sum board.module.css does for --u.
+ */
+export function drawnWidth({ desktop, phone }: Partial<Record<ArrangementName, number>>): string {
+  const onDesktop = desktop && `calc(min(100vw / ${DESKTOP_BOARD.width}, 100vh / ${DESKTOP_BOARD.height}) * ${desktop})`
+  const onPhone = phone && `calc(min(100vw, 600px) / ${PHONE_WIDTH} * ${phone})`
+  return onDesktop && onPhone ? `${PHONE_SCREEN} ${onPhone}, ${onDesktop}` : onDesktop || onPhone || ''
+}
+
 export function boardSize(board: Board, arrangement: ArrangementName): Size {
   return arrangement === 'desktop' ? DESKTOP_BOARD : { width: PHONE_WIDTH, height: phoneHeight(board.pieces) }
 }

@@ -20,6 +20,8 @@ export default defineConfig((ctx) => {
       domains: target.domains,
       // The daily job (src/server/daily-job.ts). Previews can't have one: Cloudflare refuses to deploy them.
       ...(!ctx.isPreview && { triggers: [triggers.scheduled({ schedule: '17 9 * * *' })] }),
+      // Pictures in small sizes: /cdn-cgi/image/… (src/content/media-path.ts), from this site's own only.
+      images: { urlTransformations: { enabled: true } },
       workersDev: false,
       previewUrls: false,
       // Pages live at /fineart, not /fineart/: serve fineart/index.html there without a redirect.

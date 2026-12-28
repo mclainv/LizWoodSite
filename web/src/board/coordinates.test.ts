@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { Piece, Spot } from '../content/board.ts'
-import { boardSize, clampToBoard, fall, phoneHeight, stackOrder, toBoard } from './coordinates.ts'
+import { boardSize, clampToBoard, drawnWidth, fall, phoneHeight, stackOrder, toBoard } from './coordinates.ts'
 
 const spot = (rest: Partial<Spot>): Spot => ({ x: 195, y: 0, width: 100, rotation: 0, stack: 1, ...rest })
 
@@ -82,4 +82,13 @@ describe('the fall', () => {
   test('is nothing for what is already below the window', () => {
     expect(fall(900, 860, 1)).toEqual({ distance: 0, seconds: 0 })
   })
+})
+
+test('how wide a picture is drawn follows the Arrangement the screen shows', () => {
+  expect(drawnWidth({ desktop: 300, phone: 130 })).toBe(
+    '(orientation: portrait) calc(min(100vw, 600px) / 390 * 130), calc(min(100vw / 1500, 100vh / 860) * 300)',
+  )
+  // A Decoration is on one Arrangement only.
+  expect(drawnWidth({ desktop: 25 })).toBe('calc(min(100vw / 1500, 100vh / 860) * 25)')
+  expect(drawnWidth({ phone: 30 })).toBe('calc(min(100vw, 600px) / 390 * 30)')
 })
