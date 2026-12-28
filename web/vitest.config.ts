@@ -13,7 +13,7 @@ export default defineConfig(async () => ({
       {
         test: {
           name: 'node',
-          include: ['{src,build,test-site}/**/*.test.ts', '*.test.ts'],
+          include: ['{src,build,test-site,carry-over}/**/*.test.ts', '*.test.ts'],
           exclude: [WORKER_TESTS],
         },
       },

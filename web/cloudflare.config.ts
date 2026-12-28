@@ -1,5 +1,5 @@
 import { bindings, defineConfig, triggers } from 'cf/config'
-import { databases } from './build/databases.ts'
+import { databases, mediaBuckets } from './build/databases.ts'
 
 // Prerendered pages are static files, served before the Worker runs. Anything
 // that matches no file reaches the Worker (see src/server.ts).
@@ -75,7 +75,7 @@ function deployment(ctx: { mode?: string; isPreview?: boolean }) {
     ? {
         ...shared,
         DB: bindings.d1(databases.preview),
-        MEDIA: bindings.r2({ name: 'lizwood-preview-media' }),
+        MEDIA: bindings.r2({ name: mediaBuckets.preview }),
         BACKUPS: bindings.r2({ name: 'lizwood-preview-backups' }),
         // Audience tag of the Access application "lizwood Editor (previews)",
         // which guards /edit and /_serverFn on *.preview.lizwood.world.
@@ -84,7 +84,7 @@ function deployment(ctx: { mode?: string; isPreview?: boolean }) {
     : {
         ...shared,
         DB: bindings.d1(databases.production),
-        MEDIA: bindings.r2({ name: 'lizwood-media' }),
+        MEDIA: bindings.r2({ name: mediaBuckets.production }),
         // Never MEDIA: everything there is public.
         BACKUPS: bindings.r2({ name: 'lizwood-backups' }),
         // Set at cutover, once Access guards the Editor on lizwood.world.

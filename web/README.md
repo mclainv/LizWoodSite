@@ -93,6 +93,12 @@ Cloudflare runs `bun run typecheck`, then `build/deploy.ts`, on every push: fetc
 
 Before a deploy, the buckets it names must exist: `lizwood-backups` and `lizwood-preview-backups`, beside the media ones.
 
-A new database needs its first migrations and its first copy by hand, since a build stops without a copy: `cf d1 migrations apply <id>`, then a script that fills the Draft and calls `saveCopy()`.
+A new database needs its first migrations and its first copy by hand, since a build stops without a copy. The carry-over below does both.
+
+## Carrying the old site over
+
+`node carry-over/run.ts` turns the old site's layouts, Projects and pictures into the Draft and published copy 1. Alone it only checks; `--preview` or `--production` loads that database and bucket, replacing everything in them. It refuses once anyone else has published.
+
+What the old site has only as pictures is in `carry-over/words.ts`: names, the words of Descriptions, what each Label opens, and what each picture shows. The folder goes when the old app does.
 
 Cloudflare's deploy key can't reach D1. The build settings therefore hold a second key, `D1_BUILD_TOKEN` ("lizwood builds: D1 only"), which can read and change the account's D1 databases and nothing else. On a developer's machine `cf` uses its own login (`cf auth login`).
