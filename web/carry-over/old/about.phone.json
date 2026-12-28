@@ -1,0 +1,25 @@
+{
+  "width": 390,
+  "height": 1010,
+  "nodes": [
+    {"p": "/assets/EXPLORE.PNG", "x": 8, "y": 6, "w": 74, "r": 0, "z": 300},
+    {"p": "/assets/LW-LOGO.PNG", "x": 118, "y": 8, "w": 154, "r": 0, "z": 300},
+    {"p": "/assets/CONTACT.PNG", "x": 308, "y": 6, "w": 76, "r": 0, "z": 300},
+    {"p": "/about/my-name-is-liz-wood-paragraph.PNG", "x": 4, "y": 118, "w": 382, "r": 0, "z": 100},
+    {"p": "/about/liz-signed-polaroid.jpg", "x": 95, "y": 176, "w": 200, "r": 8, "z": 90},
+    {"p": "/about/after-a-childhood-spent-moving-around-the-us-paragraph.PNG", "x": 4, "y": 440, "w": 382, "r": 0, "z": 100},
+    {"p": "/about/after-this-i-spent-2-years-studying-intermedia-art-paragraph.PNG", "x": 4, "y": 514, "w": 382, "r": 0, "z": 100},
+    {"p": "/about/operating-from-the-belief-that-paragraph.PNG", "x": 4, "y": 622, "w": 382, "r": 0, "z": 100},
+    {"p": "/about/liz-wood-signature.PNG", "x": 120, "y": 678, "w": 230, "r": 0, "z": 100},
+    {"p": "/about/fair-use-disclaimer.png", "x": 85, "y": 730, "w": 220, "r": 0, "z": 100},
+    {"p": "/assets/site-credit.png", "x": 25, "y": 925, "w": 340, "r": 0, "z": 200},
+    {"p": "/stars/star-1.png", "x": 30, "y": 200, "w": 30, "r": 0, "z": 5},
+    {"p": "/stars/star-4.PNG", "x": 330, "y": 190, "w": 30, "r": 26, "z": 5},
+    {"p": "/stars/star-7.PNG", "x": 20, "y": 330, "w": 32, "r": 0, "z": 5},
+    {"p": "/stars/star-3.PNG", "x": 340, "y": 350, "w": 28, "r": 14, "z": 5},
+    {"p": "/stars/star-9.PNG", "x": 30, "y": 700, "w": 28, "r": 0, "z": 5},
+    {"p": "/stars/star-12.PNG", "x": 30, "y": 800, "w": 30, "r": -19, "z": 5},
+    {"p": "/stars/star-5.PNG", "x": 330, "y": 780, "w": 32, "r": 0, "z": 5},
+    {"p": "/stars/star-8.PNG", "x": 340, "y": 880, "w": 28, "r": -16, "z": 5}
+  ]
+}
