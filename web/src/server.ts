@@ -1,6 +1,9 @@
 import { env } from 'cloudflare:workers'
 import handler, { createServerEntry } from '@tanstack/react-start/server-entry'
+import { dailyJob } from './server/daily-job'
+import { onBinding } from './server/database'
 import { serveMedia } from './server/media'
+import { liveNumber } from './server/publish'
 
 // Not exported: every export of a Worker entry must be a handler.
 const PRERENDER_HEADER = 'x-lizwood-prerender'
@@ -12,7 +15,7 @@ declare const __PRERENDER_TOKEN__: string
 // requests, and every other address, which gets the SPA shell and is drawn in
 // the browser: the Editor, or the not-found page with a real 404. No page is
 // rendered on the server for visitors.
-export default createServerEntry({
+const entry = createServerEntry({
   async fetch(request, opts) {
     const url = new URL(request.url)
 
@@ -34,3 +37,17 @@ export default createServerEntry({
     return new Response(shell.body, { status: isEditor ? 200 : 404, headers: shell.headers })
   },
 })
+
+export default {
+  ...entry,
+  // Once a day (cloudflare.config.ts).
+  async scheduled({ scheduledTime }: ScheduledController) {
+    await dailyJob({
+      run: onBinding(env.DB),
+      media: env.MEDIA,
+      backups: env.BACKUPS,
+      live: await liveNumber(env.ASSETS),
+      now: new Date(scheduledTime),
+    })
+  },
+}

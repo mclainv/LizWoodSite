@@ -123,6 +123,8 @@ async function load(run: RunBatch) {
   const statements: Statement[] = [
     ...tables.map((table) => ({ sql: `DELETE FROM ${table}` })),
     { sql: `DELETE FROM sqlite_sequence WHERE name = 'published'` },
+    // An Editor still open shows what was here before, so it can't publish or discard.
+    { sql: 'UPDATE draft SET version = version + 1' },
     ...insertRows(draft),
   ]
   for (let from = 0; from < statements.length; ) {

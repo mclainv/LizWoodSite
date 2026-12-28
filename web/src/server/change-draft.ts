@@ -1,0 +1,27 @@
+import type { Row, RunBatch, Statement } from './database.ts'
+
+// Everything that writes to the Draft comes through here, so that its version
+// can be trusted: two people looking at the same number see the same Draft.
+
+/** Runs statements that change the Draft, and counts the change. All of it happens, or none. */
+export async function changeDraft(run: RunBatch, statements: Statement[]): Promise<Row[][]> {
+  const results = await run([...statements, { sql: 'UPDATE draft SET version = version + 1' }])
+  return results.slice(0, -1)
+}
+
+/**
+ * A statement that undoes its whole batch when `reason` answers with anything.
+ * `reason` is a SELECT of one value, NULL when there is nothing against it, so
+ * the same query can say afterwards why the batch was refused.
+ */
+export const refuseIf = (reason: string, params: Statement['params']): Statement => ({
+  // A NULL version breaks the column's NOT NULL.
+  sql: `UPDATE draft SET version = CASE WHEN (${reason}) IS NULL THEN version END`,
+  params,
+})
+
+/** What `reason` has to say, or undefined when it has nothing against it. */
+export async function reasonOf(run: RunBatch, reason: string, params: Statement['params']): Promise<string | undefined> {
+  const [[row] = []] = await run([{ sql: `SELECT (${reason}) AS reason`, params }])
+  return typeof row?.reason === 'string' ? row.reason : undefined
+}

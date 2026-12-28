@@ -89,6 +89,7 @@ export default defineConfig(({ command, mode }) => {
     define: {
       __SITE_URL__: JSON.stringify(origin),
       __PRERENDER_TOKEN__: JSON.stringify(prerenderToken),
+      __COPY_NUMBER__: JSON.stringify(copy.number),
     },
     plugins: [
       siteContent(site, copy.number),

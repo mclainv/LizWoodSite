@@ -8,6 +8,9 @@ export type Row = Record<string, unknown>
  */
 export type RunBatch = (statements: Statement[]) => Promise<Row[][]>
 
+/** A moment as the database writes it, the same form as `datetime('now')`: UTC, to the second. */
+export const stamp = (at: Date) => at.toISOString().slice(0, 19).replace('T', ' ')
+
 export const onBinding =
   (db: D1Database): RunBatch =>
   async (statements) => {

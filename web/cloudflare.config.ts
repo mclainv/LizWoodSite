@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from 'cf/config'
+import { bindings, defineConfig, triggers } from 'cf/config'
 import { databases, mediaBuckets } from './build/databases.ts'
 
 // Prerendered pages are static files, served before the Worker runs. Anything
@@ -18,6 +18,8 @@ export default defineConfig((ctx) => {
       entrypoint: './src/server.ts',
       observability: { enabled: true },
       domains: target.domains,
+      // The daily job (src/server/daily-job.ts). Previews can't have one: Cloudflare refuses to deploy them.
+      ...(!ctx.isPreview && { triggers: [triggers.scheduled({ schedule: '17 9 * * *' })] }),
       // Pictures in small sizes: /cdn-cgi/image/… (src/content/media-path.ts), from this site's own only.
       images: { urlTransformations: { enabled: true } },
       workersDev: false,
@@ -27,6 +29,7 @@ export default defineConfig((ctx) => {
       env: {
         DB: target.DB,
         MEDIA: target.MEDIA,
+        BACKUPS: target.BACKUPS,
         ACCESS_AUD: target.ACCESS_AUD,
         ACCESS_TEAM_DOMAIN: target.ACCESS_TEAM_DOMAIN,
         ASSETS: bindings.assets(),
@@ -54,6 +57,7 @@ function deployment(ctx: { mode?: string; isPreview?: boolean }) {
       domains: [],
       DB: bindings.d1({ name: 'lizwood-test', id: '00000000-0000-4000-8000-000000000000' }),
       MEDIA: bindings.r2({ name: 'lizwood-test-media' }),
+      BACKUPS: bindings.r2({ name: 'lizwood-test-backups' }),
       ACCESS_AUD: bindings.text('test-audience'),
       ACCESS_TEAM_DOMAIN: bindings.text('http://127.0.0.1:4599'),
     }
@@ -72,6 +76,7 @@ function deployment(ctx: { mode?: string; isPreview?: boolean }) {
         ...shared,
         DB: bindings.d1(databases.preview),
         MEDIA: bindings.r2({ name: mediaBuckets.preview }),
+        BACKUPS: bindings.r2({ name: 'lizwood-preview-backups' }),
         // Audience tag of the Access application "lizwood Editor (previews)",
         // which guards /edit and /_serverFn on *.preview.lizwood.world.
         ACCESS_AUD: bindings.text('62162149668d7496240839b59a169e96f0aadd582b2d2da2455dbb685ce30a40'),
@@ -80,6 +85,8 @@ function deployment(ctx: { mode?: string; isPreview?: boolean }) {
         ...shared,
         DB: bindings.d1(databases.production),
         MEDIA: bindings.r2({ name: mediaBuckets.production }),
+        // Never MEDIA: everything there is public.
+        BACKUPS: bindings.r2({ name: 'lizwood-backups' }),
         // Set at cutover, once Access guards the Editor on lizwood.world.
         ACCESS_AUD: bindings.text(''),
       }

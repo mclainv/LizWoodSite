@@ -1,24 +1,11 @@
-import { env } from 'cloudflare:workers'
 import { beforeAll, beforeEach, expect, test } from 'vitest'
-import { insertRows } from '../../build/draft-rows.ts'
-import { draft } from '../../test-site/draft.ts'
+import { loadTestSite, migrate, run } from '../../test-site/database.ts'
 import { fixedPages } from '../../test-site/fixed-pages.ts'
 import type { PublishedCopy } from '../content/published-copy.ts'
-import { onBinding } from './database.ts'
 import { NEWEST_COPY, saveCopy } from './save-copy.ts'
 
-// Given by vitest.config.ts, for the tests only. Not run through the helper in
-// `cloudflare:test`: importing that loads the whole app, which Vitest can't build.
-const { MIGRATIONS } = env as unknown as { MIGRATIONS: { name: string; queries: string[] }[] }
-const run = onBinding(env.DB)
-
-beforeAll(async () => {
-  for (const { queries } of MIGRATIONS) await run(queries.map((sql) => ({ sql })))
-})
-beforeEach(async () => {
-  const tables = ['placement', 'piece', 'forward', 'gallery_entry', 'project', 'media', 'removal', 'published']
-  await run([...tables.map((table) => ({ sql: `DELETE FROM ${table}` })), ...insertRows(draft)])
-})
+beforeAll(migrate)
+beforeEach(loadTestSite)
 
 async function newest(): Promise<{ number: number; site: PublishedCopy } | undefined> {
   const [rows = []] = await run([{ sql: NEWEST_COPY }])
@@ -139,4 +126,24 @@ test.each([
   ['two Projects at one address', `UPDATE project SET slug = 'paper-boats' WHERE id = 'p-moth'`],
 ])('the Draft refuses %s', async (_, sql) => {
   await expect(run([{ sql }])).rejects.toThrow(/constraint/i)
+})
+
+test('saving a copy counts as a change to the Draft', async () => {
+  await saveCopy(run, 'liz@example.com', fixedPages.categories)
+  expect(await run([{ sql: 'SELECT version FROM draft' }])).toEqual([[{ version: 1 }]])
+})
+
+test('nothing is saved from a Draft that has changed since it was read', async () => {
+  await expect(saveCopy(run, 'liz@example.com', fixedPages.categories, { version: 3 })).rejects.toThrow('has changed')
+  expect(await newest()).toBeUndefined()
+  await expect(saveCopy(run, 'liz@example.com', fixedPages.categories, { version: 0 })).resolves.toEqual({ number: 1 })
+})
+
+test('of two people saving what they read, one is turned away', async () => {
+  const both = await Promise.allSettled([
+    saveCopy(run, 'liz@example.com', fixedPages.categories, { version: 0 }),
+    saveCopy(run, 'dev@example.com', fixedPages.categories, { version: 0 }),
+  ])
+  expect(both.map((one) => one.status).sort()).toEqual(['fulfilled', 'rejected'])
+  expect(await run([{ sql: 'SELECT count(*) AS n FROM published' }])).toEqual([[{ n: 1 }]])
 })

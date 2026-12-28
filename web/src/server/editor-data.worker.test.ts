@@ -1,0 +1,61 @@
+import { beforeAll, beforeEach, expect, test } from 'vitest'
+import { loadTestSite, migrate, run } from '../../test-site/database.ts'
+import { fixedPages } from '../../test-site/fixed-pages.ts'
+import { whatChanged } from '../editor/what-changed.ts'
+import { editorData, type EditorData } from './editor-data.ts'
+import { remove } from './removal.ts'
+import { saveCopy } from './save-copy.ts'
+
+beforeAll(migrate)
+beforeEach(loadTestSite)
+
+const NOW = new Date('2026-12-28T10:00:00Z')
+const read = async (live: number | null) =>
+  JSON.parse(await editorData(run, { email: 'liz"@example.com', live, canBuild: false, now: NOW })) as EditorData
+const save = () => saveCopy(run, 'liz@example.com', fixedPages.categories)
+
+test('the Draft comes with its version and what the Unfinished Projects hold', async () => {
+  const data = await read(null)
+  expect(data).toMatchObject({ email: 'liz"@example.com', version: 0, live: null, removed: [], canBuild: false })
+  expect(data.progress).toEqual({ state: 'live', number: null, live: null, onItsWay: false })
+  expect(data.draft.project.map((p) => p.id)).toEqual(['p-boats', 'p-garden', 'p-harbor', 'p-moth'])
+  expect(data.draft.piece.map((p) => p.id)).toContain('puppets-harbor')
+  expect(data.draft.gallery_entry.map((e) => e.id)).toContain('g-harbor-1')
+  expect(data.draft.media.map((m) => m.id)).toHaveLength(13)
+})
+
+test('the live copy comes with it, not just the newest, and how that one is doing', async () => {
+  await save()
+  await run([{ sql: `UPDATE piece SET alt = 'second' WHERE id = 'home-moon'` }])
+  await save()
+  const data = await read(1)
+  expect(data.live?.number).toBe(1)
+  expect(data.live?.site.piece.find((p) => p.id === 'home-moon')?.alt).toBe('A paper moon')
+  expect(data.live?.site.project.map((p) => p.id)).toEqual(['p-boats', 'p-garden', 'p-moth'])
+  expect(data.progress).toEqual({ state: 'waiting', number: 2, live: 1, onItsWay: false })
+})
+
+test('Recently removed lists the newest first', async () => {
+  await remove(run, { kind: 'piece', id: 'home-moon', by: 'liz', live: null })
+  await remove(run, { kind: 'project', id: 'p-boats', by: 'liz', live: null })
+  const { removed, version } = await read(null)
+  expect(version).toBe(2)
+  expect(removed.map((r) => [r.kind, r.name, r.off_site_at])).toEqual([
+    ['project', 'Paper Boats', null],
+    ['piece', 'A paper moon, on the home Board', null],
+  ])
+})
+
+// The page and the database each know what is Unfinished, and must agree.
+test.each([
+  ['as the test site is', `UPDATE draft SET version = 0`],
+  ['with a Description of only spaces', `UPDATE project SET description_text = ' ' || char(9, 10, 13) WHERE id = 'p-boats'`],
+  ['with a title picture missing', `UPDATE project SET title_media_id = NULL WHERE id = 'p-moth'`],
+  ['with an empty Gallery', `DELETE FROM gallery_entry WHERE project_id = 'p-garden'`],
+])('a Draft just saved as a copy has nothing left to publish, %s', async (_, sql) => {
+  await run([{ sql }])
+  await save()
+  const { draft, live } = await read(1)
+  const { boards, projects } = whatChanged(draft, live!.site, fixedPages.categories)
+  expect({ boards, projects }).toEqual({ boards: [], projects: [] })
+})

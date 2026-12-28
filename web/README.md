@@ -35,7 +35,7 @@ There are three kinds, told apart by file name:
 - **Browser tests again without rebuilding:** `bunx playwright test`, with `--project=chromium-phone` or a file name to narrow it. It tests the last `bun run build:test`, so rebuild after changing the site. Add `--ui` to watch.
 - **Workers tests must not import `cloudflare:test`.** That loads the whole app, which Vitest can't build. Use `env` from `cloudflare:workers`.
 
-**The test site** (`test-site/`) is a small invented site: three Boards and three Projects, with the awkward cases from the real content. `e2e/seed.ts` loads it into a fresh local database and bucket, through the same tables as the real content, and saves its published copy. The tests' build shows that copy, and so does any build run with `SITE=test`.
+**The test site** (`test-site/`) is a small invented site: three Boards and three Projects, with the awkward cases from the real content. `e2e/seed.ts` loads it into a fresh local database and bucket, through the same tables as the real content, saves its published copy, and then removes two pieces so that the Editor has changes to show. The tests' build shows that copy, and so does any build run with `SITE=test`.
 
 **Logging in.** The `test` mode in `cloudflare.config.ts` is a separate Worker that trusts passes the tests sign themselves, with a key made fresh for each run (`e2e/access-server.ts`, `e2e/pass.ts`). The code that checks passes is the same in every build, and no other mode trusts that key.
 
@@ -55,7 +55,7 @@ There are three kinds, told apart by file name:
 
 ## Content
 
-**The tables hold only the Draft** (`docs/adr/0004`), and `migrations/` describes them. Previews use the `lizwood-preview` D1 database and the `lizwood-preview-media` bucket, never production's.
+**The tables hold only the Draft** (`docs/adr/0004`), and `migrations/` describes them. Previews use the `lizwood-preview` D1 database and the `lizwood-preview-media` and `lizwood-preview-backups` buckets, never production's.
 
 **Pictures are sent in small sizes.** The bucket holds the originals, and `sized()` (`src/content/media-path.ts`) asks Cloudflare for the width a picture is drawn at, from a short fixed list. A file is never changed and its address never reused, so browsers keep it for a year. The local simulator makes the sizes too, so the tests see what a visitor does.
 
@@ -64,13 +64,34 @@ There are three kinds, told apart by file name:
 3. **Reading.** `siteFrom()` in `src/content/published-copy.ts` turns the copy into the site, and stops the build if anything in it is missing or misplaced.
 4. **Showing.** Pages import `src/content/site.ts`. Each Board is a file of its own, downloaded when it is opened. The build also writes the forwards (`_redirects`) and `published.json`, the number of the copy that is live.
 
+Every write to the Draft goes through `changeDraft()` (`src/server/change-draft.ts`), which counts it, so publishing and discarding can refuse a Draft that has changed since it was shown. `src/server/draft-tables.ts` holds the tables' column lists: a new column that a copy should hold goes there.
+
 Home, About and the Categories are not in the database: they are in `src/content/fixed-pages.ts`, with their pictures in `public/`.
 
 **To change what a copy holds**, raise `COPY_SHAPE` and turn older copies into the new form in `siteFrom()`. The newest copy may be older than the code.
 
+## Publishing and what surrounds it
+
+The server functions in `src/server/draft.ts` are thin; each job has a module of its own.
+
+| Job | Module |
+| --- | --- |
+| Publish, "Try again", how it is going, a failed build | `src/server/publish.ts` |
+| Discard the changes, after saving the Draft to `BACKUPS` | `src/server/discard.ts` |
+| Remove and restore | `src/server/removal.ts` |
+| The address a Project gets | `src/server/address.ts` |
+| The daily job: the 30 days, unused files, and Monday's export of every table to `BACKUPS`. Production only: Previews can't run scheduled jobs | `src/server/daily-job.ts` |
+| What publishing would change, worked out in the browser | `src/editor/` |
+
+- **The deploy hook** is a secret, `DEPLOY_HOOK`. Where it isn't set, publishing saves the copy, starts no build and says so.
+- **What is live** is the number in the deployment's own `published.json`.
+- **A failed build** is for now noticed after 25 minutes. `buildFailed()` is ready for the queue of build events and the email that are still to be built.
+
 ## Deploying
 
 Cloudflare runs `bun run typecheck`, then `build/deploy.ts`, on every push: fetch the copy, build, apply new migrations, deploy. Migrations come last so a failed build changes nothing, and they may only add to the tables, because the old site runs on them until the deploy is done. All Previews share one database, so a branch that must break it needs its own.
+
+Before a deploy, the buckets it names must exist: `lizwood-backups` and `lizwood-preview-backups`, beside the media ones.
 
 A new database needs its first migrations and its first copy by hand, since a build stops without a copy. The carry-over below does both.
 
