@@ -4,7 +4,7 @@ import { loadTestSite, migrate, rows, run } from '../../test-site/database.ts'
 import { fixedPages } from '../../test-site/fixed-pages.ts'
 import { dailyJob } from './daily-job.ts'
 import { discard } from './discard.ts'
-import { publish } from './publish.ts'
+import { progressOf, publish } from './publish.ts'
 import { remove, restore, type Removable } from './removal.ts'
 import { saveCopy } from './save-copy.ts'
 
@@ -285,4 +285,27 @@ test('the backup holds what Recently removed held, so that nothing is nowhere', 
   expect(saved.media).toContainEqual({ id: 'late', file: 'new/late.png', kind: 'image', width: 1, height: 1 })
   await daily('2026-12-29T09:00:00Z')
   expect(await stillThere('late')).toEqual({ row: true, object: true })
+})
+
+test('nothing is discarded while an earlier build is still running, though the newest has failed', async () => {
+  await save() // 1, live
+  const send = async (taken: boolean, alt: string) => {
+    await sql(`UPDATE piece SET alt = '${alt}' WHERE id = 'home-moon'`)
+    await publish(run, {
+      by, version: await version(), categories: fixedPages.categories, askForBuild: () => Promise.resolve(taken), now: NOW,
+    })
+  }
+  await send(true, 'second') // 2, building
+  await send(false, 'third') // 3, its hook did not answer
+
+  await expect(back()).rejects.toThrow('still on its way')
+  expect(await column(`SELECT alt FROM piece WHERE id = 'home-moon'`)).toEqual(['third'])
+  expect(await column('SELECT number FROM published WHERE withdrawn_at IS NOT NULL')).toEqual([])
+  // The page is told the same, so that it doesn't offer what would be refused.
+  expect(await progressOf(run, 1, NOW)).toEqual({ state: 'failed', number: 3, live: 1, onItsWay: true })
+
+  // Once it has gone live, or has been waited for long enough, the way is clear.
+  expect(await progressOf(run, 2, NOW)).toMatchObject({ onItsWay: false })
+  await discard(run, env.BACKUPS, { version: await version(), live: 1, now: new Date('2026-12-28T10:25:00Z') })
+  expect(await column('SELECT number FROM published WHERE withdrawn_at IS NOT NULL ORDER BY number')).toEqual(['2', '3'])
 })

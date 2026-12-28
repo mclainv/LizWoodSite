@@ -61,10 +61,9 @@ function Contents({ data, reload }: { data: EditorData; reload: () => Promise<vo
 
   const found = useMemo(() => whatChanged(data.draft, data.live?.site ?? null, categories), [data])
   const { changes, warnings, problems } = sentences(found, categories)
-  const { state, number } = useProgress(data.progress, reload)
+  const { state, number, onItsWay } = useProgress(data.progress, reload)
   const { version, removed, canBuild } = data
 
-  const publishing = state === 'publishing'
   const unsent = number !== null && state !== 'live'
   const somethingToDiscard = data.live !== null && (changes.length > 0 || unsent)
 
@@ -107,7 +106,7 @@ function Contents({ data, reload }: { data: EditorData; reload: () => Promise<vo
       <h2>Discard changes</h2>
       {!somethingToDiscard ? (
         <p>There is nothing to discard.</p>
-      ) : publishing ? (
+      ) : onItsWay ? (
         <p>Changes can be discarded once the publish has finished.</p>
       ) : !confirming ? (
         <button type="button" onClick={() => setConfirming(true)}>
@@ -149,11 +148,11 @@ function Contents({ data, reload }: { data: EditorData; reload: () => Promise<vo
   )
 }
 
-/** The newest `progress` known, asked for again every few seconds while a publish is on its way. */
+/** `progress` as it was read, watched while a publish is on its way: any change to it reloads the page. */
 function useProgress(progress: Progress, reload: () => Promise<void>): Progress {
   const ask = useServerFn(loadProgress)
   useEffect(() => {
-    if (progress.state !== 'publishing') return
+    if (progress.state !== 'publishing' && !progress.onItsWay) return
     let timer: ReturnType<typeof setTimeout>
     let stopped = false
     const poll = async () => {
@@ -161,7 +160,8 @@ function useProgress(progress: Progress, reload: () => Promise<void>): Progress 
         const now = await ask()
         if (stopped) return
         // What is live, and so what has changed, is read afresh.
-        if (now.state !== 'publishing') return await reload()
+        const same = now.state === progress.state && now.onItsWay === progress.onItsWay && now.live === progress.live
+        if (!same) return await reload()
       } catch {
         // Offline, or the new site is just going out: the next try tells.
       }

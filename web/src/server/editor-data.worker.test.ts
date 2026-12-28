@@ -17,7 +17,7 @@ const save = () => saveCopy(run, 'liz@example.com', fixedPages.categories)
 test('the Draft comes with its version and what the Unfinished Projects hold', async () => {
   const data = await read(null)
   expect(data).toMatchObject({ email: 'liz"@example.com', version: 0, live: null, removed: [], canBuild: false })
-  expect(data.progress).toEqual({ state: 'live', number: null, live: null })
+  expect(data.progress).toEqual({ state: 'live', number: null, live: null, onItsWay: false })
   expect(data.draft.project.map((p) => p.id)).toEqual(['p-boats', 'p-garden', 'p-harbor', 'p-moth'])
   expect(data.draft.piece.map((p) => p.id)).toContain('puppets-harbor')
   expect(data.draft.gallery_entry.map((e) => e.id)).toContain('g-harbor-1')
@@ -32,7 +32,7 @@ test('the live copy comes with it, not just the newest, and how that one is doin
   expect(data.live?.number).toBe(1)
   expect(data.live?.site.piece.find((p) => p.id === 'home-moon')?.alt).toBe('A paper moon')
   expect(data.live?.site.project.map((p) => p.id)).toEqual(['p-boats', 'p-garden', 'p-moth'])
-  expect(data.progress).toEqual({ state: 'waiting', number: 2, live: 1 })
+  expect(data.progress).toEqual({ state: 'waiting', number: 2, live: 1, onItsWay: false })
 })
 
 test('Recently removed lists the newest first', async () => {

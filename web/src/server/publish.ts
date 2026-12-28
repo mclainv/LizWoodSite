@@ -13,6 +13,11 @@ export type Progress = {
   number: number | null
   /** The copy the site shows. */
   live: number | null
+  /**
+   * Whether a build asked for may still put a newer copy on the site: the
+   * newest's, or an earlier one's. Nothing can be discarded meanwhile.
+   */
+  onItsWay: boolean
 }
 
 /** Asks for a build of the site, and answers whether the request was taken. */
@@ -38,17 +43,24 @@ export async function liveNumber(assets: Fetcher): Promise<number | null> {
 /** A copy asked for at or before this has been waited for long enough. */
 export const patienceEnds = (now: Date) => stamp(new Date(now.getTime() - PATIENCE_MS))
 
-/** A SELECT of the newest copy's number and state; `live` and `cutoff` are the numbers of its parameters. */
+// In the SQL below, `live` and `cutoff` are the numbers of the parameters.
+
+/** True while some copy newer than the live one has a build that may still land. */
+export const onItsWay = (live: number, cutoff: number) => `EXISTS (SELECT 1 FROM published
+  WHERE number > coalesce(?${live}, 0) AND withdrawn_at IS NULL AND failed_at IS NULL AND started_at > ?${cutoff})`
+
+/** A SELECT of the newest copy's number and state, and of whether any copy is on its way. */
 export const newestCopyState = (live: number, cutoff: number) => `SELECT number, CASE
     WHEN number <= ?${live} THEN 'live'
     WHEN failed_at IS NOT NULL OR started_at <= ?${cutoff} THEN 'failed'
     WHEN started_at IS NULL THEN 'waiting'
     ELSE 'publishing'
-  END AS state FROM published WHERE number = ${NEWEST_NUMBER}`
+  END AS state, ${onItsWay(live, cutoff)} AS on_its_way
+  FROM published WHERE number = ${NEWEST_NUMBER}`
 
 export function progressFrom(row: Record<string, unknown> | undefined, live: number | null): Progress {
-  if (!row) return { state: 'live', number: null, live }
-  return { state: row.state as Progress['state'], number: Number(row.number), live }
+  if (!row) return { state: 'live', number: null, live, onItsWay: false }
+  return { state: row.state as Progress['state'], number: Number(row.number), live, onItsWay: row.on_its_way === 1 }
 }
 
 export async function progressOf(run: RunBatch, live: number | null, now: Date): Promise<Progress> {

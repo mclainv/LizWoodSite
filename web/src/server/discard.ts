@@ -3,7 +3,7 @@ import { freeAddress } from './address.ts'
 import { changeDraft, reasonOf, refuseIf } from './change-draft.ts'
 import { stamp, type RunBatch, type Statement } from './database.ts'
 import { DRAFT_JSON, insertFrom, jsonRows } from './draft-tables.ts'
-import { newestCopyState, patienceEnds } from './publish.ts'
+import { onItsWay, patienceEnds } from './publish.ts'
 import { THING_IS_BACK } from './removal.ts'
 
 // Why the Draft can't go back: ?1 the version that was read, ?2 the live copy,
@@ -14,7 +14,7 @@ const CANNOT_DISCARD = `SELECT CASE
     THEN 'Not discarded: there is no published copy to go back to.'
   WHEN (SELECT json_extract(site, '$.shape') FROM published WHERE number = ?2) <> ${COPY_SHAPE}
     THEN 'Not discarded: the live copy is in an older form. Ask the developer.'
-  WHEN (SELECT state FROM (${newestCopyState(2, 3)})) = 'publishing'
+  WHEN ${onItsWay(2, 3)}
     THEN 'Not discarded: a publish is still on its way. Wait for it to finish.'
 END`
 

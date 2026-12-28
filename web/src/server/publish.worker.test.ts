@@ -21,12 +21,12 @@ test('publishing saves a copy and asks for a build', async () => {
   const askForBuild = taken()
   expect(await send(askForBuild)).toEqual({ number: 1, build: 'started' })
   expect(askForBuild).toHaveBeenCalledTimes(1)
-  expect(await progressOf(run, null, after(1))).toEqual({ state: 'publishing', number: 1, live: null })
+  expect(await progressOf(run, null, after(1))).toEqual({ state: 'publishing', number: 1, live: null, onItsWay: true })
 })
 
 test('with no deploy hook the copy is saved and waits for a build', async () => {
   expect(await send(undefined)).toEqual({ number: 1, build: 'no-hook' })
-  expect(await progressOf(run, null, after(60))).toEqual({ state: 'waiting', number: 1, live: null })
+  expect(await progressOf(run, null, after(60))).toEqual({ state: 'waiting', number: 1, live: null, onItsWay: false })
 })
 
 test('a hook that does not answer leaves the copy saved, and marked failed', async () => {
@@ -37,7 +37,7 @@ test('a hook that does not answer leaves the copy saved, and marked failed', asy
 
 test('the copy is live once the site shows its number', async () => {
   await send(taken())
-  expect(await progressOf(run, 1, after(90))).toEqual({ state: 'live', number: 1, live: 1 })
+  expect(await progressOf(run, 1, after(90))).toEqual({ state: 'live', number: 1, live: 1, onItsWay: false })
 })
 
 test('a build not heard from in 25 minutes has failed', async () => {
@@ -47,14 +47,14 @@ test('a build not heard from in 25 minutes has failed', async () => {
 })
 
 test('before the first copy there is nothing on its way', async () => {
-  expect(await progressOf(run, null, TEN)).toEqual({ state: 'live', number: null, live: null })
+  expect(await progressOf(run, null, TEN)).toEqual({ state: 'live', number: null, live: null, onItsWay: false })
 })
 
 test('a withdrawn copy does not count', async () => {
   await send(taken())
   await send(taken(), 1)
   await run([{ sql: `UPDATE published SET withdrawn_at = datetime('now') WHERE number = 2` }])
-  expect(await progressOf(run, 1, TEN)).toEqual({ state: 'live', number: 1, live: 1 })
+  expect(await progressOf(run, 1, TEN)).toEqual({ state: 'live', number: 1, live: 1, onItsWay: false })
 })
 
 test('publishing something other than what was shown is refused, and no build is asked for', async () => {
