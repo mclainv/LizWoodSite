@@ -14,6 +14,8 @@ test('a large photo is offered in each width, never at its full size', () => {
       `${at(1920, 'pole.jpg')} 1920w`,
     ].join(', '),
     sizes: '20vw',
+    width: 6095,
+    height: 4042,
   })
 })
 

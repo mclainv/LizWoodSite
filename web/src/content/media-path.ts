@@ -17,11 +17,14 @@ const OPTIONS = 'quality=75,format=auto,onerror=redirect'
  * What an <img> or a <source> needs for the browser to fetch a picture in the
  * smallest width that is still sharp. `sizes` is how wide it is drawn, in CSS.
  */
-export function sized({ file, width }: Picture, sizes: string) {
+export function sized({ file, width, height }: Picture, sizes: string) {
   const address = (wanted: number) => `/cdn-cgi/image/width=${wanted},${OPTIONS}${mediaPath(file)}`
   const enough = WIDTHS.findIndex((wanted) => wanted >= width)
   const offered = enough === -1 ? WIDTHS : WIDTHS.slice(0, enough + 1)
   return {
+    // Its proportions, so that its place is kept until it arrives.
+    width,
+    height,
     sizes,
     srcSet: offered.map((wanted) => `${address(wanted)} ${Math.min(wanted, width)}w`).join(', '),
     // For browsers that don't know srcset. Last, because some start loading as soon as they have it.

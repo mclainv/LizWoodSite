@@ -117,6 +117,13 @@ test('a sharper screen fetches a larger size', async ({ browser, isMobile }) => 
   await page.close()
 })
 
+test('a Pin keeps its place until its picture arrives', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'One size is enough')
+  await page.route(/pink-pin/, () => {}) // never answered
+  await page.goto('/', { waitUntil: 'commit' })
+  await expectBox(page.getByRole('button', { name: 'Unpin Paper moths' }), desktop.pin)
+})
+
 test('pieces of the other Arrangement are not fetched', async ({ page }) => {
   const fetched: string[] = []
   page.on('request', (request) => fetched.push(new URL(request.url()).pathname.replace(/^.*\/media\//, '')))

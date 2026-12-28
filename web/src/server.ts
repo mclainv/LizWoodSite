@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers'
 import handler, { createServerEntry } from '@tanstack/react-start/server-entry'
-import { isMedia, serveMedia } from './server/media'
+import { serveMedia } from './server/media'
 
 // Not exported: every export of a Worker entry must be a handler.
 const PRERENDER_HEADER = 'x-lizwood-prerender'
@@ -16,7 +16,7 @@ export default createServerEntry({
   async fetch(request, opts) {
     const url = new URL(request.url)
 
-    if (isMedia(url.pathname)) return serveMedia(request, env.MEDIA)
+    if (url.pathname.startsWith('/media/')) return serveMedia(request, env.MEDIA)
 
     if (
       import.meta.env.DEV ||

@@ -1,12 +1,3 @@
-const PREFIX = /^(?:\/cdn-cgi\/image\/[^/]+)?\/media\//
-
-/**
- * Whether an address is that of a media file. Cloudflare sees to those that ask
- * for a small size (`sized`) before the Worker does. Where there is no
- * Cloudflare in front, as in the tests, they get the original.
- */
-export const isMedia = (pathname: string) => PREFIX.test(pathname)
-
 /** Serves /media/<key> from the media bucket. */
 export async function serveMedia(request: Request, media: R2Bucket): Promise<Response> {
   const url = new URL(request.url)
@@ -15,7 +6,7 @@ export async function serveMedia(request: Request, media: R2Bucket): Promise<Res
   }
   let key: string
   try {
-    key = decodeURIComponent(url.pathname.replace(PREFIX, ''))
+    key = decodeURIComponent(url.pathname.slice('/media/'.length))
   } catch {
     return new Response('Bad request', { status: 400 })
   }
