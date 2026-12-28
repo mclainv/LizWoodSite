@@ -1,8 +1,8 @@
 import type { AnimationEvent, ComponentProps, CSSProperties, ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { ArrangementName, Link as PieceLink, Piece, Spot } from '../content/board.ts'
-import { mediaPath } from '../content/media-path.ts'
-import { FALL_PAUSE, PHONE_SCREEN, pictureIn } from './coordinates.ts'
+import { sized } from '../content/media-path.ts'
+import { FALL_PAUSE, PHONE_SCREEN, drawnWidth, pictureIn } from './coordinates.ts'
 import styles from './piece.module.css'
 
 export type BoardPieceProps = {
@@ -42,11 +42,22 @@ export function BoardPiece({ piece, stack, moved, falling, onFallen, onUnpin, ha
     }),
   } as CSSProperties
 
-  const image = <img src={mediaPath((desktop ? desktopPicture : phonePicture).file)} alt={piece.alt} draggable={false} />
+  const only = desktop && phone ? undefined : desktop ? 'desktop' : 'phone'
+  const width = drawnWidth({ desktop: desktop?.width, phone: phone?.width })
+  const image = (
+    <img
+      // Before the address, which starts the loading. So that nothing is fetched for the screens it is hidden on.
+      loading={only && 'lazy'}
+      {...sized(desktop ? desktopPicture : phonePicture, width)}
+      alt={piece.alt}
+      draggable={false}
+    />
+  )
+  const { srcSet, sizes } = sized(phonePicture, width)
   const picture =
-    desktop && phone && desktopPicture.file !== phonePicture.file ? (
+    !only && desktopPicture.file !== phonePicture.file ? (
       <picture>
-        <source media={PHONE_SCREEN} srcSet={mediaPath(phonePicture.file)} />
+        <source media={PHONE_SCREEN} srcSet={srcSet} sizes={sizes} />
         {image}
       </picture>
     ) : (
@@ -60,7 +71,7 @@ export function BoardPiece({ piece, stack, moved, falling, onFallen, onUnpin, ha
       style={style}
       data-piece={piece.id}
       data-kind={piece.kind}
-      data-only={desktop && phone ? undefined : desktop ? 'desktop' : 'phone'}
+      data-only={only}
       inert={falling !== undefined}
       onAnimationEnd={(event: AnimationEvent) => event.target === event.currentTarget && onFallen?.()}
     >
@@ -82,7 +93,11 @@ export function BoardPiece({ piece, stack, moved, falling, onFallen, onUnpin, ha
           disabled={!onUnpin}
           onClick={(event) => onUnpin?.(event.currentTarget)}
         >
-          <img src={mediaPath(piece.pin.picture.file)} alt="" draggable={false} />
+          <img
+            {...sized(piece.pin.picture, drawnWidth({ desktop: piece.pin.width, phone: piece.pin.width }))}
+            alt=""
+            draggable={false}
+          />
         </button>
       )}
     </div>

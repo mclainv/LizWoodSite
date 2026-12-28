@@ -38,8 +38,19 @@ test('a browser that already has the file is not sent it again', async () => {
   expect(await bodyOf(response)).toBe('')
 })
 
-test('a file that does not exist is a 404', async () => {
-  expect((await get('https://site.example/media/nothing.png')).status).toBe(404)
+test('browsers keep a file for a year, because its address never gets another file', async () => {
+  expect((await get(film)).headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+})
+
+test('a file that does not exist is a 404, which nothing remembers', async () => {
+  const response = await get('https://site.example/media/nothing.png')
+  expect(response.status).toBe(404)
+  expect(response.headers.get('cache-control')).toBe('no-store')
+})
+
+test('asked for a small size, it answers with the original', async () => {
+  const small = "https://site.example/cdn-cgi/image/width=120,quality=75,format=auto/media/night's-garden/moth%20film.mp4"
+  expect(await bodyOf(await get(small))).toBe('0123456789')
 })
 
 test('an address that cannot be decoded is a 400', async () => {

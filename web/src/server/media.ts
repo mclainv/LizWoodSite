@@ -1,3 +1,12 @@
+const PREFIX = /^(?:\/cdn-cgi\/image\/[^/]+)?\/media\//
+
+/**
+ * Whether an address is that of a media file. Cloudflare sees to those that ask
+ * for a small size (`sized`) before the Worker does. Where there is no
+ * Cloudflare in front, as in the tests, they get the original.
+ */
+export const isMedia = (pathname: string) => PREFIX.test(pathname)
+
 /** Serves /media/<key> from the media bucket. */
 export async function serveMedia(request: Request, media: R2Bucket): Promise<Response> {
   const url = new URL(request.url)
@@ -6,7 +15,7 @@ export async function serveMedia(request: Request, media: R2Bucket): Promise<Res
   }
   let key: string
   try {
-    key = decodeURIComponent(url.pathname.slice('/media/'.length))
+    key = decodeURIComponent(url.pathname.replace(PREFIX, ''))
   } catch {
     return new Response('Bad request', { status: 400 })
   }
@@ -14,12 +23,13 @@ export async function serveMedia(request: Request, media: R2Bucket): Promise<Res
   // Range requests let phones seek and stream video; conditional requests let
   // browsers revalidate without downloading again.
   const object = await media.get(key, { range: request.headers, onlyIf: request.headers })
-  if (!object) return new Response('Not found', { status: 404 })
+  if (!object) return new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } })
 
   const headers = new Headers()
   object.writeHttpMetadata(headers)
   headers.set('etag', object.httpEtag)
-  headers.set('cache-control', 'public, max-age=3600')
+  // A file is never changed: a new picture gets a new address.
+  headers.set('cache-control', 'public, max-age=31536000, immutable')
   headers.set('accept-ranges', 'bytes')
   // Media shares an origin with the Editor: never let an uploaded file run as a page.
   headers.set('x-content-type-options', 'nosniff')
