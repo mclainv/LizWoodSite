@@ -54,10 +54,27 @@ const rowsOf = ([table, { from, order, columns }]: [string, (typeof tables)[keyo
 
 const COPY = `json_object('shape', ${COPY_SHAPE}, ${Object.entries(tables).map(rowsOf).join(', ')})`
 
-// A Decoration is on one Arrangement and everything else on both, which the
-// tables can't insist on by themselves.
-const MISPLACED = `SELECT p.id, p.board FROM ${PIECE} p
-  WHERE (SELECT count(*) FROM placement WHERE piece_id = p.id) <> CASE p.kind WHEN 'decoration' THEN 1 ELSE 2 END`
+// What the tables can't insist on, and would stop every build after this one.
+// ?1 holds the addresses of the Categories, which are in the code.
+const CATEGORIES = '(SELECT value FROM json_each(?1))'
+const VIDEO = `(SELECT id FROM media WHERE kind = 'video')`
+const PROBLEMS = `SELECT * FROM (
+  SELECT id || ' (' || board || ')' AS who, CASE
+    WHEN (SELECT count(*) FROM placement WHERE piece_id = p.id) < CASE kind WHEN 'decoration' THEN 1 ELSE 2 END
+      THEN 'is missing from an Arrangement'
+    WHEN kind = 'decoration' AND (SELECT count(*) FROM placement WHERE piece_id = p.id) > 1
+      THEN 'is a Decoration in both Arrangements'
+    WHEN board NOT IN ('home', 'about') AND board NOT IN ${CATEGORIES} THEN 'is on a Board that does not exist'
+    WHEN link_board NOT IN ('home', 'about') AND link_board NOT IN ${CATEGORIES} THEN 'opens a Board that does not exist'
+    WHEN media_id IN ${VIDEO} OR pin_media_id IN ${VIDEO}
+      OR EXISTS (SELECT 1 FROM placement WHERE piece_id = p.id AND media_id IN ${VIDEO}) THEN 'shows a video, which only a Gallery can'
+  END AS problem FROM ${PIECE} p
+  UNION ALL
+  SELECT name, CASE
+    WHEN category NOT IN ${CATEGORIES} THEN 'is in a Category that does not exist'
+    WHEN title_media_id IN ${VIDEO} OR description_media_id IN ${VIDEO} THEN 'has a video as its title or Description'
+  END FROM ${PROJECT}
+) WHERE problem IS NOT NULL`
 
 /**
  * Saves the Draft as the next published copy and answers with its number. The
@@ -65,25 +82,27 @@ const MISPLACED = `SELECT p.id, p.board FROM ${PIECE} p
  * out, with what opens them. From here, whatever the copy no longer holds has
  * its 30 days in Recently removed.
  *
- * Refuses, and changes nothing, while a piece is missing from an Arrangement.
+ * Refuses, and changes nothing, if the site could not be built from the copy.
+ * The error names each piece or Project at fault.
  */
-export async function saveCopy(run: RunBatch, by: string): Promise<{ number: number }> {
+export async function saveCopy(run: RunBatch, by: string, categories: { slug: string }[]): Promise<{ number: number }> {
+  const slugs = JSON.stringify(categories.map(({ slug }) => slug))
   try {
     const [saved] = await run([
       {
-        // With a misplaced piece there is no site to save, and the column's NOT NULL undoes the whole batch.
+        // With a problem there is no site to save, and the column's NOT NULL undoes the whole batch.
         sql: `INSERT INTO published (published_by, site)
-          SELECT ?, CASE WHEN EXISTS (${MISPLACED}) THEN NULL ELSE ${COPY} END RETURNING number`,
-        params: [by],
+          SELECT ?2, CASE WHEN EXISTS (${PROBLEMS}) THEN NULL ELSE ${COPY} END RETURNING number`,
+        params: [slugs, by],
       },
       { sql: `UPDATE removal SET off_site_at = datetime('now') WHERE off_site_at IS NULL` },
     ])
     return { number: Number(saved?.[0]?.number) }
   } catch (reason) {
-    const [misplaced = []] = await run([{ sql: MISPLACED }])
-    if (misplaced.length === 0) throw reason
-    const list = misplaced.map(({ id, board }) => `${String(id)} (${String(board)})`).join(', ')
-    throw new Error(`Not saved: these pieces are missing from an Arrangement: ${list}`, { cause: reason })
+    const [problems = []] = await run([{ sql: PROBLEMS, params: [slugs] }])
+    if (problems.length === 0) throw reason
+    const list = problems.map(({ who, problem }) => `${String(who)} ${String(problem)}`).join('; ')
+    throw new Error(`Not saved: ${list}.`, { cause: reason })
   }
 }
 

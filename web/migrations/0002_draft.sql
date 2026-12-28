@@ -98,7 +98,7 @@ CREATE VIEW finished_project AS
 SELECT * FROM project
 WHERE title_media_id IS NOT NULL
   AND description_media_id IS NOT NULL
-  AND trim(description_text) <> ''
+  AND trim(description_text, ' ' || char(9, 10, 13)) <> ''
   AND EXISTS (SELECT 1 FROM gallery_entry WHERE project_id = project.id);
 
 -- The published copies. Every build reads the newest that isn't withdrawn.

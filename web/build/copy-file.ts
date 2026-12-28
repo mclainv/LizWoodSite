@@ -15,7 +15,11 @@ export type CopyFile = { number: number; site: PublishedCopy }
 
 /** Writes the newest published copy to a file, and answers with its number. */
 export async function fetchCopy(run: RunBatch, file: string): Promise<number> {
-  const [rows = []] = await run([{ sql: NEWEST_COPY }])
+  const [rows = []] = await run([{ sql: NEWEST_COPY }]).catch((reason: unknown) => {
+    // A new database, before its first migration.
+    if (String(reason).includes('no such table')) return []
+    throw reason
+  })
   const row = rows[0]
   if (!row) throw new Error('The database holds no published copy, so there is nothing to build the site from.')
   const copy: CopyFile = { number: Number(row.number), site: JSON.parse(String(row.site)) as PublishedCopy }
