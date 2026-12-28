@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers'
 import { beforeAll, beforeEach, expect, test } from 'vitest'
 import { insertRows } from '../../build/draft-rows.ts'
 import { draft } from '../../test-site/draft.ts'
+import { fixedPages } from '../../test-site/fixed-pages.ts'
 import type { PublishedCopy } from '../content/published-copy.ts'
 import { onBinding } from './database.ts'
 import { NEWEST_COPY, saveCopy } from './save-copy.ts'
@@ -27,7 +28,7 @@ async function newest(): Promise<{ number: number; site: PublishedCopy } | undef
 const ids = (rows: { id: string }[]) => rows.map((row) => row.id)
 
 test('a copy holds the Draft as it was when it was saved', async () => {
-  const { number } = await saveCopy(run, 'liz@example.com')
+  const { number } = await saveCopy(run, 'liz@example.com', fixedPages.categories)
   await run([
     { sql: `UPDATE placement SET x = 999 WHERE piece_id = 'home-moth'` },
     { sql: `DELETE FROM project WHERE id = 'p-boats'` },
@@ -47,7 +48,7 @@ test('a copy holds the Draft as it was when it was saved', async () => {
 })
 
 test('an Unfinished Project stays behind, with its Gallery and the Item that opens it', async () => {
-  await saveCopy(run, 'liz@example.com')
+  await saveCopy(run, 'liz@example.com', fixedPages.categories)
   const { site } = (await newest())!
   expect(ids(site.project)).not.toContain('p-harbor')
   expect(ids(site.gallery_entry)).not.toContain('g-harbor-1')
@@ -58,17 +59,17 @@ test('an Unfinished Project stays behind, with its Gallery and the Item that ope
 test.each([
   ['a title picture', `UPDATE project SET title_media_id = NULL WHERE id = 'p-boats'`],
   ['a Description picture', `UPDATE project SET description_media_id = NULL WHERE id = 'p-boats'`],
-  ['the Description’s words', `UPDATE project SET description_text = '  ' WHERE id = 'p-boats'`],
+  ['the Description’s words', `UPDATE project SET description_text = ' ' || char(10) WHERE id = 'p-boats'`],
   ['anything in its Gallery', `DELETE FROM gallery_entry WHERE project_id = 'p-boats'`],
 ])('a Project without %s is Unfinished', async (_, sql) => {
   await run([{ sql }])
-  await saveCopy(run, 'liz@example.com')
+  await saveCopy(run, 'liz@example.com', fixedPages.categories)
   expect(ids((await newest())!.site.project)).toEqual(['p-garden', 'p-moth'])
 })
 
 test('a copy names only the files it shows', async () => {
   await run([{ sql: `INSERT INTO media (id, file, width, height) VALUES ('unused', 'unused.png', 10, 10)` }])
-  await saveCopy(run, 'liz@example.com')
+  await saveCopy(run, 'liz@example.com', fixedPages.categories)
   expect(ids((await newest())!.site.media)).toEqual([
     'boats', 'garden', 'label-moth', 'label-puppets', 'moon', 'moth', 'moth-film',
     'pink-pin', 'polaroid', 'star', 'words-phone', 'words-wide',
@@ -82,14 +83,26 @@ test.each([
     `INSERT INTO placement (piece_id, arrangement, x, y, width, stack) VALUES ('home-star-phone', 'desktop', 1, 1, 1, 1)`,
     'home-star-phone (home)',
   ],
+  ['a video pinned to a Board', `UPDATE piece SET media_id = 'moth-film' WHERE id = 'home-moon'`, 'home-moon (home) shows a video'],
+  ['a video as a Pin', `UPDATE piece SET pin_media_id = 'moth-film' WHERE id = 'home-moon'`, 'home-moon (home) shows a video'],
+  ['a video on the phone only', `UPDATE placement SET media_id = 'moth-film' WHERE piece_id = 'home-moon'`, 'home-moon (home) shows a video'],
+  ['a video as a title picture', `UPDATE project SET title_media_id = 'moth-film' WHERE id = 'p-boats'`, 'Paper Boats has a video'],
+  ['a piece on no Board', `UPDATE piece SET board = 'attic' WHERE id = 'home-moon'`, 'home-moon (attic) is on a Board that does not exist'],
+  ['a Label to no Board', `UPDATE piece SET link_board = 'attic' WHERE id = 'home-label'`, 'home-label (home) opens a Board that does not exist'],
+  ['a Project in no Category', `UPDATE project SET category = 'attic' WHERE id = 'p-boats'`, 'Paper Boats is in a Category that does not exist'],
 ])('%s stops the copy, and nothing is saved', async (_, sql, named) => {
   await run([
     { sql },
     { sql: `INSERT INTO removal (id, kind, name, removed_by, contents) VALUES ('r1', 'piece', 'A boat', 'liz', '{}')` },
   ])
-  await expect(saveCopy(run, 'liz@example.com')).rejects.toThrow(named)
+  await expect(saveCopy(run, 'liz@example.com', fixedPages.categories)).rejects.toThrow(named)
   expect(await newest()).toBeUndefined()
   expect(await run([{ sql: 'SELECT off_site_at FROM removal' }])).toEqual([[{ off_site_at: null }]])
+})
+
+test('an Unfinished Project may have anything wrong with it', async () => {
+  await run([{ sql: `UPDATE project SET category = 'attic' WHERE id = 'p-harbor'` }])
+  await expect(saveCopy(run, 'liz@example.com', fixedPages.categories)).resolves.toMatchObject({ number: expect.any(Number) as number })
 })
 
 test('the 30 days of a removal count from the first copy without it', async () => {
@@ -100,7 +113,7 @@ test('the 30 days of a removal count from the first copy without it', async () =
         VALUES ('old', 'piece', 'A star', 'liz', '{}', '2026-12-01 09:00:00')`,
     },
   ])
-  await saveCopy(run, 'liz@example.com')
+  await saveCopy(run, 'liz@example.com', fixedPages.categories)
   const [rows] = await run([{ sql: 'SELECT id, off_site_at FROM removal ORDER BY id' }])
   expect(rows).toEqual([
     { id: 'new', off_site_at: expect.stringMatching(/^\d{4}-\d\d-\d\d /) as string },
@@ -109,8 +122,8 @@ test('the 30 days of a removal count from the first copy without it', async () =
 })
 
 test('a withdrawn copy is passed over for the one before it', async () => {
-  const first = await saveCopy(run, 'liz@example.com')
-  const second = await saveCopy(run, 'liz@example.com')
+  const first = await saveCopy(run, 'liz@example.com', fixedPages.categories)
+  const second = await saveCopy(run, 'liz@example.com', fixedPages.categories)
   expect(second.number).toBeGreaterThan(first.number)
   await run([{ sql: `UPDATE published SET withdrawn_at = datetime('now') WHERE number = ?`, params: [second.number] }])
   expect((await newest())?.number).toBe(first.number)

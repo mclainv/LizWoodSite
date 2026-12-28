@@ -70,4 +70,6 @@ Home, About and the Categories are not in the database: they are in `src/content
 
 Cloudflare runs `bun run typecheck`, then `build/deploy.ts`, on every push: fetch the copy, build, apply new migrations, deploy. Migrations come last so a failed build changes nothing, and they may only add to the tables, because the old site runs on them until the deploy is done. All Previews share one database, so a branch that must break it needs its own.
 
+A new database needs its first migrations and its first copy by hand, since a build stops without a copy: `cf d1 migrations apply <id>`, then a script that fills the Draft and calls `saveCopy()`.
+
 Cloudflare's deploy key can't reach D1. The build settings therefore hold a second key, `D1_BUILD_TOKEN` ("lizwood builds: D1 only"), which can read and change the account's D1 databases and nothing else. On a developer's machine `cf` uses its own login (`cf auth login`).
