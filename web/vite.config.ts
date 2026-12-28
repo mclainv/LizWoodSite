@@ -1,10 +1,15 @@
 import { execSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import { publicPaths } from './src/content/site.ts'
+import { pageCheck } from './build/page-check.ts'
+import { TEST_STATE } from './e2e/settings.ts'
+import { publicPages } from './src/content/public-pages.ts'
+import { site as scaffold } from './src/content/scaffold.ts'
+import { site as testSite } from './test-site/site.ts'
 
 const PRODUCTION_URL = 'https://lizwood.world'
 const PREVIEW_DOMAIN = 'preview.lizwood.world'
@@ -51,7 +56,7 @@ function siteUrl(command: 'build' | 'serve'): string {
 
 const isEditor = (path: string) => path === '/edit' || path.startsWith('/edit/')
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
   // A development build compiles in the local bypass of the Access check.
   // Refuse to produce one, so it cannot be deployed by mistake.
   if (command === 'build' && process.env.NODE_ENV && process.env.NODE_ENV !== 'production') {
@@ -66,13 +71,24 @@ export default defineConfig(({ command }) => {
   const prerenderToken = process.env.LIZWOOD_PRERENDER_TOKEN
   const prerenderHeaders = { [PRERENDER_HEADER]: prerenderToken }
 
+  // The tests' build shows the small test site instead of the real content.
+  const content =
+    mode === 'test' ? { site: testSite, file: './test-site/site.ts' } : { site: scaffold, file: './src/content/scaffold.ts' }
+  const pages = publicPages(content.site)
+  const origin = siteUrl(command)
+
   return {
+    resolve: { alias: { '#site': fileURLToPath(new URL(content.file, import.meta.url)) } },
     define: {
-      __SITE_URL__: JSON.stringify(siteUrl(command)),
+      __SITE_URL__: JSON.stringify(origin),
       __PRERENDER_TOKEN__: JSON.stringify(prerenderToken),
     },
     plugins: [
-      cloudflare({ viteEnvironment: { name: 'ssr' } }),
+      cloudflare({
+        viteEnvironment: { name: 'ssr' },
+        // The tests start from a fresh database and bucket each time (e2e/seed.ts).
+        ...(mode === 'test' && { persistState: { path: TEST_STATE } }),
+      }),
       tanstackStart({
         // The shell must not take the home page's place: mask it at a path no page uses.
         spa: {
@@ -80,7 +96,7 @@ export default defineConfig(({ command }) => {
           maskPath: '/__shell',
           prerender: { outputPath: '/_shell', headers: prerenderHeaders },
         },
-        pages: publicPaths().map((path) => ({ path })),
+        pages: pages.map(({ path }) => ({ path })),
         prerender: {
           enabled: true,
           crawlLinks: false,
@@ -90,6 +106,7 @@ export default defineConfig(({ command }) => {
         },
       }),
       viteReact(),
+      pageCheck({ pages, siteUrl: origin }),
     ],
   }
 })
