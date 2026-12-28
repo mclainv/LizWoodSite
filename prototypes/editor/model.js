@@ -6,13 +6,21 @@ export const BOARDS = [["home", "Home"], ["production", "Production"], ["concept
 export const CATS = BOARDS.slice(1, 5), boardName = (b) => BOARDS.find((x) => x[0] === b)[1], ARR = { desktop: "computer", phone: "phone" };
 const clone = (x) => structuredClone(x), q = new URLSearchParams(location.search);
 export const day = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+// A's two side panes: the menu on the left, the phone view on the right. This browser remembers them, unless the address fixes them (&menu=0|1 &phone=0|1).
+// With nothing remembered, a wide window starts with both open and a smaller one with neither.
+const fixed = q.has("menu") || q.has("phone"); let kept = {}; try { kept = JSON.parse(localStorage.getItem("ed-panes")) ?? {}; } catch {}
+const starts = (k) => (q.has(k) ? q.get(k) === "1" : kept[k] ?? innerWidth >= 1500);
 export const S = {
   doc: { pieces: data.pieces, projects: data.projects, removed: [] }, live: null, past: [], future: [], saving: false,
   pub: { state: "idle", at: "12 December" }, // idle | sending | live | failed
-  ui: { variant: q.get("variant") || "A", look: q.get("look") || "", board: q.get("board") || "music", arr: q.get("arr") || "desktop", page: q.get("page") || "board", project: q.get("project"), sel: null, part: "piece", here: [], tool: null, panel: q.get("panel"), zoom: 1, spread: null, note: null, frame: "laptop" },
+  ui: { variant: q.get("variant") || "A", look: q.get("look") || "", board: q.get("board") || "music", arr: q.get("arr") || "desktop", page: q.get("page") || "board", project: q.get("project"), sel: null, part: "piece", here: [], tool: null, panel: q.get("panel"), menu: starts("menu"), phone: starts("phone"), zoom: { desktop: 1, phone: 1 }, spread: null, note: null, frame: "laptop" },
 };
 const subs = new Set(); let raf = 0; export const on = (f) => (subs.add(f), () => subs.delete(f)); export const emit = () => { raf ||= requestAnimationFrame(() => { raf = 0; subs.forEach((f) => f()); }); };
-export const go = (o) => { if ("board" in o || "page" in o || "arr" in o) Object.assign(S.ui, { sel: null, tool: null, spread: null, note: null, part: "piece", here: [] }); if ("board" in o || "arr" in o) S.ui.zoom = 1; Object.assign(S.ui, o); emit(); };
+export const go = (o) => { if ("board" in o || "page" in o || "arr" in o) Object.assign(S.ui, { sel: null, tool: null, spread: null, note: null, part: "piece", here: [] }); if ("board" in o) S.ui.zoom = { desktop: 1, phone: 1 }; Object.assign(S.ui, o); emit(); };
+// Look at the other view and keep the piece that was picked, if it is there too (stars and arrows belong to one view).
+export const view = (arr) => { const id = S.ui.sel; go({ arr }); if (S.doc.pieces[id]?.[arr]) S.ui.sel = id; };
+export const tight = () => innerWidth < 1000; // room for one side pane, not two
+export function pane(k, open) { S.ui[k] = open; if (open && tight()) S.ui[k === "menu" ? "phone" : "menu"] = false; if (!S.ui.phone && S.ui.arr === "phone") view("desktop"); if (!fixed) try { localStorage.setItem("ed-panes", JSON.stringify({ menu: S.ui.menu, phone: S.ui.phone })); } catch {} emit(); }
 
 // ---- the Draft ----
 let t; const touched = () => { S.saving = true; clearTimeout(t); t = setTimeout(() => { S.saving = false; emit(); }, 600); if (S.pub.state === "live") S.pub.state = "idle"; emit(); };
