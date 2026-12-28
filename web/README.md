@@ -58,11 +58,11 @@ There are three kinds, told apart by file name:
 **The tables hold only the Draft** (`docs/adr/0004`), and `migrations/` describes them. Previews use the `lizwood-preview` D1 database and the `lizwood-preview-media` and `lizwood-preview-backups` buckets, never production's.
 
 1. **Saving.** `saveCopy()` in `src/server/save-copy.ts` saves the whole Draft as a numbered published copy. Everything that publishes goes through it: the Editor, the tests and scripts.
-
-Every write to the Draft goes through `changeDraft()` (`src/server/change-draft.ts`), which counts it, so publishing and discarding can refuse a Draft that has changed since it was shown. `src/server/draft-tables.ts` holds the tables' column lists: a new column that a copy should hold goes there.
 2. **Fetching.** Before a build, `build/fetch-copy.ts` writes the newest copy that isn't withdrawn to `.site/`. With no copy in the database, the build stops.
 3. **Reading.** `siteFrom()` in `src/content/published-copy.ts` turns the copy into the site, and stops the build if anything in it is missing or misplaced.
 4. **Showing.** Pages import `src/content/site.ts`. Each Board is a file of its own, downloaded when it is opened. The build also writes the forwards (`_redirects`) and `published.json`, the number of the copy that is live.
+
+Every write to the Draft goes through `changeDraft()` (`src/server/change-draft.ts`), which counts it, so publishing and discarding can refuse a Draft that has changed since it was shown. `src/server/draft-tables.ts` holds the tables' column lists: a new column that a copy should hold goes there.
 
 Home, About and the Categories are not in the database: they are in `src/content/fixed-pages.ts`, with their pictures in `public/`.
 
