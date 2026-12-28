@@ -84,7 +84,8 @@ async function deleteUnusedFiles(run: RunBatch, media: R2Bucket, cutoff: string)
   const [gone = []] = await run([
     {
       sql: `DELETE FROM media WHERE id IN
-        (SELECT id FROM media WHERE added_at <= ?1 AND ${UNUSED} LIMIT ${FILES_A_DAY}) RETURNING *`,
+        (SELECT id FROM media WHERE max(added_at, coalesce(discarded_at, '')) <= ?1 AND ${UNUSED}
+          LIMIT ${FILES_A_DAY}) RETURNING *`,
       params: [cutoff],
     },
   ])

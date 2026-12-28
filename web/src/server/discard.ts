@@ -2,7 +2,7 @@ import { COPY_SHAPE } from '../content/published-copy.ts'
 import { freeAddress } from './address.ts'
 import { changeDraft, reasonOf, refuseIf } from './change-draft.ts'
 import { stamp, type RunBatch, type Statement } from './database.ts'
-import { DRAFT_JSON, insertFrom } from './draft-tables.ts'
+import { DRAFT_JSON, insertFrom, jsonRows } from './draft-tables.ts'
 import { newestCopyState, patienceEnds } from './publish.ts'
 import { THING_IS_BACK } from './removal.ts'
 
@@ -17,6 +17,13 @@ const CANNOT_DISCARD = `SELECT CASE
   WHEN (SELECT state FROM (${newestCopyState(2, 3)})) = 'publishing'
     THEN 'Not discarded: a publish is still on its way. Wait for it to finish.'
 END`
+
+// What is saved first: the Draft, and what discarding it can also lose, which
+// is Recently removed with all it holds. Every file's row, so that whatever
+// either of them names can be found.
+const BACKUP = `json_patch(${DRAFT_JSON}, json_object(${jsonRows({ media: 'media' })}, 'removal', json((
+  SELECT json_group_array(json_object('id', id, 'kind', kind, 'name', name, 'removed_at', removed_at,
+    'removed_by', removed_by, 'contents', json(contents), 'off_site_at', off_site_at)) FROM removal))))`
 
 // The statements below take the live copy's number as ?1.
 const LIVE = { holder: 'published', column: 'site', where: 'published.number = ?1' }
@@ -35,8 +42,9 @@ const IN_THE_WAY = `SELECT id, category, slug FROM project WHERE id NOT IN (${GO
 
 /**
  * Puts the Draft back to the copy that is live, and withdraws the newer ones,
- * which never got there. Unfinished Projects stay. The Draft as it was is saved
- * to `backups` first, and if that fails nothing is discarded.
+ * which never got there. Unfinished Projects stay. The Draft and Recently
+ * removed as they were are saved to `backups` first, and if that fails nothing
+ * is discarded.
  */
 export async function discard(
   run: RunBatch,
@@ -48,7 +56,7 @@ export async function discard(
   if (refusal) throw new Error(refusal)
 
   const [before = [], blocking = []] = await run([
-    { sql: `SELECT ${DRAFT_JSON} AS draft` },
+    { sql: `SELECT ${BACKUP} AS draft` },
     { sql: IN_THE_WAY, params: [live] },
   ])
   const moves: Statement[] = []
@@ -91,6 +99,11 @@ export async function discard(
       fromCopy('placement'),
       { sql: 'UPDATE published SET withdrawn_at = ?2 WHERE number > ?1 AND withdrawn_at IS NULL', params: [live, stamp(now)] },
       { sql: `DELETE FROM removal WHERE ${THING_IS_BACK}` },
+      // Whatever the live copy doesn't show may now be used by nothing.
+      {
+        sql: `UPDATE media SET discarded_at = ?2 WHERE id NOT IN (${inCopy('media', 'id')})`,
+        params: [live, stamp(now)],
+      },
     ])
   } catch (reason) {
     const refusal = await reasonOf(run, CANNOT_DISCARD, why)

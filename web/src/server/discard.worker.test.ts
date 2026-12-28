@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers'
 import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { loadTestSite, migrate, rows, run } from '../../test-site/database.ts'
 import { fixedPages } from '../../test-site/fixed-pages.ts'
+import { dailyJob } from './daily-job.ts'
 import { discard } from './discard.ts'
 import { publish } from './publish.ts'
 import { remove, restore, type Removable } from './removal.ts'
@@ -232,4 +233,56 @@ test('a removed new Project can still be restored after what opened it went back
   expect(await column(`SELECT link_project_id FROM piece WHERE id = 'puppets-boats'`)).toEqual(['p-boats'])
   expect(await column(`SELECT id FROM gallery_entry WHERE project_id = 'new-p'`)).toEqual(['g-new'])
   expect(await column(`SELECT count(*) FROM placement WHERE piece_id = 'puppets-boats'`)).toEqual(['2'])
+})
+
+/** A file in the table and the bucket, uploaded long ago. */
+async function upload(id: string) {
+  await env.MEDIA.put(`new/${id}.png`, id)
+  await sql(`INSERT INTO media (id, file, width, height, added_at) VALUES ('${id}', 'new/${id}.png', 1, 1, '2026-01-01 00:00:00')`)
+}
+/** The daily job on a later day. */
+const daily = (at: string) =>
+  dailyJob({ run, media: env.MEDIA, backups: env.BACKUPS, live: 1, now: new Date(at) })
+const stillThere = async (id: string) => ({
+  row: (await column(`SELECT id FROM media WHERE id = '${id}'`)).length === 1,
+  object: (await env.MEDIA.head(`new/${id}.png`)) !== null,
+})
+
+test('the files of discarded work are kept another 30 days, for the backup to be of use', async () => {
+  await save()
+  await upload('tin')
+  await sql(
+    `INSERT INTO project VALUES ('new-p', 'puppets', 'tin-birds', 'Tin Birds', 'tin', 'tin', 'Birds.')`,
+    `INSERT INTO gallery_entry VALUES ('g-new', 'new-p', 'tin', '', 1)`,
+  )
+  await back()
+  await daily('2026-12-29T09:00:00Z')
+  expect(await stillThere('tin')).toEqual({ row: true, object: true })
+  await daily('2027-01-27T11:00:00Z') // over 30 days after the discard
+  expect(await stillThere('tin')).toEqual({ row: false, object: false })
+})
+
+test('the backup holds what Recently removed held, so that nothing is nowhere', async () => {
+  await save()
+  await upload('late')
+  await sql(`INSERT INTO gallery_entry VALUES ('g-late', 'p-moth', 'late', 'Added since', 3)`)
+  await take('project', 'p-moth')
+
+  await back()
+
+  // The Project is back as the copy has it, without the photo, and its entry is gone.
+  expect(await column(`SELECT id FROM gallery_entry WHERE project_id = 'p-moth' ORDER BY id`)).toEqual(['g-moth-1', 'g-moth-2'])
+  expect(await column('SELECT id FROM removal')).toEqual([])
+  const [key] = await backups()
+  const saved = await (await env.BACKUPS.get(key!))!.json<{
+    media: { id: string; file: string }[]
+    removal: { kind: string; name: string; contents: { gallery_entry: { id: string; media_id: string }[] } }[]
+  }>()
+  expect(saved.removal).toMatchObject([{ kind: 'project', name: 'Moth Parade' }])
+  expect(saved.removal[0]!.contents.gallery_entry).toContainEqual(
+    { id: 'g-late', project_id: 'p-moth', media_id: 'late', alt: 'Added since', position: 3 },
+  )
+  expect(saved.media).toContainEqual({ id: 'late', file: 'new/late.png', kind: 'image', width: 1, height: 1 })
+  await daily('2026-12-29T09:00:00Z')
+  expect(await stillThere('late')).toEqual({ row: true, object: true })
 })

@@ -12,3 +12,8 @@ INSERT INTO draft (id) VALUES (1);
 ALTER TABLE published ADD COLUMN started_at TEXT; -- when its build was last asked for
 ALTER TABLE published ADD COLUMN failed_at TEXT; -- its build failed, or couldn't be asked for
 ALTER TABLE published ADD COLUMN live_at TEXT; -- when the daily job first found it live
+
+-- Set by a discard on the files the live site doesn't use: their 30 days start
+-- again, so that what was discarded can still be got back from its backup. A
+-- column of its own, so that added_at stays the day the file was uploaded.
+ALTER TABLE media ADD COLUMN discarded_at TEXT;
