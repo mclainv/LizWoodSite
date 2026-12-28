@@ -78,7 +78,7 @@ The server functions in `src/server/draft.ts` are thin; each job has a module of
 | Discard the changes, after saving the Draft to `BACKUPS` | `src/server/discard.ts` |
 | Remove and restore | `src/server/removal.ts` |
 | The address a Project gets | `src/server/address.ts` |
-| The daily job: the 30 days, unused files, and Monday's export of every table to `BACKUPS` | `src/server/daily-job.ts` |
+| The daily job: the 30 days, unused files, and Monday's export of every table to `BACKUPS`. Production only: Previews can't run scheduled jobs | `src/server/daily-job.ts` |
 | What publishing would change, worked out in the browser | `src/editor/` |
 
 - **The deploy hook** is a secret, `DEPLOY_HOOK`. Where it isn't set, publishing saves the copy, starts no build and says so.
