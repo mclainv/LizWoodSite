@@ -72,7 +72,7 @@ test('a copy names only the files it shows', async () => {
   await saveCopy(run, 'liz@example.com', fixedPages.categories)
   expect(ids((await newest())!.site.media)).toEqual([
     'boats', 'garden', 'label-moth', 'label-puppets', 'moon', 'moth', 'moth-film',
-    'pink-pin', 'polaroid', 'star', 'words-phone', 'words-wide',
+    'pink-pin', 'polaroid', 'star', 'star-phone', 'words-phone', 'words-wide',
   ])
 })
 

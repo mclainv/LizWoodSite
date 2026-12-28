@@ -57,6 +57,8 @@ There are three kinds, told apart by file name:
 
 **The tables hold only the Draft** (`docs/adr/0004`), and `migrations/` describes them. Previews use the `lizwood-preview` D1 database and the `lizwood-preview-media` bucket, never production's.
 
+**Pictures are sent in small sizes.** The bucket holds the originals, and `sized()` (`src/content/media-path.ts`) asks Cloudflare for the width a picture is drawn at, from a short fixed list. A file is never changed and its address never reused, so browsers keep it for a year. The local simulator makes the sizes too, so the tests see what a visitor does.
+
 1. **Saving.** `saveCopy()` in `src/server/save-copy.ts` saves the whole Draft as a numbered published copy. Everything that publishes goes through it: the Editor, the tests and scripts.
 2. **Fetching.** Before a build, `build/fetch-copy.ts` writes the newest copy that isn't withdrawn to `.site/`. With no copy in the database, the build stops.
 3. **Reading.** `siteFrom()` in `src/content/published-copy.ts` turns the copy into the site, and stops the build if anything in it is missing or misplaced.

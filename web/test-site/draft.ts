@@ -28,10 +28,11 @@ export const draft: DraftRows = {
     image('label-moth', 'puppets/label-moth-parade.png', 70, 20),
     image('garden', "puppets/night's-garden.PNG", 60, 80), // capitals and an apostrophe: media addresses are exact
     image('boats', 'puppets/paper-boats.png', 100, 50),
-    image('words-wide', 'about/words-wide.png', 120, 40),
+    image('words-wide', 'about/words-wide.png', 1200, 400), // large enough to be sent in several sizes
     image('words-phone', 'about/words-phone.png', 50, 96),
     image('polaroid', 'about/polaroid.png', 48, 56),
     image('star', 'stars/star.png', 20, 20),
+    image('star-phone', 'stars/star-phone.png', 20, 20),
     image('pink-pin', 'pins/pink-pin.png', 16, 16),
     { id: 'moth-film', file: 'puppets/moth-parade.mp4', kind: 'video', width: 64, height: 36 },
   ],
@@ -79,7 +80,7 @@ export const draft: DraftRows = {
     piece('home-moon', 'home', 'item', 'moon', { alt: 'A paper moon', ...pin, pin_y: 0.1, pin_rotation: -20 }),
     piece('home-label', 'home', 'label', 'label-puppets', { alt: 'Shadow puppets', link_board: 'puppets' }),
     piece('home-star-desktop', 'home', 'decoration', 'star'),
-    piece('home-star-phone', 'home', 'decoration', 'star'),
+    piece('home-star-phone', 'home', 'decoration', 'star-phone'),
     // The Category's Board
     piece('puppets-moth', 'puppets', 'item', 'moth', { alt: 'Paper moths', link_project_id: 'p-moth', ...pin }),
     piece('puppets-garden', 'puppets', 'item', 'garden', { alt: 'A garden at night', link_project_id: 'p-garden', ...pin }),

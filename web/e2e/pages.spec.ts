@@ -19,7 +19,8 @@ for (const [path, title] of pages) {
     await page.goto(path)
     await expect(page).toHaveTitle(new RegExp(title))
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
-    for (const picture of await page.locator('img').all()) {
+    // Those of the other Arrangement are hidden, and never fetched.
+    for (const picture of await page.locator('img:visible').all()) {
       await expect(picture).toHaveJSProperty('complete', true)
       await expect(picture).not.toHaveJSProperty('naturalWidth', 0)
     }

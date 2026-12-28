@@ -18,6 +18,8 @@ export default defineConfig((ctx) => {
       entrypoint: './src/server.ts',
       observability: { enabled: true },
       domains: target.domains,
+      // Pictures in small sizes: /cdn-cgi/image/… (src/content/media-path.ts), from this site's own only.
+      images: { urlTransformations: { enabled: true } },
       workersDev: false,
       previewUrls: false,
       // Pages live at /fineart, not /fineart/: serve fineart/index.html there without a redirect.
