@@ -9,6 +9,7 @@ import type * as MiniflareModule from 'miniflare'
 import { COPY_FILES, fetchCopy } from '../build/copy-file.ts'
 import { insertRows } from '../build/draft-rows.ts'
 import { onBinding } from '../src/server/database.ts'
+import { remove } from '../src/server/removal.ts'
 import { saveCopy } from '../src/server/save-copy.ts'
 import { draft } from '../test-site/draft.ts'
 import { fixedPages } from '../test-site/fixed-pages.ts'
@@ -52,6 +53,10 @@ try {
   await run(insertRows(draft))
   await saveCopy(run, 'the tests', fixedPages.categories)
   const number = await fetchCopy(run, join(web, COPY_FILES.test))
+  // Changes since that copy, for the Editor's page to show (e2e/editor.spec.ts).
+  for (const id of ['home-moon', 'puppets-garden']) {
+    await remove(run, { kind: 'piece', id, by: 'the tests', live: number })
+  }
   console.log(`Seeded ${names.length} files, ${migrations.length} migration(s) and published copy ${number}.`)
 } finally {
   await miniflare.dispose()

@@ -30,13 +30,14 @@ async function exportTables(run: RunBatch, backups: R2Bucket, now: Date) {
         WHERE t.type = 'table' AND t.name NOT GLOB 'sqlite_*' AND t.name NOT GLOB '_cf_*' ORDER BY t.name, c.cid`,
     },
   ])
-  const tables = Map.groupBy(columns, (column) => String(column.of))
+  const tables = new Map<string, string[]>()
+  for (const { of, name } of columns) tables.set(String(of), [...(tables.get(String(of)) ?? []), String(name)])
   const rows = await run(
     [...tables].map(([table, its]) => ({
-      sql: `SELECT json_object(${its.map(({ name }) => `'${String(name)}', "${String(name)}"`).join(', ')}) AS row FROM "${table}"`,
+      sql: `SELECT json_object(${its.map((name) => `'${name}', "${name}"`).join(', ')}) AS row FROM "${table}"`,
     })),
   )
-  const json = [...tables.keys()].map((table, i) => `${JSON.stringify(table)}:[${rows[i]!.map(({ row }) => row).join(',')}]`)
+  const json = [...tables.keys()].map((table, i) => `${JSON.stringify(table)}:[${rows[i]!.map(({ row }) => String(row)).join(',')}]`)
   await backups.put(`export/${now.toISOString()}.json`, `{${json.join(',')}}`, {
     httpMetadata: { contentType: 'application/json' },
   })

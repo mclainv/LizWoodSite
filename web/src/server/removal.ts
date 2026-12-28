@@ -1,5 +1,5 @@
 import { changeDraft, reasonOf, refuseIf } from './change-draft.ts'
-import type { RunBatch, Statement } from './database.ts'
+import type { Row, RunBatch, Statement } from './database.ts'
 import { insertFrom, jsonRows, type Table } from './draft-tables.ts'
 import { NEWEST_NUMBER } from './save-copy.ts'
 
@@ -127,7 +127,7 @@ export async function restore(run: RunBatch, removal: string): Promise<void> {
     ...tables.map((table) => ({ sql: insertFrom(table, from), params: [removal] })),
     { sql: 'DELETE FROM removal WHERE id = ?1 RETURNING id', params: [removal] },
   ]
-  let gone
+  let gone: Row[] | undefined
   try {
     gone = (await changeDraft(run, statements)).at(-1)
   } catch (reason) {
