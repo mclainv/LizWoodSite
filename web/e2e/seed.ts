@@ -11,6 +11,7 @@ import { insertRows } from '../build/draft-rows.ts'
 import { onBinding } from '../src/server/database.ts'
 import { saveCopy } from '../src/server/save-copy.ts'
 import { draft } from '../test-site/draft.ts'
+import { fixedPages } from '../test-site/fixed-pages.ts'
 import { TEST_STATE } from './settings.ts'
 
 const web = resolve(import.meta.dirname, '..')
@@ -49,7 +50,7 @@ try {
   const migrations = await readD1Migrations(join(web, 'migrations'))
   for (const { queries } of migrations) await run(queries.map((sql) => ({ sql })))
   await run(insertRows(draft))
-  await saveCopy(run, 'the tests')
+  await saveCopy(run, 'the tests', fixedPages.categories)
   const number = await fetchCopy(run, join(web, COPY_FILES.test))
   console.log(`Seeded ${names.length} files, ${migrations.length} migration(s) and published copy ${number}.`)
 } finally {

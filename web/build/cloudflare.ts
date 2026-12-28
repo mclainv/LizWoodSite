@@ -7,7 +7,11 @@ const web = resolve(import.meta.dirname, '..')
 
 type Options = { env?: Record<string, string>; capture?: boolean }
 
-/** Runs Cloudflare's CLI. Started through Node, so it works the same on Windows. */
+/**
+ * Runs Cloudflare's CLI. Started through Node, so it works the same on Windows.
+ * With no one to answer, it goes ahead rather than asking: a migration turned
+ * down there would still count as a success here.
+ */
 export function cf(args: string[], { env = {}, capture = false }: Options = {}): string {
   const folder = join(web, 'node_modules/cf')
   const { bin } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as { bin: string | { cf: string } }
@@ -16,10 +20,11 @@ export function cf(args: string[], { env = {}, capture = false }: Options = {}):
     env: { ...process.env, ...env },
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
-    stdio: capture ? 'pipe' : 'inherit',
+    stdio: ['ignore', capture ? 'pipe' : 'inherit', capture ? 'pipe' : 'inherit'],
   })
   if (result.status !== 0) {
-    throw new Error(`cf ${args.slice(0, 3).join(' ')} failed. ${result.stderr ?? ''}${result.stdout ?? ''}`.trim())
+    const reasons = [result.error?.message, result.signal, result.stderr, result.stdout]
+    throw new Error([`cf ${args.slice(0, 3).join(' ')} failed.`, ...reasons.filter(Boolean)].join(' '))
   }
   return result.stdout ?? ''
 }
