@@ -1,15 +1,17 @@
 import { execSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { fileURLToPath } from 'node:url'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { COPY_FILES, readCopyFile } from './build/copy-file.ts'
 import { pageCheck } from './build/page-check.ts'
+import { siteContent } from './build/site-content.ts'
 import { TEST_STATE } from './e2e/settings.ts'
+import { fixedPages } from './src/content/fixed-pages.ts'
 import { publicPages } from './src/content/public-pages.ts'
-import { site as scaffold } from './src/content/scaffold.ts'
-import { site as testSite } from './test-site/site.ts'
+import { siteFrom } from './src/content/published-copy.ts'
+import { fixedPages as testPages } from './test-site/fixed-pages.ts'
 
 const PRODUCTION_URL = 'https://lizwood.world'
 const PREVIEW_DOMAIN = 'preview.lizwood.world'
@@ -71,23 +73,29 @@ export default defineConfig(({ command, mode }) => {
   const prerenderToken = process.env.LIZWOOD_PRERENDER_TOKEN
   const prerenderHeaders = { [PRERENDER_HEADER]: prerenderToken }
 
-  // The tests' build shows the small test site instead of the real content.
-  const content =
-    mode === 'test' ? { site: testSite, file: './test-site/site.ts' } : { site: scaffold, file: './src/content/scaffold.ts' }
-  const pages = publicPages(content.site)
+  // The tests' build shows the small test site instead of the real content. So
+  // does any build asked for with SITE=test, which needs no key to a database.
+  // Kept in process.env because the prerender step loads this config again
+  // without the mode.
+  if (mode === 'test') process.env.SITE = 'test'
+  const isTestSite = process.env.SITE === 'test'
+  if (isTestSite && process.env.WORKERS_CI) throw new Error('Refusing to build the test site on Cloudflare: it would be deployed.')
+  const copy = readCopyFile(isTestSite ? COPY_FILES.test : COPY_FILES.real)
+  const site = siteFrom(copy.site, isTestSite ? testPages : fixedPages)
+  const pages = publicPages(site)
   const origin = siteUrl(command)
 
   return {
-    resolve: { alias: { '#site': fileURLToPath(new URL(content.file, import.meta.url)) } },
     define: {
       __SITE_URL__: JSON.stringify(origin),
       __PRERENDER_TOKEN__: JSON.stringify(prerenderToken),
     },
     plugins: [
+      siteContent(site, copy.number),
       cloudflare({
         viteEnvironment: { name: 'ssr' },
         // The tests start from a fresh database and bucket each time (e2e/seed.ts).
-        ...(mode === 'test' && { persistState: { path: TEST_STATE } }),
+        ...(isTestSite && { persistState: { path: TEST_STATE } }),
       }),
       tanstackStart({
         // The shell must not take the home page's place: mask it at a path no page uses.

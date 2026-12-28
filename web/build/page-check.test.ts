@@ -5,7 +5,7 @@ const garden = {
   path: "/puppets/night's-garden",
   title: "Night's Garden",
   description: 'Moths & lanterns.',
-  image: 'puppets/night.png',
+  image: '/media/puppets/night.png',
 }
 // Written out by hand, the way React writes it, so the check is not compared with itself.
 const gardenHtml = `<!DOCTYPE html><html lang="en"><head>

@@ -30,7 +30,7 @@ export function checkPages(
     expectTag('og:title', meta(html, 'property', 'og:title'), ...title)
     expectTag('og:description', meta(html, 'property', 'og:description'), ...description)
     expectTag('og:url', meta(html, 'property', 'og:url'), (v) => v === siteUrl + page.path, siteUrl + page.path)
-    expectTag('og:image', meta(html, 'property', 'og:image'), (v) => v.startsWith(`${siteUrl}/`), 'a full address')
+    expectTag('og:image', meta(html, 'property', 'og:image'), (v) => v === siteUrl + page.image, siteUrl + page.image)
     return problems
   })
 }

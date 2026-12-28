@@ -1,0 +1,129 @@
+import { env } from 'cloudflare:workers'
+import { beforeAll, beforeEach, expect, test } from 'vitest'
+import { insertRows } from '../../build/draft-rows.ts'
+import { draft } from '../../test-site/draft.ts'
+import type { PublishedCopy } from '../content/published-copy.ts'
+import { onBinding } from './database.ts'
+import { NEWEST_COPY, saveCopy } from './save-copy.ts'
+
+// Given by vitest.config.ts, for the tests only. Not run through the helper in
+// `cloudflare:test`: importing that loads the whole app, which Vitest can't build.
+const { MIGRATIONS } = env as unknown as { MIGRATIONS: { name: string; queries: string[] }[] }
+const run = onBinding(env.DB)
+
+beforeAll(async () => {
+  for (const { queries } of MIGRATIONS) await run(queries.map((sql) => ({ sql })))
+})
+beforeEach(async () => {
+  const tables = ['placement', 'piece', 'forward', 'gallery_entry', 'project', 'media', 'removal', 'published']
+  await run([...tables.map((table) => ({ sql: `DELETE FROM ${table}` })), ...insertRows(draft)])
+})
+
+async function newest(): Promise<{ number: number; site: PublishedCopy } | undefined> {
+  const [rows = []] = await run([{ sql: NEWEST_COPY }])
+  const row = rows[0]
+  return row && { number: Number(row.number), site: JSON.parse(String(row.site)) as PublishedCopy }
+}
+const ids = (rows: { id: string }[]) => rows.map((row) => row.id)
+
+test('a copy holds the Draft as it was when it was saved', async () => {
+  const { number } = await saveCopy(run, 'liz@example.com')
+  await run([
+    { sql: `UPDATE placement SET x = 999 WHERE piece_id = 'home-moth'` },
+    { sql: `DELETE FROM project WHERE id = 'p-boats'` },
+  ])
+
+  const copy = await newest()
+  expect(copy?.number).toBe(number)
+  expect(copy?.site.placement).toContainEqual({
+    piece_id: 'home-moth', arrangement: 'desktop', x: 420, y: 400, width: 300, rotation: -4, stack: 1, waiting: 0, media_id: null,
+  })
+  expect(ids(copy!.site.project)).toEqual(['p-boats', 'p-garden', 'p-moth'])
+  expect(copy?.site.piece).toContainEqual({
+    id: 'home-moon', board: 'home', kind: 'item', media_id: 'moon', alt: 'A paper moon',
+    link_project_id: null, link_board: null, link_url: null,
+    pin_media_id: 'pink-pin', pin_x: 0.5, pin_y: 0.1, pin_width: 40, pin_rotation: -20,
+  })
+})
+
+test('an Unfinished Project stays behind, with its Gallery and the Item that opens it', async () => {
+  await saveCopy(run, 'liz@example.com')
+  const { site } = (await newest())!
+  expect(ids(site.project)).not.toContain('p-harbor')
+  expect(ids(site.gallery_entry)).not.toContain('g-harbor-1')
+  expect(ids(site.piece)).not.toContain('puppets-harbor')
+  expect(site.placement.filter((p) => p.piece_id === 'puppets-harbor')).toEqual([])
+})
+
+test.each([
+  ['a title picture', `UPDATE project SET title_media_id = NULL WHERE id = 'p-boats'`],
+  ['a Description picture', `UPDATE project SET description_media_id = NULL WHERE id = 'p-boats'`],
+  ['the Description’s words', `UPDATE project SET description_text = '  ' WHERE id = 'p-boats'`],
+  ['anything in its Gallery', `DELETE FROM gallery_entry WHERE project_id = 'p-boats'`],
+])('a Project without %s is Unfinished', async (_, sql) => {
+  await run([{ sql }])
+  await saveCopy(run, 'liz@example.com')
+  expect(ids((await newest())!.site.project)).toEqual(['p-garden', 'p-moth'])
+})
+
+test('a copy names only the files it shows', async () => {
+  await run([{ sql: `INSERT INTO media (id, file, width, height) VALUES ('unused', 'unused.png', 10, 10)` }])
+  await saveCopy(run, 'liz@example.com')
+  expect(ids((await newest())!.site.media)).toEqual([
+    'boats', 'garden', 'label-moth', 'label-puppets', 'moon', 'moth', 'moth-film',
+    'pink-pin', 'polaroid', 'star', 'words-phone', 'words-wide',
+  ])
+})
+
+test.each([
+  ['an Item missing from the phone', `DELETE FROM placement WHERE piece_id = 'home-moth' AND arrangement = 'phone'`, 'home-moth (home)'],
+  [
+    'a star in both Arrangements',
+    `INSERT INTO placement (piece_id, arrangement, x, y, width, stack) VALUES ('home-star-phone', 'desktop', 1, 1, 1, 1)`,
+    'home-star-phone (home)',
+  ],
+])('%s stops the copy, and nothing is saved', async (_, sql, named) => {
+  await run([
+    { sql },
+    { sql: `INSERT INTO removal (id, kind, name, removed_by, contents) VALUES ('r1', 'piece', 'A boat', 'liz', '{}')` },
+  ])
+  await expect(saveCopy(run, 'liz@example.com')).rejects.toThrow(named)
+  expect(await newest()).toBeUndefined()
+  expect(await run([{ sql: 'SELECT off_site_at FROM removal' }])).toEqual([[{ off_site_at: null }]])
+})
+
+test('the 30 days of a removal count from the first copy without it', async () => {
+  await run([
+    { sql: `INSERT INTO removal (id, kind, name, removed_by, contents) VALUES ('new', 'piece', 'A boat', 'liz', '{}')` },
+    {
+      sql: `INSERT INTO removal (id, kind, name, removed_by, contents, off_site_at)
+        VALUES ('old', 'piece', 'A star', 'liz', '{}', '2026-12-01 09:00:00')`,
+    },
+  ])
+  await saveCopy(run, 'liz@example.com')
+  const [rows] = await run([{ sql: 'SELECT id, off_site_at FROM removal ORDER BY id' }])
+  expect(rows).toEqual([
+    { id: 'new', off_site_at: expect.stringMatching(/^\d{4}-\d\d-\d\d /) as string },
+    { id: 'old', off_site_at: '2026-12-01 09:00:00' },
+  ])
+})
+
+test('a withdrawn copy is passed over for the one before it', async () => {
+  const first = await saveCopy(run, 'liz@example.com')
+  const second = await saveCopy(run, 'liz@example.com')
+  expect(second.number).toBeGreaterThan(first.number)
+  await run([{ sql: `UPDATE published SET withdrawn_at = datetime('now') WHERE number = ?`, params: [second.number] }])
+  expect((await newest())?.number).toBe(first.number)
+})
+
+test.each([
+  ['an Item without a Pin', `INSERT INTO piece (id, board, kind, media_id) VALUES ('x', 'home', 'item', 'moon')`],
+  ['half a Pin', `UPDATE piece SET pin_y = NULL WHERE id = 'home-moon'`],
+  ['a Pin on a Label', `UPDATE piece SET pin_media_id = 'pink-pin', pin_x = 0, pin_y = 0, pin_width = 1, pin_rotation = 0 WHERE id = 'home-label'`],
+  ['a piece that opens two things', `UPDATE piece SET link_url = 'https://example.com' WHERE id = 'home-label'`],
+  ['a third Arrangement', `INSERT INTO placement (piece_id, arrangement, x, y, width, stack) VALUES ('home-moon', 'tablet', 1, 1, 1, 1)`],
+  ['an address with a space in it', `UPDATE project SET slug = 'paper boats' WHERE id = 'p-boats'`],
+  ['two Projects at one address', `UPDATE project SET slug = 'paper-boats' WHERE id = 'p-moth'`],
+])('the Draft refuses %s', async (_, sql) => {
+  await expect(run([{ sql }])).rejects.toThrow(/constraint/i)
+})

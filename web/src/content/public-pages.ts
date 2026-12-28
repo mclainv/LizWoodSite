@@ -1,7 +1,7 @@
 import type { Page, PublicPage, Site } from './site.ts'
 
 /** Every public page, listed explicitly: link-following misses some slugs. */
-export function publicPages(site: Site): PublicPage[] {
+export function publicPages(site: Pick<Site, 'home' | 'about' | 'categories'>): PublicPage[] {
   const page = (path: string, { title, description, image }: Page) => ({ path, title, description, image })
   return [
     page('/', site.home),

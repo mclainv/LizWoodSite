@@ -3,15 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "cf dev",
+    "dev": "node e2e/seed.ts && SITE=test cf dev",
     "typecheck": "cf workers types && tsc --noEmit",
     "lint": "oxlint",
     "test": "vitest run",
     "test:browser": "bun run build:test && playwright test",
-    "build:test": "vite build --mode test",
-    "build": "cf workers types && tsc --noEmit && cf build",
-    "preview:deploy": "cf previews deploy",
-    "deploy": "cf deploy"
+    "build:test": "node e2e/seed.ts && vite build --mode test",
+    "build": "bun run typecheck && cf build",
+    "fetch-copy": "node build/fetch-copy.ts",
+    "preview:deploy": "node build/deploy.ts --preview",
+    "deploy": "node build/deploy.ts"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.171.0",

@@ -1,16 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
 import { forged, signedIn } from './pass.ts'
 
-// The Editor's one call so far: write a row and read the count back.
+// The Editor's one call so far: save the Draft as a published copy.
 async function callTheEditor(page: Page, headers: Record<string, string>) {
   await page.setExtraHTTPHeaders(headers)
   await page.goto('/edit')
-  await page.getByRole('button', { name: 'Write and read back' }).click()
+  await page.getByRole('button', { name: 'Save a copy' }).click()
 }
 
 test('someone signed in can save', async ({ page }) => {
   await callTheEditor(page, await signedIn())
-  await expect(page.getByText('Signed in as liz@example.com')).toBeVisible()
+  await expect(page.getByText(/Signed in as liz@example\.com\. Saved copy \d+\./)).toBeVisible()
 })
 
 for (const [who, headers] of [

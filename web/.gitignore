@@ -7,5 +7,6 @@ dist
 
 !.env.example
 .cloudflare/
+.site/
 test-results/
 playwright-report/

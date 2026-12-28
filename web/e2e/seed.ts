@@ -1,10 +1,16 @@
-// Gives the tests' build a fresh local database and bucket, holding the test
-// site's media. Runs before the site is served (playwright.config.ts).
+// Gives the tests a fresh local database and bucket holding the test site, and
+// saves its published copy. Runs before the tests' site is built (package.json)
+// and again before it is served (playwright.config.ts).
 import { readFileSync, readdirSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { extname, join, resolve } from 'node:path'
 import { readD1Migrations } from '@cloudflare/vitest-plugin'
 import type * as MiniflareModule from 'miniflare'
+import { COPY_FILES, fetchCopy } from '../build/copy-file.ts'
+import { insertRows } from '../build/draft-rows.ts'
+import { onBinding } from '../src/server/database.ts'
+import { saveCopy } from '../src/server/save-copy.ts'
+import { draft } from '../test-site/draft.ts'
 import { TEST_STATE } from './settings.ts'
 
 const web = resolve(import.meta.dirname, '..')
@@ -39,10 +45,13 @@ try {
     await bucket.put(name.replaceAll('\\', '/'), readFileSync(join(media, name)), { httpMetadata: { contentType } })
   }
 
-  const database = await miniflare.getD1Database('DB')
+  const run = onBinding(await miniflare.getD1Database('DB'))
   const migrations = await readD1Migrations(join(web, 'migrations'))
-  for (const { queries } of migrations) await database.batch(queries.map((query) => database.prepare(query)))
-  console.log(`Seeded ${names.length} files and ${migrations.length} migration(s).`)
+  for (const { queries } of migrations) await run(queries.map((sql) => ({ sql })))
+  await run(insertRows(draft))
+  await saveCopy(run, 'the tests')
+  const number = await fetchCopy(run, join(web, COPY_FILES.test))
+  console.log(`Seeded ${names.length} files, ${migrations.length} migration(s) and published copy ${number}.`)
 } finally {
   await miniflare.dispose()
 }

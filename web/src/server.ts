@@ -9,8 +9,8 @@ declare const __PRERENDER_TOKEN__: string
 
 // Visitor pages are prerendered static files, served before this Worker runs.
 // What reaches here: server functions, media, the prerender step's own
-// requests, and every other address (the Editor, unknown paths), which gets
-// the SPA shell with status 200 and is drawn in the browser. No page is
+// requests, and every other address, which gets the SPA shell and is drawn in
+// the browser: the Editor, or the not-found page with a real 404. No page is
 // rendered on the server for visitors.
 export default createServerEntry({
   async fetch(request, opts) {
@@ -30,6 +30,7 @@ export default createServerEntry({
       return new Response('Method not allowed', { status: 405 })
     }
     const shell = await env.ASSETS.fetch(new URL('/_shell', url))
-    return new Response(shell.body, { status: 200, headers: shell.headers })
+    const isEditor = url.pathname === '/edit' || url.pathname.startsWith('/edit/')
+    return new Response(shell.body, { status: isEditor ? 200 : 404, headers: shell.headers })
   },
 })
