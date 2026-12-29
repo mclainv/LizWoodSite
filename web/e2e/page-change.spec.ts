@@ -51,9 +51,15 @@ async function settled(page: Page) {
   await expect(page.locator('main')).not.toHaveAttribute('style', /./)
 }
 
-/** Holds back every picture whose address has this in it, until the test ends. */
+/** Holds back every picture whose address has this in it, until it is let go. */
 async function withhold(page: Page, file: string) {
-  await page.route(`**/*${file}*`, () => {})
+  let letGo = () => {}
+  const held = new Promise<void>((done) => (letGo = done))
+  await page.route(`**/*${file}*`, async (route) => {
+    await held
+    await route.continue()
+  })
+  return letGo
 }
 
 async function press(page: Page, { x, y }: { x: number; y: number }, isMobile: boolean) {
@@ -342,7 +348,6 @@ test.describe('pictures that are slow to arrive', () => {
   test.beforeEach(({ page }) => watch(page))
 
   test('those further down are not waited for', async ({ page }) => {
-    await withhold(page, 'garden-wide')
     await withhold(page, 'garden-tall')
     await open(page, '/puppets')
     await page.getByRole('link', { name: 'A garden at night' }).click()
@@ -350,13 +355,48 @@ test.describe('pictures that are slow to arrive', () => {
     await settled(page)
   })
 
-  test('a page whose pictures do not come in time simply changes', async ({ page }) => {
-    await withhold(page, 'paper-boats')
-    await page.goto('/')
-    await page.getByRole('link', { name: 'Shadow puppets' }).click()
-    await expect(heading(page)).toHaveText('Shadow puppets')
+  test('one that is late is pinned on when it comes, and holds up none of the others', async ({ page }) => {
+    const letGo = await withhold(page, 'moth-parade.png')
+    await page.goto('/about')
+    await explore(page).click()
+    await menu(page).getByRole('link', { name: 'Shadow puppets' }).click()
+    await expect.poll(() => motions(page)).toBe(1)
+
+    // The first page has fallen and the rest of the next one is in its place.
+    const late = piece(page, 'puppets-moth')
+    const still = (id: string) => piece(page, id).evaluate((element) => element.getAnimations().length)
+    await expect.poll(() => still('puppets-garden')).toBe(0)
+    await expect(piece(page, 'puppets-garden')).toHaveCSS('opacity', '1')
+    await expect(late).toHaveCSS('opacity', '0')
+
+    letGo()
+    await expect(late).toHaveCSS('opacity', '1')
     await settled(page)
-    await expect(page.getByRole('link', { name: 'Paper moths' }).locator('img')).toHaveCSS('opacity', '1')
+  })
+
+  test('one that never comes is not waited for longer than a few seconds', async ({ page }) => {
+    await withhold(page, 'moth-parade.png')
+    await page.goto('/about')
+    await explore(page).click()
+    await menu(page).getByRole('link', { name: 'Shadow puppets' }).click()
+    await expect.poll(() => motions(page)).toBe(1)
+    await expect(leaving(page)).toHaveCount(0, { timeout: 9000 })
+    await settled(page)
+    await expect(piece(page, 'puppets-moth')).toHaveCSS('opacity', '1')
+  })
+
+  test('a press while one is late is obeyed, and it shows when it comes', async ({ page, isMobile }) => {
+    const letGo = await withhold(page, 'moth-parade.png')
+    await page.goto('/about')
+    await explore(page).click()
+    await menu(page).getByRole('link', { name: 'Shadow puppets' }).click()
+    await expect.poll(() => motions(page)).toBe(1)
+    await press(page, centre(await boxOf(explore(page).locator('img'))), isMobile)
+    await expect(menu(page)).toBeVisible()
+    await settled(page)
+    letGo()
+    await expect(piece(page, 'puppets-moth').locator('img').first()).toHaveJSProperty('complete', true)
+    expect(await moving(page)).toBe(0)
   })
 
   test('a pressed picture waits, solid, for the first picture of its Project', async ({ page }) => {

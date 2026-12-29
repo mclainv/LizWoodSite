@@ -5,12 +5,12 @@
 import type { AnyRouter } from '@tanstack/react-router'
 import { copyOf } from './copies.ts'
 import { choreograph, pairOf, type Leaving, type Move } from './motion.ts'
-import { picturesIn } from './pictures.ts'
+import { picturesIn, type Picture } from './pictures.ts'
 
-/** How long the next page's pictures in view are waited for before it moves. */
-const PATIENCE = 400
-/** How long a likeness stands in for a first picture that is still on its way. */
-const STAND_IN = 5000
+/** How long a picture that is still on its way is waited for. After that it shows when it comes, without motion. */
+const PATIENCE = 5000
+/** Longer than any of the motion lasts, for an animation that never says it is done. */
+const LONGEST = 4000
 
 /** The page left behind, from the moment before React takes it away. */
 type Left = {
@@ -71,6 +71,8 @@ export function unpinPages(router: AnyRouter, layer: HTMLElement) {
     if (pair && toProject && pair.item.id) openedBy.set(projectPath, pair.item.id)
 
     let over = false
+    /** Something is pressed, and all that is not under it is at rest already. */
+    let held = false
     const moves: Move[] = []
     const stops: (() => void)[] = []
     function after(ms: number, then: () => void) {
@@ -97,9 +99,7 @@ export function unpinPages(router: AnyRouter, layer: HTMLElement) {
       layer.replaceChildren(...olds.map(({ copy }) => copy.element))
       stops.push(() => layer.replaceChildren())
       const press = from.press ?? { x: window.innerWidth / 2, y: window.innerHeight * 0.4 }
-      const made = choreograph({ olds, news, pair, toProject, back: from.back, press }, moves)
-      for (const { picture, copy } of olds) if (made.unshown.has(picture)) copy.element.remove()
-      return made.standIn
+      return choreograph({ olds, news, pair, toProject, back: from.back, press }, moves)
     }
 
     function hold(target: Element) {
@@ -110,6 +110,7 @@ export function unpinPages(router: AnyRouter, layer: HTMLElement) {
         ({ element, fades }) => !fades && control && (element.contains(control) || control.contains(element)),
       )
       if (under.length === 0) return finish()
+      held = true
       layer.replaceChildren()
       for (const move of moves) {
         if (under.includes(move)) move.animation.pause()
@@ -133,37 +134,31 @@ export function unpinPages(router: AnyRouter, layer: HTMLElement) {
     on(window, 'scroll', () => (window.scrollX !== scrollX || window.scrollY !== scrollY) && finish())
     on(window, 'resize', () => window.innerWidth !== innerWidth && finish())
 
-    async function play(standIn: ReturnType<typeof setUp>) {
-      const inView = news.flatMap(({ content, pin }) => [content, pin?.querySelector('img')])
-      const awaited = inView.filter((image) => image instanceof HTMLImageElement)
-      await Promise.race([
-        Promise.allSettled(awaited.map((image) => image.decode?.())),
-        new Promise((done) => after(PATIENCE, () => done(undefined))),
-      ])
-      if (over) return
-      // Never a page of holes: it simply changes. A pressed picture is the
-      // exception, since its likeness can carry the change until the real one comes.
-      if (!pair && awaited.some((image) => !image.complete)) return finish()
-
-      const first = toProject ? pair?.first.content : pair?.item.content
-      const late = first instanceof HTMLImageElement && !first.complete ? first : undefined
-      // It stays as solid as it is until the picture it stands in for has come.
-      if (late) standIn?.fade?.cancel()
-      const playing = moves.map(({ animation }) => animation).filter((animation) => animation.playState === 'paused')
-      for (const animation of playing) animation.play()
-      after(late ? 4000 + STAND_IN : 4000, finish) // for an animation that never says it is done
-      await Promise.allSettled(playing.map((animation) => animation.finished))
-      if (over) return
-      if (late && standIn) {
-        await new Promise((done) => {
-          on(late, 'load', () => done(undefined))
-          on(late, 'error', () => done(undefined))
-          after(STAND_IN, () => done(undefined))
-        })
-        if (over) return
-        await standIn.element.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'both' }).finished
-      }
-      finish()
+    /**
+     * What leaves goes at once, which gives the next page's pictures the time to
+     * arrive. Each is pinned on when it has: none waits for another.
+     */
+    async function play(givesWay: ReturnType<typeof setUp>) {
+      after(PATIENCE + LONGEST, finish)
+      const began = performance.now()
+      const patience = new Promise<void>((done) => after(PATIENCE, done))
+      const awaited = new Set(moves.map((move) => move.awaits))
+      await Promise.all(
+        [...awaited].map(async (picture) => {
+          if (picture) await Promise.race([arrival(picture), patience])
+          if (over || held) return
+          if (picture) givesWay.get(picture)?.remove()
+          const elapsed = performance.now() - began
+          const its = moves.filter((move) => move.awaits === picture)
+          for (const { animation, still } of its) {
+            const from = Math.min(elapsed, still)
+            if (Number(animation.currentTime) < from) animation.currentTime = from
+            animation.play()
+          }
+          await Promise.allSettled(its.map(({ animation }) => animation.finished))
+        }),
+      )
+      if (!held) finish()
     }
 
     // Whatever goes wrong, the page is not left held.
@@ -217,6 +212,22 @@ export function unpinPages(router: AnyRouter, layer: HTMLElement) {
     window.removeEventListener('pointerdown', pointerDown, true)
     window.removeEventListener('click', clicked, true)
   }
+}
+
+/** When a picture can be drawn, its Pin included, or never will be. A video has its own way of waiting. */
+async function arrival({ content, pin }: Picture) {
+  const images = [content, pin?.querySelector('img')].filter((image) => image instanceof HTMLImageElement)
+  await Promise.allSettled(
+    images.map(async (image) => {
+      if (!image.complete) {
+        await new Promise((done) => {
+          image.addEventListener('load', done, { once: true })
+          image.addEventListener('error', done, { once: true })
+        })
+      }
+      await image.decode?.()
+    }),
+  )
 }
 
 /** A Board or a Project's page: what has the paper. The Editor and the not-found page have none. */

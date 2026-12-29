@@ -7,7 +7,15 @@ import type { Copy } from './copies.ts'
 import type { Picture } from './pictures.ts'
 
 /** One animation of one element, which is made standing at its first moment. */
-export type Move = { element: Element; animation: Animation; fades: boolean }
+export type Move = {
+  element: Element
+  animation: Animation
+  fades: boolean
+  /** A picture of the next page: until it has arrived, this stands still. */
+  awaits?: Picture
+  /** How far in, in ms, it can be begun without a jump. A late picture need not sit out its delay as well. */
+  still: number
+}
 
 /** A picture of the page being left, and its likeness. */
 export type Leaving = { picture: Picture; copy: Copy }
@@ -51,22 +59,22 @@ type Change = {
   press: { x: number; y: number }
 }
 
-/** Makes every animation, each into `moves` as it is made, so that they can all be undone whatever happens. */
+/**
+ * Makes every animation, each into `moves` as it is made, so that they can all be
+ * undone whatever happens. Returns the likenesses that are to give way to the
+ * same thing on the next page, by the picture that takes their place.
+ */
 export function choreograph({ olds, news, pair, toProject, back, press }: Change, moves: Move[]) {
-  function go(element: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
+  function go(element: Element, frames: Keyframe[], options: KeyframeAnimationOptions, wait?: { awaits: Picture; still: number }) {
     const animation = element.animate(frames, options)
     animation.pause()
-    moves.push({ element, animation, fades: 'opacity' in frames[0]! })
-    return animation
+    moves.push({ element, animation, fades: 'opacity' in frames[0]!, still: 0, ...wait })
   }
   const far = Math.hypot(window.innerWidth, window.innerHeight)
   const wave = (picture: Picture, ms: number) => (ms * Math.hypot(picture.x - press.x, picture.y - press.y)) / far
 
   const taken = new Set<Picture>()
-  /** The pictures whose likeness is not to be shown, the page's own standing in for it. */
-  const unshown = new Set<Picture>()
-  /** For a first picture that is late: the likeness that stands in for it. */
-  let standIn: { element: Element; fade?: Animation } | undefined
+  const givesWay = new Map<Picture, Element>()
 
   if (pair) {
     const [old, next] = toProject ? [pair.item, pair.first] : [pair.first, pair.item]
@@ -78,13 +86,20 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
     // The same picture stays solid until it has landed. Two different ones change over on the way.
     const [gone, going, coming, come] = pair.alike ? [0.9, 0.99, 0.8, 0.88] : [0.3, 0.5, 0.16, 0.36]
     const even = { ...GLIDE, easing: 'linear' }
-    const fade = go(
+    // The likeness glides over whether or not the next one is there, and stays solid until it is.
+    const wait = { awaits: next, still: GLIDE.delay + GLIDE.duration * coming }
+    go(
       copy.element,
       [{ opacity: 1 }, { opacity: 1, offset: gone }, { opacity: 0, offset: going }, { opacity: 0 }],
       even,
+      wait,
     )
-    go(next.element, [{ opacity: 0 }, { opacity: 0, offset: coming }, { opacity: 1, offset: come }, { opacity: 1 }], even)
-    standIn = { element: copy.element, fade }
+    go(
+      next.element,
+      [{ opacity: 0 }, { opacity: 0, offset: coming }, { opacity: 1, offset: come }, { opacity: 1 }],
+      even,
+      wait,
+    )
     // The Item's Pin drops off as it leaves, or is put back as it lands.
     if (toProject && copy.pin) {
       const turn = copy.pinTurn
@@ -109,15 +124,18 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
   }
 
   // What both pages show slides over, each to the nearest one like it.
-  for (const { picture: old } of olds) {
+  for (const { picture: old, copy } of olds) {
     if (old.paper) continue
     const next = news
       .filter((picture) => !picture.paper && picture.file === old.file && !taken.has(picture))
       .sort((a, b) => Math.hypot(a.x - old.x, a.y - old.y) - Math.hypot(b.x - old.x, b.y - old.y))[0]
     if (!next) continue
     taken.add(old).add(next)
-    unshown.add(old)
-    go(next.element, [{ transform: seen(next, at(next, old)) }, { transform: seen(next, at(next, next)) }], SLIDE)
+    givesWay.set(next, copy.element)
+    go(next.element, [{ transform: seen(next, at(next, old)) }, { transform: seen(next, at(next, next)) }], SLIDE, {
+      awaits: next,
+      still: SLIDE.delay,
+    })
   }
 
   // Off they come: a swing on the last hold, then down.
@@ -158,7 +176,8 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
     const delay = start + wave(picture, 260) + between(0, 50)
     const { element, pin } = picture
     if (!picture.paper) {
-      go(element, [{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: start + 60, fill: 'backwards' })
+      const wait = { awaits: picture, still: start + 60 }
+      go(element, [{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: wait.still, fill: 'backwards' }, wait)
       continue
     }
     const side = either()
@@ -171,6 +190,7 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
     ]
     if (back) {
       const below = window.innerHeight - picture.box.top + picture.box.height * 0.3 + 30
+      const wait = { awaits: picture, still: Math.max(0, delay - 130) }
       go(
         element,
         [
@@ -181,10 +201,12 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
           { transform: to(hang(picture, angle, 0, -10)), offset: 0.52, easing: 'ease-in-out' },
           ...settle,
         ],
-        { duration: 760, delay: Math.max(0, delay - 130), fill: 'backwards' },
+        { duration: 760, delay: wait.still, fill: 'backwards' },
+        wait,
       )
       continue
     }
+    const wait = { awaits: picture, still: delay }
     go(
       element,
       [
@@ -193,8 +215,9 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
         ...settle,
       ],
       { duration: 640, delay, fill: 'backwards' },
+      wait,
     )
-    go(element, [{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay, fill: 'backwards' })
+    go(element, [{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay, fill: 'backwards' }, wait)
     if (pin) {
       go(
         pin,
@@ -203,11 +226,12 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
           { opacity: 1, transform: 'none' },
         ],
         { duration: 170, delay: delay + 130, easing: 'ease-in', fill: 'backwards' },
+        wait,
       )
     }
   }
 
-  return { unshown, standIn }
+  return givesWay
 }
 
 /**
