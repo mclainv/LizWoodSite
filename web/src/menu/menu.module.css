@@ -70,8 +70,8 @@
 .close {
   position: absolute;
   z-index: 1;
-  top: 4px;
-  right: 8px;
+  top: 6px;
+  right: 26px; /* clear of the torn edge: over a dark picture it could not be seen */
   width: 46px;
   height: 46px;
   padding: 0;
