@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
 import { ExploreSign, Menu } from '../menu/Menu'
+import { Unpinned } from '../unpinned/Unpinned'
 import styles from './root.module.css'
 
 export const Route = createRootRoute({
@@ -12,6 +13,7 @@ export const Route = createRootRoute({
     <RootDocument>
       <Outlet />
       <Menu />
+      <Unpinned />
     </RootDocument>
   ),
   notFoundComponent: () => (

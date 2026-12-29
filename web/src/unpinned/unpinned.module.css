@@ -1,0 +1,14 @@
+/* Where the pictures of the page being left fall. Empty the rest of the time. */
+.layer {
+  position: fixed;
+  z-index: 999998; /* over every piece of a Board, under the menu and its edge */
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  pointer-events: none; /* a press is for the page beneath */
+  user-select: none;
+  -webkit-user-select: none;
+}

@@ -72,6 +72,15 @@ Home, About and the Categories are not in the database: they are in `src/content
 
 **To change what a copy holds**, raise `COPY_SHAPE` and turn older copies into the new form in `siteFrom()`. The newest copy may be older than the code.
 
+## Changing pages
+
+One public page replaces another with "Unpinned" (`src/unpinned/`): the pictures fall off their Pins and the next ones are pinned up, or rise when going back. Pages know nothing of it. It finds a page by `data-paper`, its pieces by `data-piece` and `data-entry`, and takes an `inert` Item to be one that is already falling.
+
+- **How the old page outlives React.** At the router's `onBeforeRouteMount` it is still in the document, so the pictures in view are copied then, as bare new elements in a layer that can't be read out, focused or pressed. At `onRendered` the new page is drawn and scrolled into place under them. Both moments need checking when the router is upgraded.
+- **It never holds the visitor up.** The new page works from the start. A press, another change, a scroll or a new width ends the motion at once, and with reduced motion the page simply changes.
+- **It makes use of the wait.** What leaves falls at once, and each of the next page's pictures is pinned on when it has arrived, whatever the others do. One that takes over 5 seconds shows when it comes, without motion.
+- **Which Item becomes the first picture** (`pairOf`): the one pressed, else one showing the same file, else one of much the same shape, the same words deciding between several.
+
 ## Publishing and what surrounds it
 
 The server functions in `src/server/draft.ts` are thin; each job has a module of its own.
