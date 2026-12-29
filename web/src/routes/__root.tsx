@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import type { ReactNode } from 'react'
 import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
-import { Menu } from '../board/Menu'
+import { ExploreSign, Menu } from '../menu/Menu'
 import styles from './root.module.css'
 
 export const Route = createRootRoute({
@@ -15,7 +15,8 @@ export const Route = createRootRoute({
     </RootDocument>
   ),
   notFoundComponent: () => (
-    <main className={styles.page}>
+    <main className={`${styles.page} ${styles.lost}`}>
+      <ExploreSign />
       <h1>Not found</h1>
       <p>
         Nothing is pinned here. <Link to="/">Back to the home Board</Link>

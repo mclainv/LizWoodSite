@@ -35,6 +35,10 @@ export const draft: DraftRows = {
     image('star-phone', 'stars/star-phone.png', 20, 20),
     image('pink-pin', 'pins/pink-pin.png', 16, 16),
     { id: 'moth-film', file: 'puppets/moth-parade.mp4', kind: 'video', width: 64, height: 36 },
+    image('label-garden', "puppets/label-night's-garden.png", 240, 40),
+    image('label-boats', 'puppets/label-paper-boats.png', 200, 40),
+    image('garden-wide', 'puppets/garden-wide.png', 1200, 800),
+    image('garden-tall', 'puppets/garden-tall.png', 600, 900),
   ],
 
   project: [
@@ -45,12 +49,12 @@ export const draft: DraftRows = {
     },
     {
       id: 'p-garden', category: 'puppets', slug: "night's-garden", name: "Night's Garden", // an apostrophe in both
-      title_media_id: 'label-moth', description_media_id: 'words-wide',
+      title_media_id: 'label-garden', description_media_id: 'words-wide',
       description_text: 'A Project with an apostrophe in its address.',
     },
     {
       id: 'p-boats', category: 'puppets', slug: 'paper-boats', name: 'Paper Boats',
-      title_media_id: 'label-moth', description_media_id: 'words-wide',
+      title_media_id: 'label-boats', description_media_id: 'words-wide',
       description_text: 'A plain Project.',
     },
     {
@@ -64,6 +68,8 @@ export const draft: DraftRows = {
     { id: 'g-moth-1', project_id: 'p-moth', media_id: 'moth-film', alt: 'Moths crossing a lamp', position: 1 },
     { id: 'g-moth-2', project_id: 'p-moth', media_id: 'moth', alt: 'Paper moths', position: 2 },
     { id: 'g-garden-1', project_id: 'p-garden', media_id: 'garden', alt: 'A garden at night', position: 1 },
+    { id: 'g-garden-2', project_id: 'p-garden', media_id: 'garden-wide', alt: 'A garden wall', position: 2 },
+    { id: 'g-garden-3', project_id: 'p-garden', media_id: 'garden-tall', alt: 'A garden gate', position: 3 },
     { id: 'g-boats-1', project_id: 'p-boats', media_id: 'boats', alt: 'Paper boats', position: 1 },
     { id: 'g-harbor-1', project_id: 'p-harbor', media_id: 'boats', alt: 'A harbor', position: 1 },
   ],

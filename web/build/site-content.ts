@@ -2,21 +2,26 @@ import type { Plugin } from 'vite'
 import type { Forward, Site } from '../src/content/site.ts'
 
 /**
- * Hands the published site to the pages as the modules `#site` and `#boards`
- * (src/content/site-modules.d.ts), and adds two files to the build: the
+ * Hands the published site to the pages as the modules `#site`, `#boards` and
+ * `#galleries` (src/content/site-modules.d.ts), and adds two files to the build: the
  * forwards, and the number of the copy it was built from, which is how the
  * Editor can tell what is live.
  */
 export function siteContent(site: Site, copyNumber: number): Plugin {
-  const { home, about, categories, boards } = site
+  const { home, about, categories, boards, galleries } = site
   const data = (value: unknown) => `JSON.parse(${JSON.stringify(JSON.stringify(value))})`
+  /** A module for each, and one that says how to load them by address. */
+  const oneByOne = (name: 'boards' | 'galleries', parts: { path: string }[]) => {
+    const loaders = parts.map(({ path }, i) => `${JSON.stringify(path)}: () => import('#${name}/${i}')`)
+    return [
+      [`#${name}`, `export const ${name} = {${loaders.join(',')}}`] as const,
+      ...parts.map((part, i) => [`#${name}/${i}`, `export default ${data(part)}`] as const),
+    ]
+  }
   const modules = new Map([
     ['#site', `export const { home, about, categories } = ${data({ home, about, categories })}`],
-    [
-      '#boards',
-      `export const boards = {${boards.map(({ path }, i) => `${JSON.stringify(path)}: () => import('#boards/${i}')`).join(',')}}`,
-    ],
-    ...boards.map((board, i) => [`#boards/${i}`, `export default ${data(board)}`] as const),
+    ...oneByOne('boards', boards),
+    ...oneByOne('galleries', galleries),
   ])
   // Vite takes everything after a # for part of an address, so its own names have none.
   const PREFIX = '\0lizwood:'

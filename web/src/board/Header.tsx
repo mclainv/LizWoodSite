@@ -4,9 +4,8 @@ import type { CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import contact from '../assets/contact.webp'
 import credit from '../assets/credit.webp'
-import explore from '../assets/explore.webp'
 import logo from '../assets/logo.webp'
-import { openMenu } from './Menu.tsx'
+import { ExploreSign } from '../menu/Menu.tsx'
 import styles from './board.module.css'
 
 /** Top left corner and width, in Board units. */
@@ -22,9 +21,7 @@ type Stack = { desktop: number; phone: number }
 export function Header({ stack, onLogo }: { stack: Stack; onLogo?: () => void }) {
   return (
     <header>
-      <button type="button" className={styles.fixed} style={at(EXPLORE, stack)} onClick={openMenu}>
-        <img src={explore} alt="Explore" width={250} height={250} draggable={false} />
-      </button>
+      <ExploreSign className={styles.fixed} style={at(EXPLORE, stack)} />
       <Link
         to="/"
         className={styles.fixed}

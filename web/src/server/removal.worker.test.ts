@@ -49,7 +49,7 @@ test.each([
 test('a removed Project takes its Gallery, its old addresses and what opens it', async () => {
   await take('project', 'p-moth')
   expect(await ids('project')).toEqual(['p-boats', 'p-garden', 'p-harbor'])
-  expect(await ids('gallery_entry')).toEqual(['g-boats-1', 'g-garden-1', 'g-harbor-1'])
+  expect(await ids('gallery_entry')).toEqual(['g-boats-1', 'g-garden-1', 'g-garden-2', 'g-garden-3', 'g-harbor-1'])
   expect(await rows('SELECT slug FROM forward')).toEqual([])
   expect(await ids('piece')).not.toEqual(expect.arrayContaining(['home-moth', 'puppets-moth', 'puppets-label']))
   expect(await rows(`SELECT count(*) AS n FROM placement WHERE piece_id IN ('home-moth', 'puppets-moth', 'puppets-label')`))

@@ -1,13 +1,13 @@
-import { Link, createFileRoute, notFound } from '@tanstack/react-router'
-import { findProject } from '../../content/site'
+import { createFileRoute, notFound } from '@tanstack/react-router'
+import { findProject, loadGallery } from '../../content/site'
 import { pageHead } from '../../content/head'
-import styles from '../root.module.css'
+import { ProjectPage } from '../../project/ProjectPage'
 
 export const Route = createFileRoute('/$category/$project')({
-  loader: ({ params }) => {
+  loader: async ({ params }) => {
     const found = findProject(params.category, params.project)
     if (!found) throw notFound()
-    return found
+    return { ...found, gallery: await loadGallery(`/${found.category.slug}/${found.project.slug}`) }
   },
   head: ({ loaderData }) =>
     loaderData
@@ -16,21 +16,11 @@ export const Route = createFileRoute('/$category/$project')({
           path: `/${loaderData.category.slug}/${loaderData.project.slug}`,
         })
       : {},
-  component: ProjectPage,
+  component: Project,
 })
 
-function ProjectPage() {
-  const { category, project } = Route.useLoaderData()
-  return (
-    <main className={styles.page}>
-      <h1>{project.title}</h1>
-      <p>{project.description}</p>
-      <img className={styles.preview} src={project.image} alt={project.title} width={600} />
-      <p>
-        <Link to="/$category" params={{ category: category.slug }}>
-          Back to {category.title}
-        </Link>
-      </p>
-    </main>
-  )
+function Project() {
+  const { category, project, gallery } = Route.useLoaderData()
+  // A page of its own: nothing opened or played on the Project before comes along.
+  return <ProjectPage key={`${category.slug}/${project.slug}`} category={category} project={project} gallery={gallery} />
 }

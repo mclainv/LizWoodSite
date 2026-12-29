@@ -22,6 +22,7 @@ export const fixedPages: FixedPages = {
       description: 'Shoots styled, directed and produced by Liz Wood.',
       image: '/previews/production.jpg',
       titlePicture: { src: '/titles/production.webp', width: 600, height: 178 },
+      menuPicture: { src: '/titles/menu/production.webp', width: 700, height: 308 },
     },
     {
       slug: 'concepts',
@@ -29,6 +30,7 @@ export const fixedPages: FixedPages = {
       description: 'Concepts and mood boards by Liz Wood.',
       image: '/previews/concepts.jpg',
       titlePicture: { src: '/titles/concepts.webp', width: 600, height: 161 },
+      menuPicture: { src: '/titles/menu/concepts.webp', width: 700, height: 326 },
     },
     {
       slug: 'fineart',
@@ -36,6 +38,7 @@ export const fixedPages: FixedPages = {
       description: 'Paintings, drawings and installations by Liz Wood.',
       image: '/previews/fineart.jpg',
       titlePicture: { src: '/titles/fineart.webp', width: 600, height: 172 },
+      menuPicture: { src: '/titles/menu/fineart.webp', width: 573, height: 505 },
     },
     {
       slug: 'music',
@@ -43,6 +46,7 @@ export const fixedPages: FixedPages = {
       description: 'Merch, posters and styling for bands by Liz Wood.',
       image: '/previews/music.jpg',
       titlePicture: { src: '/titles/music.webp', width: 597, height: 237 },
+      menuPicture: { src: '/titles/menu/music.webp', width: 700, height: 350 },
     },
   ],
 }

@@ -21,7 +21,7 @@ test('the Draft comes with its version and what the Unfinished Projects hold', a
   expect(data.draft.project.map((p) => p.id)).toEqual(['p-boats', 'p-garden', 'p-harbor', 'p-moth'])
   expect(data.draft.piece.map((p) => p.id)).toContain('puppets-harbor')
   expect(data.draft.gallery_entry.map((e) => e.id)).toContain('g-harbor-1')
-  expect(data.draft.media.map((m) => m.id)).toHaveLength(13)
+  expect(data.draft.media.map((m) => m.id)).toHaveLength(17)
 })
 
 test('the live copy comes with it, not just the newest, and how that one is doing', async () => {

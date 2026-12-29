@@ -33,6 +33,8 @@ const siteWith = (change: Partial<PublishedCopy> = {}) =>
   )
 const puppets = (site: ReturnType<typeof siteWith>) => site.categories[0]!.projects
 const pieces = (site: ReturnType<typeof siteWith>, path = '/') => site.boards.find((b) => b.path === path)!.pieces
+const gallery = (site: ReturnType<typeof siteWith>, path = '/puppets/moths') => site.galleries.find((g) => g.path === path)!.entries
+const size = { width: 90, height: 60 }
 
 test('every Board exists, even with nothing on it', () => {
   expect(siteWith().boards).toEqual([
@@ -48,6 +50,36 @@ test('Projects are in alphabetical order by name', () => {
     gallery_entry: ['a', 'b', 'c'].map((id) => entry(id, 'moth', 1)),
   })
   expect(puppets(site).map((p) => p.title)).toEqual(['Ants', 'boats', 'Zebra'])
+})
+
+test('a Project is listed by its hand-lettered title', () => {
+  expect(puppets(siteWith())[0]!.titlePicture).toEqual({ file: 'title.png', ...size })
+})
+
+test('a Gallery is in the order Liz gave it, with the Description second', () => {
+  const site = siteWith({
+    gallery_entry: [{ ...entry('moths', 'pin', 3), alt: 'Last' }, { ...entry('moths', 'moth', 1), alt: 'First' }, entry('moths', 'title', 2)],
+  })
+  expect(gallery(site)).toEqual([
+    { kind: 'image', alt: 'First', picture: { file: "puppets/night's moth.PNG", ...size } },
+    { kind: 'description', words: 'Words.', picture: { file: 'words.png', ...size } },
+    { kind: 'image', alt: '', picture: { file: 'title.png', ...size } },
+    { kind: 'image', alt: 'Last', picture: { file: 'pin.png', ...size } },
+  ])
+})
+
+test('the Description is second after a video too, and after a Gallery of one', () => {
+  const site = siteWith({ gallery_entry: [{ ...entry('moths', 'film', 1), alt: 'Moths flying' }] })
+  expect(gallery(site)).toEqual([
+    { kind: 'video', alt: 'Moths flying', video: { file: 'film.mp4', ...size } },
+    expect.objectContaining({ kind: 'description' }),
+  ])
+})
+
+test('the words of a Description are kept whole for screen readers', () => {
+  const words = `${'moth '.repeat(60)}lanterns`
+  const site = siteWith({ project: [project('moths', { description_text: ` ${words}\n` })] })
+  expect(gallery(site)[1]).toMatchObject({ words })
 })
 
 test('a Project is previewed by the first picture in its Gallery, passing over a video', () => {
@@ -114,6 +146,9 @@ test.each<[string, Partial<PublishedCopy>, RegExp]>([
   ['a Board that does not exist', { piece: [piece('p', { board: 'attic' })], placement: both('p') }, /p is on attic/],
   ['a Project in no Category', { project: [project('moths', { category: 'attic' })] }, /moths is in attic/],
   ['an empty Gallery', { gallery_entry: [] }, /moths has nothing in its Gallery/],
+  ['a Gallery file that is missing', { gallery_entry: [entry('moths', 'gone', 1)] }, /moths uses the file gone/],
+  ['a video as a title', { project: [project('moths', { title_media_id: 'film' })] }, /film\.mp4, which is not a picture/],
+  ['a video as a Description', { project: [project('moths', { description_media_id: 'film' })] }, /film\.mp4, which is not a picture/],
 ])('%s stops the build', (_, change, reason) => {
   expect(() => siteWith(change)).toThrow(reason)
 })

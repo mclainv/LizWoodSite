@@ -1,0 +1,177 @@
+/* Over the whole window, the page dark and blurred behind it. */
+.viewer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: rgb(0 0 0 / 0.72);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  color: #fff;
+  touch-action: pinch-zoom; /* a finger swipes, and never scrolls the page behind */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.viewer::backdrop {
+  background: none;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  cursor: url('../assets/pointer.png') 10 0, pointer;
+}
+
+/* As large as fits both ways, and in its place before it arrives. */
+.picture {
+  --room: min(94vw, 100vw - 150px);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(var(--room), 88vh * var(--ratio));
+  width: min(var(--room), 88dvh * var(--ratio));
+  height: auto;
+  translate: -50% -50%;
+  visibility: hidden;
+  cursor: url('../assets/cursor.png'), auto;
+}
+
+.picture[data-shown] {
+  visibility: visible;
+}
+
+.description {
+  box-sizing: border-box;
+  padding: 14px;
+  background: #efe9dc;
+}
+
+.picture[data-from='left'] {
+  animation: from-left 0.22s ease-out;
+}
+
+.picture[data-from='right'] {
+  animation: from-right 0.22s ease-out;
+}
+
+@keyframes from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+}
+
+@keyframes from-right {
+  from {
+    opacity: 0;
+    transform: translateX(60px);
+  }
+}
+
+/* Plain marks until Liz draws them. */
+.close,
+.previous,
+.next {
+  position: absolute;
+  z-index: 1;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.close {
+  top: 8px;
+  right: 12px;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  font: 34px/1 Georgia, serif;
+}
+
+.previous,
+.next {
+  top: 50%;
+  padding: 18px 28px;
+  line-height: 0;
+  translate: 0 -50%;
+}
+
+.previous {
+  left: 0;
+}
+
+.next {
+  right: 0;
+}
+
+.previous img,
+.next img {
+  width: 22px;
+  height: 60px;
+  object-fit: contain;
+  filter: invert(1);
+  rotate: 90deg;
+}
+
+.previous img {
+  rotate: -90deg;
+}
+
+.viewer [aria-disabled='true'] {
+  opacity: 0.22;
+  cursor: url('../assets/cursor.png'), auto;
+}
+
+.dots {
+  position: absolute;
+  right: 0;
+  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+  pointer-events: none;
+}
+
+.dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.35);
+}
+
+.dots i[data-on] {
+  background: #fff;
+}
+
+@media (max-width: 759px) {
+  .picture {
+    --room: 100vw;
+  }
+
+  /* A finger swipes. The arrows stay for screen readers, and show for a keyboard. */
+  .previous:not(:focus-visible),
+  .next:not(:focus-visible) {
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picture {
+    animation: none !important;
+  }
+}
