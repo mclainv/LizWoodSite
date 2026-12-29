@@ -2,6 +2,8 @@
 // Pages live in the hash (#/music/hole-merch); ?variant=A..D and ?motion= pick what is being judged.
 import { savedLayout, portrait, norm } from "./layout.js";
 import { mount, makeResolver } from "./board.js";
+import { crinkle, prepare, warm } from "./motion/crinkle.js";
+import { unpin } from "./motion/unpin.js";
 
 const VARIANTS = [
   { k: "A", name: "Sidebar, fixed", sub: "today, with the bugs fixed" },
@@ -9,15 +11,15 @@ const VARIANTS = [
   { k: "C", name: "Strips", sub: "titles across the top, no drawer" },
   { k: "D", name: "Index + spread", sub: "full-screen index, Project panel" },
 ];
-const MOTIONS = [["sheet", "sheet slides"], ["drop", "page drops"], ["fade", "fade"], ["cut", "no motion"]];
+const MOTIONS = [["crinkle", "crinkle"], ["unpin", "unpinned"], ["sheet", "sheet slides"], ["drop", "page drops"], ["fade", "fade"], ["cut", "no motion"]];
 const BOARDS = { "": ["HomePosition", "Home"], music: ["Music", "Music"], concepts: ["Concepts", "Concepts"], production: ["Production", "Production"], fineart: ["Fineart", "Fineart"], about: ["About", "About"] };
 const JUMPS = [["/", "Home Board"], ["/music", "Music Board"], ["/about", "About Board"], ["/music/hole-merch", "Project: 4 images"], ["/concepts/paint-it-black", "Project: 8 images"], ["/fineart/organ-installation", "Project: video"], ["/fineart/boys-with-hoops", "Project: 2 images"]];
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const state = {
-  variant: VARIANTS.some((v) => v.k === (params.get("variant") || "").toUpperCase()) ? params.get("variant").toUpperCase() : "A",
-  motion: MOTIONS.some(([k]) => k === params.get("motion")) ? params.get("motion") : "sheet",
+  variant: VARIANTS.some((v) => v.k === (params.get("variant") || "").toUpperCase()) ? params.get("variant").toUpperCase() : "B",
+  motion: MOTIONS.some(([k]) => k === params.get("motion")) ? params.get("motion") : "crinkle",
 };
 const json = (u) => fetch(u).then((r) => r.json());
 const [site, manifest] = await Promise.all([json("site.json"), json("manifest.json")]);
@@ -135,6 +137,7 @@ function boardPage(page, r, vw, vh) {
   else { layout = portrait(board, portraits[r.key]); s = vw / layout.W; mode = "scroll"; if (layout.H * s < vh) layout.H = Math.ceil(vh / s); }
   const m = mount({
     stage, layout, s, mode, vw, vh, resolve, fallen: new Set(), onFall() {},
+    itemRoutes: true,
     onOpen: (n) => (n.rec.route ? go(n.rec.route) : toast("Would open Liz's Instagram in a new tab")),
     fixLink: (n) => fixtureLink(n.rec, r.key),
     onFix: (n, l) => (l.menu ? openMenu() : l.go ? go(l.go) : toast(l.toast)),
@@ -247,7 +250,12 @@ function closeViewer() { viewer.hidden = true; viewer.textContent = ""; view = n
 // ---- putting a page on screen ---------------------------------------------------------------------
 const pages = $("pages");
 let last = null; // { el, depth, cleanup }
+let running = null; // a crinkle or an unpinning on its way: another page change finishes it at once
+let press = null; // where the last press was: the pictures nearest to it let go first
+window.addEventListener("pointerdown", (e) => (press = [e.clientX, e.clientY]), true);
+const still = matchMedia("(prefers-reduced-motion: reduce)");
 function render() {
+  running?.finish(); running = null;
   closeMenu(); closeViewer();
   const r = parse(), vw = innerWidth, vh = innerHeight, phone = vw < 760;
   const el = h("div", { class: "page" });
@@ -257,15 +265,22 @@ function render() {
   else el.append(h("div", { class: "missing" }, logoLink(), h("p", {}, "This page is not here."), link("/", "", "Back to the Home Board")));
   const old = last;
   const dir = !old || r.depth >= old.depth ? 1 : -1;
-  last = { el, depth: r.depth, cleanup, path: r.path, size: vw + "x" + vh, variant: state.variant };
-  const motion = old && old.path !== r.path ? state.motion : "cut";
+  last = { el, route: r, depth: r.depth, cleanup, path: r.path, size: vw + "x" + vh, variant: state.variant };
+  const motion = old && old.path !== r.path ? (still.matches ? "cut" : state.motion) : "cut";
   const done = () => { old?.cleanup?.(); old?.el.remove(); el.className = el.className.replace(/ ?(in|under)-\w+| ?(fwd|back)\b/g, ""); };
-  if (motion === "drop") { pages.prepend(el); old.el.classList.add("out-drop"); setTimeout(done, 560); }
+  if (motion === "crinkle" || motion === "unpin") {
+    // the new page goes underneath; the old one is only let go of once the movement is over
+    pages.prepend(el); old.el.style.pointerEvents = "none"; old.el.style.overflow = "hidden";
+    const back = dir < 0, board = r.type === "board" ? r : old.route, project = r.type === "project" ? r : old.route, pair = board.type === "board" && project.type === "project";
+    running = motion === "crinkle" ? crinkle(old.el, el, { back }) : unpin(old.el, el, { back, press, hero: pair && ((item) => item.dataset.route === project.path) });
+    const mine = running; mine.done.then(() => { if (running === mine) running = null; done(); });
+  } else if (motion === "drop") { pages.prepend(el); old.el.classList.add("out-drop"); setTimeout(done, 560); }
   else {
     pages.append(el);
     if (motion === "cut") done();
     else { el.classList.add("in-" + motion, dir > 0 ? "fwd" : "back"); setTimeout(done, motion === "sheet" ? 460 : 300); }
   }
+  if (state.motion === "crinkle" && !still.matches) { const page = el; setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => { if (last.el === page && !running) warm(page); }), 1300); }
   buildMenu(r, phone);
   const v = VARIANTS.find((x) => x.k === state.variant);
   $("label").firstElementChild.textContent = `${v.k} - ${v.name}`;
@@ -305,3 +320,5 @@ window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer
 
 syncUrl();
 render();
+if (!still.matches) (window.requestIdleCallback ?? ((f) => setTimeout(f, 600)))(() => prepare());
+window.__nav = { crinkle, unpin, go, last: () => last, pages, parse };

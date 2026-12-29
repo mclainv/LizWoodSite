@@ -66,6 +66,7 @@ export function mount(opts) {
     const box = document.createElement("div");
     box.className = n.kind === "item" ? "item" : "fix";
     box.dataset.id = n.id;
+    if (opts.itemRoutes && n.rec.route) box.dataset.route = n.rec.route;
     box.style.cssText = `left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px;z-index:${n.z};transform:${n.tf || `rotate(${n.rot}deg)`}`;
     if (fallen.has(n.id)) box.style.display = "none";
     const pic = document.createElement("img");

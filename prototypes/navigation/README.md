@@ -8,6 +8,8 @@ Run it locally with `bun prototypes/navigation/serve.ts` (set `PORT` to change t
 
 ## What to look at
 
+**B was chosen on 28 December**, and is what opens now. Two new page changes are to be judged on it, crinkle and unpinned (see below).
+
 Four ways of getting around the whole site. Switch with the dark bar at the bottom, the left and right arrow keys, or `?variant=A` to `D`. The page you are on stays put when you switch.
 
 | | Menu | Project page on a desktop | Project page on a phone |
@@ -22,7 +24,7 @@ Shared by every variant:
 - **Next and previous Project** at the end of a Gallery, as the Projects' own titles. At either end of a Category, the Category's title leads back to its Board.
 - **Full-size viewer** that steps through the Gallery: arrows, arrow keys, a swipe on a phone, dots for position, a close button, Escape, and a press on the backdrop.
 - **Video** shows a still frame (two seconds in) and a play button, and starts with sound when pressed. See `#/fineart/organ-installation`.
-- **No reloads.** Every link swaps the page in place. The second menu in the bar picks how: a sheet sliding in, the old page dropping away, a fade, or nothing.
+- **No reloads.** Every link swaps the page in place. The second menu in the bar picks how: **crinkle** (the page you leave is scrunched into a ball and tossed; going back smooths it out again), **unpinned** (the paper stays, the pictures come off their Pins and fall, the lettering fades, and the picture you pressed becomes the Project's first picture; going back, they rise again), a sheet sliding in, the old page dropping away, a fade, or nothing.
 - **Labels are links** on Boards, as decided. Here the link is guessed from the file name; the rebuild stores one per Label.
 - In B, C and D the explore sign wiggles once on the first Board you see.
 
@@ -40,5 +42,7 @@ Boards are the same in every variant: the saved arrangement on a wide screen and
 
 - `app.js`: router, the four variants, viewer, bar. `style.css`: all styles.
 - `board.js`, `layout.js`, `data/`, `img/`, `manifest.json`: copied from the Board prototype.
+- `motion/`: the two new page changes. `snapshot.js` redraws a page into a canvas, `crinkle.js` crumples it (WebGL), `unpin.js` is the other. The crumpling is worked out beforehand by `tools/bake-crinkle.ts` and saved as two files of about 300 KB, one for wide screens and one for tall ones; only the one needed is loaded.
+- `tools/check-motion.mjs` works both in Chromium and WebKit, `tools/frames.ts` freezes one at several moments, `tools/time-crinkle.mjs` times its start.
 - `site.json`, `nav/`: Categories, Projects and Gallery images, made by `tools/make-nav-assets.ts`.
 - `tools/shots.ts`: screenshots through headless Chrome. `screenshots/`: one set per variant.
