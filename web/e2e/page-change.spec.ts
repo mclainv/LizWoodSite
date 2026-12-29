@@ -211,6 +211,8 @@ test.describe('the pictures', () => {
     await page.getByRole('link', { name: /^Next/ }).scrollIntoViewIfNeeded()
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500)
+    // One that had not arrived was never seen, and has no likeness.
+    await expect(page.locator('[data-entry="3"] img')).toHaveJSProperty('complete', true)
     const last = await boxOf(page.locator('[data-entry="3"] img'))
 
     await hold(page)
