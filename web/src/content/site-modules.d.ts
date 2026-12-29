@@ -11,3 +11,7 @@ declare module '#site' {
 declare module '#boards' {
   export const boards: Record<string, () => Promise<{ default: import('./board.ts').Board }>>
 }
+
+declare module '#galleries' {
+  export const galleries: Record<string, () => Promise<{ default: import('./gallery.ts').Gallery }>>
+}

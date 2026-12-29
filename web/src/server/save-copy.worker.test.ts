@@ -58,8 +58,8 @@ test('a copy names only the files it shows', async () => {
   await run([{ sql: `INSERT INTO media (id, file, width, height) VALUES ('unused', 'unused.png', 10, 10)` }])
   await saveCopy(run, 'liz@example.com', fixedPages.categories)
   expect(ids((await newest())!.site.media)).toEqual([
-    'boats', 'garden', 'label-moth', 'label-puppets', 'moon', 'moth', 'moth-film',
-    'pink-pin', 'polaroid', 'star', 'star-phone', 'words-phone', 'words-wide',
+    'boats', 'garden', 'garden-tall', 'garden-wide', 'label-boats', 'label-garden', 'label-moth', 'label-puppets', 'moon',
+    'moth', 'moth-film', 'pink-pin', 'polaroid', 'star', 'star-phone', 'words-phone', 'words-wide',
   ])
 })
 

@@ -21,6 +21,7 @@ export const fixedPages: FixedPages = {
       description: 'Puppets & paper, from the test site.',
       image: '/media/puppets/moth-parade.png',
       titlePicture: { src: '/media/home/label-puppets.png', width: 80, height: 24 },
+      menuPicture: { src: '/media/home/label-puppets.png', width: 80, height: 24 },
     },
   ],
 }

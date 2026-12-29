@@ -1,4 +1,5 @@
 import type { ArrangementName, Board, Link, Picture, Piece, Spot } from './board.ts'
+import type { Entry, Gallery } from './gallery.ts'
 import { mediaPath } from './media-path.ts'
 import type { FixedPages, Project, Site } from './site.ts'
 
@@ -66,15 +67,23 @@ export function siteFrom(copy: PublishedCopy, fixed: FixedPages): Site {
   const boardPaths = new Map([['home', '/'], ['about', '/about'], ...fixed.categories.map((c) => [c.slug, `/${c.slug}`] as const)])
   const projectPaths = new Map(copy.project.map((p) => [p.id, `/${p.category}/${p.slug}`]))
 
-  const picture = (id: string, user: string): Picture => {
+  /** A picture or a video, with its size. */
+  const file = (id: string, user: string): Picture => {
     const found = media.get(id)
     if (!found) problems.push(`${user} uses the file ${id}, which is not in the copy`)
-    else if (found.kind !== 'image') problems.push(`${user} uses ${found.file}, which is not a picture`)
     return { file: found?.file ?? '', width: found?.width ?? 1, height: found?.height ?? 1 }
   }
+  const picture = (id: string, user: string): Picture => {
+    const found = media.get(id)
+    if (found && found.kind !== 'image') problems.push(`${user} uses ${found.file}, which is not a picture`)
+    return file(id, user)
+  }
+
+  const galleryRows = (projectId: string) =>
+    copy.gallery_entry.filter((e) => e.project_id === projectId).sort((a, b) => a.position - b.position)
 
   const projectPage = (row: CopyTables['project'][number]): Project => {
-    const gallery = copy.gallery_entry.filter((e) => e.project_id === row.id).sort((a, b) => a.position - b.position)
+    const gallery = galleryRows(row.id)
     if (gallery.length === 0) problems.push(`Project ${row.id} has nothing in its Gallery`)
     const firstImage = gallery.find((e) => media.get(e.media_id)?.kind === 'image')?.media_id ?? row.title_media_id
     return {
@@ -82,7 +91,22 @@ export function siteFrom(copy: PublishedCopy, fixed: FixedPages): Site {
       title: row.name,
       description: opening(row.description_text),
       image: mediaPath(picture(firstImage, `Project ${row.id}`).file),
+      titlePicture: picture(row.title_media_id, `Project ${row.id}`),
     }
+  }
+
+  /** What a Project's page shows: the Gallery, with the Description always second. */
+  const galleryOf = (row: CopyTables['project'][number]): Gallery => {
+    const user = `Project ${row.id}`
+    const entries = galleryRows(row.id).map(
+      ({ media_id, alt }): Entry =>
+        media.get(media_id)?.kind === 'video'
+          ? { kind: 'video', video: file(media_id, user), alt }
+          : { kind: 'image', picture: picture(media_id, user), alt },
+    )
+    const words = row.description_text.trim()
+    entries.splice(1, 0, { kind: 'description', picture: picture(row.description_media_id, user), words })
+    return { path: projectPaths.get(row.id)!, entries }
   }
 
   const linkOf = (row: CopyTables['piece'][number]): Link | null => {
@@ -141,6 +165,7 @@ export function siteFrom(copy: PublishedCopy, fixed: FixedPages): Site {
       path,
       pieces: copy.piece.filter((p) => p.board === board).map(pieceFrom),
     })),
+    galleries: copy.project.map(galleryOf),
     // An address a Project holds now wins over a forward left behind there: after
     // a move back, the forward would lead to itself.
     forwards: copy.forward
