@@ -1,0 +1,235 @@
+/* The whole page: the paper, the explore sign and the column. */
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* One centred column on the paper, the full width of a phone. */
+.column {
+  width: min(920px, 62vw);
+  margin: 0 auto;
+  padding-top: 12px;
+}
+
+.logo {
+  display: block;
+  width: 132px;
+  margin: 0 auto;
+}
+
+.logo,
+.crumb a,
+.neighbours a {
+  transition: transform 0.18s ease;
+}
+
+.logo:hover,
+.crumb a:hover,
+.neighbours a:hover {
+  transform: scale(1.05);
+}
+
+.logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Hand-lettered words, drawn --height tall, or as wide as there is room for.
+   Its place is known before the picture arrives. */
+.lettering {
+  display: block;
+  width: calc(var(--height) * var(--ratio));
+  max-width: 100%;
+  min-width: 0;
+}
+
+.lettering img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* "Category → Project" */
+.crumb {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 18px;
+}
+
+.category {
+  --height: 56px;
+}
+
+.name {
+  --height: 34px;
+  max-width: 70vw;
+  margin: 0;
+}
+
+/* The arrow is drawn pointing up, so it is turned, and given the room it then takes. */
+.to,
+.neighbours > div > img {
+  flex: none;
+  width: 15px;
+  height: 34px;
+  object-fit: contain;
+  rotate: 90deg;
+}
+
+.to {
+  margin: 0 12px;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 0;
+}
+
+.picture img {
+  width: 100%;
+  height: auto;
+}
+
+.video {
+  position: relative;
+  background: #000;
+  line-height: 0;
+}
+
+.video video {
+  width: 100%;
+  height: auto;
+}
+
+/* A plain shape until Liz draws one. It covers the frame, so a press anywhere plays. */
+.play {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.play::before,
+.play::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.play::before {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: rgb(241 236 223 / 0.93);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 0.45);
+  translate: -50% -50%;
+}
+
+.play::after {
+  border: solid transparent;
+  border-width: 20px 0 20px 30px;
+  border-left-color: #111;
+  translate: -35% -50%;
+}
+
+.neighbours {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 30px 4% 80px;
+}
+
+.previous,
+.next {
+  display: flex;
+  flex: 0 1 47%;
+  align-items: center;
+  min-width: 0;
+}
+
+.next {
+  justify-content: flex-end;
+}
+
+.neighbours .lettering {
+  --height: 38px;
+}
+
+.neighbours .back {
+  --height: 58px;
+}
+
+.neighbours > div > img {
+  height: 40px;
+}
+
+.previous > img,
+.next > img {
+  margin: 0 14px;
+}
+
+.neighbours > .previous > img {
+  rotate: -90deg;
+}
+
+@media (max-width: 759px) {
+  .column {
+    width: 100%;
+  }
+
+  .logo {
+    width: 92px;
+  }
+
+  .category {
+    --height: 36px;
+  }
+
+  .name {
+    --height: 21px;
+  }
+
+  .to {
+    height: 24px;
+    margin: 0 9px;
+  }
+
+  .neighbours {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+    padding-top: 36px;
+  }
+
+  .previous,
+  .next {
+    flex: none;
+  }
+
+  .neighbours .lettering {
+    --height: 30px;
+  }
+
+  .neighbours .back {
+    --height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo,
+  .crumb a,
+  .neighbours a {
+    transition: none;
+  }
+}

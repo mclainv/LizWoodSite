@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { open, sameVisit } from './visit.ts'
 
 // The test site's public pages. Glass Harbor is missing because it is Unfinished.
 const pages = [
@@ -21,6 +22,7 @@ for (const [path, title] of pages) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
     // Those of the other Arrangement are hidden, and never fetched.
     for (const picture of await page.locator('img:visible').all()) {
+      await picture.scrollIntoViewIfNeeded() // one far down waits until it is neared
       await expect(picture).toHaveJSProperty('complete', true)
       await expect(picture).not.toHaveJSProperty('naturalWidth', 0)
     }
@@ -30,8 +32,7 @@ for (const [path, title] of pages) {
 }
 
 test('a visitor can go from Home to a Project and back without the page reloading', async ({ page }) => {
-  await page.goto('/')
-  await page.evaluate(() => Object.assign(window, { sameVisit: true }))
+  await open(page, '/') // a press before React is there would load the next page anew
 
   await page.getByRole('link', { name: 'Shadow puppets' }).click() // the Label
   await page.getByRole('link', { name: 'A garden at night' }).click() // an Item
@@ -40,7 +41,7 @@ test('a visitor can go from Home to a Project and back without the page reloadin
 
   await page.goBack()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shadow puppets')
-  expect(await page.evaluate(() => 'sameVisit' in window)).toBe(true)
+  expect(await sameVisit(page)).toBe(true)
 })
 
 test('an apostrophe in an address may also arrive encoded', async ({ page }) => {
