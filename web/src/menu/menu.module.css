@@ -1,20 +1,38 @@
-/* A sheet of lined paper that slides in from the left, its torn edge off the screen. */
-.menu {
+/* A torn sheet of lined paper, from the top of the window to the bottom. Closed,
+   only its edge shows, at the left. */
+.paper {
   position: fixed;
-  z-index: 1000000; /* while it slides out, where the top layer has already let go of it */
   inset: 0 auto auto 0;
-  width: 300px;
+  width: min(390px, 92vw);
   max-width: none;
-  height: 80vh;
-  height: 80dvh;
+  height: 100vh;
+  height: 100dvh;
   max-height: none;
   margin: 0;
   padding: 0;
   border: 0;
-  background: none;
-  translate: -100% 0;
+  background: url('../assets/menu-paper.webp') center / 100% 100% no-repeat;
+  filter: drop-shadow(2px 3px 6px rgb(0 0 0 / 0.3));
+  translate: calc(15px - 100%) 0;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* The edge, under the menu while that is open. */
+.edge {
+  z-index: 999999; /* over every piece of a Board */
+  transition: translate 0.3s ease-in-out;
+}
+
+.edge:hover {
+  translate: calc(24px - 100%) 0;
+}
+
+.menu {
+  z-index: 1000000; /* while it slides out, where the top layer has already let go of it */
+  overflow: hidden;
+  color: #111;
+  touch-action: pinch-zoom; /* a finger moves the list, not the page behind */
   transition:
     translate 0.3s ease-in-out,
     display 0.3s allow-discrete,
@@ -22,52 +40,243 @@
 }
 
 .menu[open] {
-  translate: -20px 0;
+  translate: -10px 0;
 }
 
 @starting-style {
   .menu[open] {
-    translate: -100% 0;
+    translate: calc(15px - 100%) 0;
   }
 }
 
 .menu::backdrop {
-  background: none;
+  background: rgb(20 16 10 / 0);
+  transition:
+    background 0.3s,
+    display 0.3s allow-discrete,
+    overlay 0.3s allow-discrete;
 }
 
-.sheet {
+.menu[open]::backdrop {
+  background: rgb(20 16 10 / 0.2);
+}
+
+@starting-style {
+  .menu[open]::backdrop {
+    background: rgb(20 16 10 / 0);
+  }
+}
+
+.close {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  right: 8px;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 34px/1 Georgia, serif;
+}
+
+/* Inside the torn and punched edges. */
+.contents {
+  position: absolute;
+  inset: 4% 11% 5% 19%;
   display: flex;
   flex-direction: column;
-  height: 100%;
-  box-sizing: border-box;
-  padding-bottom: 2vh;
-  background: url('../assets/menu-paper.webp') top center / auto 100% no-repeat;
+  align-items: center;
 }
 
-.sheet a {
-  display: grid;
-  flex: 1;
+/* As tall as what is in it, until that is more than there is room for. */
+.scroller {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
   min-height: 0;
-  place-items: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  touch-action: pan-y pinch-zoom;
+}
+
+.scroller > * {
+  flex: none;
+}
+
+/* What fades at an edge carries on past it. */
+.scroller[data-more-above] {
+  mask-image: linear-gradient(transparent, black 56px);
+}
+
+.scroller[data-more-below] {
+  mask-image: linear-gradient(black calc(100% - 56px), transparent);
+}
+
+.scroller[data-more-above][data-more-below] {
+  mask-image: linear-gradient(transparent, black 56px, black calc(100% - 56px), transparent);
+}
+
+.logo {
+  width: 44%;
+  margin-bottom: 10px;
+}
+
+.category {
+  width: 100%;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.title,
+.project,
+.about {
+  box-sizing: border-box;
+  /* "You are here": an inked ring, wobbly on purpose. Always there, so that nothing moves. */
+  border: 2px solid transparent;
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  padding: 3px 8px;
+}
+
+.title {
+  width: 56%;
+}
+
+.project {
+  width: 84%;
+}
+
+.about {
+  flex: none;
+  width: 44%;
+  margin-top: 6px;
+}
+
+.title[aria-current='page'],
+.project[aria-current='page'],
+.about[aria-current='page'] {
+  border-color: #111;
+}
+
+.contents a {
+  display: block;
   transition: transform 0.2s ease;
 }
 
-.sheet a:hover {
+.contents a:hover {
   transform: scale(1.1);
 }
 
-.sheet img {
-  width: 300px;
-  height: 15vh;
-  max-height: 80px;
-  object-fit: contain;
+.contents a img {
+  display: block;
+  width: 100%;
+  height: auto;
   transition: opacity 0.2s ease;
 }
 
-.sheet .about img {
-  max-height: 40px;
+.contents a:hover img {
+  opacity: 0.8;
 }
 
-.sheet a:hover img {
-  opacity: 0.8;
+.fold {
+  position: absolute;
+  top: 50%;
+  left: calc(78% + 2px); /* just past the title, which is 56% and centred */
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  line-height: 0;
+  translate: 0 -50%;
+}
+
+.fold img {
+  width: 11px;
+  height: 28px;
+  object-fit: contain;
+  rotate: 90deg; /* the arrow is drawn pointing up */
+  transition: rotate 0.2s;
+}
+
+.fold[aria-expanded='true'] img {
+  rotate: 180deg;
+}
+
+/* Folded away they are neither read out nor reached. */
+.projects {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.35s ease,
+    opacity 0.3s ease,
+    visibility 0.35s;
+}
+
+.projects[data-open] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+
+.projects ul {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.projects li {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 0.2rem 0;
+}
+
+/* The explore sign of a page that is not a Board. It stays as the page scrolls. */
+.corner {
+  position: fixed;
+  z-index: 6;
+  top: 4px;
+  left: 22px;
+  width: 92px;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 0;
+}
+
+.corner img {
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 759px) {
+  .corner {
+    left: 14px;
+    width: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge,
+  .menu,
+  .menu::backdrop,
+  .fold img,
+  .projects {
+    transition: none;
+  }
 }

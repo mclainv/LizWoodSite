@@ -17,7 +17,7 @@
   padding: 2rem 1rem;
 }
 
-.preview {
-  max-width: 100%;
-  height: auto;
+/* Below the explore sign. */
+.lost {
+  padding-top: 6rem;
 }
