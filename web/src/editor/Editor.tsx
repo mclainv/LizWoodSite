@@ -67,8 +67,8 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
   /** Undoes or redoes, and goes to where that can be seen. */
   function step(which: 'undo' | 'redo') {
     const before = keeper.getSnapshot().data.draft
-    const id = keeper[which]()
-    const its = id && placeOf(id, keeper.getSnapshot().data.draft, before)
+    const about = keeper[which]()
+    const its = about && placeOf(about, keeper.getSnapshot().data.draft, before)
     if (its && (its.project !== place.project || (its.board && (its.board !== board.slug || place.page)))) void navigate({ to: '/edit', search: its })
   }
   const undo = () => step('undo')

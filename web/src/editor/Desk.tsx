@@ -65,7 +65,7 @@ export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded
     // With the Pin's tool open, the Pin is what the handles work.
     if (choice) setChoice({ ...choice, part: next === 'pin' ? 'pin' : 'piece' })
   }
-  const change = (label: string, id: string, edits: Edits, join = false) => keeper.change(label, id, edits, { join })
+  const change = (label: string, id: string, edits: Edits, join = false) => keeper.change(label, { kind: 'piece', id }, edits, { join })
 
   const gestures = (arrangement: ArrangementName): Gestures => ({
     pick(id, under) {

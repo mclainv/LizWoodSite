@@ -1,3 +1,4 @@
+import type { Thing } from './rows.ts'
 import type { Draft } from './what-changed.ts'
 
 /** What the Editor's page shows, as its address says: a Board, a Project or a page of its own. */
@@ -10,15 +11,16 @@ export function placeFrom({ board, project, page }: Record<string, unknown>): Pl
 }
 
 /**
- * Where to see the piece, Gallery entry or Project with this id: in the first of
- * `drafts` that has it. What was just undone may only be in the one before.
+ * Where to see a piece, a Gallery entry or a Project: in the first of `drafts`
+ * that has it. What was just undone may only be in the one before.
  */
-export function placeOf(id: string, ...drafts: Draft[]): Place | undefined {
-  for (const { piece, project, gallery_entry } of drafts) {
-    const board = piece.find((one) => one.id === id)?.board
+export function placeOf({ kind, id }: Thing, ...drafts: Draft[]): Place | undefined {
+  if (kind === 'project') return { project: id }
+  for (const draft of drafts) {
+    const board = kind === 'piece' && draft.piece.find((one) => one.id === id)?.board
     if (board) return { board }
-    const its = project.find((one) => one.id === id)?.id ?? gallery_entry.find((one) => one.id === id)?.project_id
-    if (its) return { project: its }
+    const project = kind === 'gallery_entry' && draft.gallery_entry.find((one) => one.id === id)?.project_id
+    if (project) return { project }
   }
   return undefined
 }

@@ -6,6 +6,9 @@ import type { Draft } from './what-changed.ts'
 // What comes and goes whole: a piece, a Gallery entry or a Project, each with
 // everything that belongs to it, as the server has it in src/server/removal.ts.
 
+/** By its kind as well: on the old site's Boards, a Project and a piece that opens it have the same id. */
+export type Thing = { kind: Removable; id: string }
+
 /** Rows of the Draft, by table, with the files they show: the server lists only files in use. */
 export type Rows = Partial<Omit<Draft, 'shape'>>
 

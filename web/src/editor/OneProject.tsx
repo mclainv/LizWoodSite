@@ -50,9 +50,9 @@ export function OneProject({ keeper, kept: { data }, project, uploads, view, onP
   const first = galleryOf(draft, id).find((entry) => files.get(entry.media_id)?.kind === 'image')
 
   const change = (label: string, columns: Partial<Pick<Project, 'name' | 'description_text'>>) =>
-    keeper.change(label, id, { change: { project: [{ id, ...columns }] } }, { join: true })
+    keeper.change(label, { kind: 'project', id }, { change: { project: [{ id, ...columns }] } }, { join: true })
   const swap = (label: string, column: 'title_media_id' | 'description_media_id') => (file: Uploaded['file']) => {
-    if (isThere(keeper, id)) keeper.change(label, id, { change: { project: [{ id, [column]: file.id }] } }, { files: [file] })
+    if (isThere(keeper, id)) keeper.change(label, { kind: 'project', id }, { change: { project: [{ id, [column]: file.id }] } }, { files: [file] })
   }
 
   function pinFirst() {
@@ -201,7 +201,7 @@ function Gallery({ keeper, draft, project, files, uploads, keepsOne }: {
   keepsOne: boolean
 }) {
   const entries = galleryOf(draft, project.id)
-  const order = useOrder(entries.map((entry) => entry.id), (ids) => keeper.change('put the Gallery in order', project.id, inOrder(ids)))
+  const order = useOrder(entries.map((entry) => entry.id), (ids) => keeper.change('put the Gallery in order', { kind: 'project', id: project.id }, inOrder(ids)))
   const description = files.get(project.description_media_id ?? '')
   // Room is left for the Description, which visitors always see second.
   const at = (place: number) => ({ order: place === 0 ? 0 : place + 1 })
@@ -242,9 +242,10 @@ function Gallery({ keeper, draft, project, files, uploads, keepsOne }: {
               <Typed
                 label="Describe it"
                 placeholder="What is in it?"
+                rows={2}
                 value={entry.alt}
                 maxLength={2000}
-                onSave={(alt) => keeper.change('describe', entry.id, { change: { gallery_entry: [{ id: entry.id, alt }] } }, { join: true })}
+                onSave={(alt) => keeper.change('describe', { kind: 'gallery_entry', id: entry.id }, { change: { gallery_entry: [{ id: entry.id, alt }] } }, { join: true })}
               />
             </li>
           )

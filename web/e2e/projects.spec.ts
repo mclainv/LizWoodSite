@@ -16,7 +16,7 @@ const seen = (page: Page) =>
   gallery(page).locator('[data-id]').evaluateAll((cells) =>
     cells
       .sort((a, b) => Number(getComputedStyle(a).order) - Number(getComputedStyle(b).order))
-      .map((cell) => cell.querySelector('input')!.value),
+      .map((cell) => cell.querySelector('textarea')!.value),
   )
 const addTo = (page: Page, files: (typeof moon)[]) => gallery(page).getByLabel('Add pictures or MP4 video').setInputFiles(files)
 const undo = (page: Page) => page.getByRole('button', { name: 'Undo' }).click()

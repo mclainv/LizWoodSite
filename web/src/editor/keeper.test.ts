@@ -117,7 +117,7 @@ function setUp() {
 test('a change shows at once, and is saved', async () => {
   const { keeper, now, draft, settle, stored } = setUp()
   expect(now().saving).toBe('saved')
-  keeper.change('move', 'home-moth', move('home-moth', 10))
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 10))
   expect(xOf(draft(), 'home-moth')).toBe(10)
   expect(now().saving).toBe('saving')
   await settle()
@@ -128,8 +128,8 @@ test('a change shows at once, and is saved', async () => {
 test('saves go one at a time, and what changes meanwhile goes as one', async () => {
   const { keeper, settle, pause, saves, stored, draft } = setUp()
   const go = pause()
-  for (const x of [10, 20, 30]) keeper.change('move', 'home-moth', move('home-moth', x))
-  keeper.change('move', 'home-moon', move('home-moon', 40))
+  for (const x of [10, 20, 30]) keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', x))
+  keeper.change('move', { kind: 'piece', id: 'home-moon' }, move('home-moon', 40))
   go()
   await settle()
   expect(saves).toHaveLength(2)
@@ -141,13 +141,13 @@ test('saves go one at a time, and what changes meanwhile goes as one', async () 
 test('undo and redo go through every step, and are saved too', async () => {
   const { keeper, now, draft, settle, stored } = setUp()
   expect(now()).toMatchObject({ undo: null, redo: null })
-  keeper.change('move', 'home-moth', move('home-moth', 10))
-  keeper.change('describe', 'home-moon', { change: { piece: [{ id: 'home-moon', alt: 'The moon' }] } })
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 10))
+  keeper.change('describe', { kind: 'piece', id: 'home-moon' }, { change: { piece: [{ id: 'home-moon', alt: 'The moon' }] } })
   expect(now()).toMatchObject({ undo: 'describe', redo: null })
 
-  expect(keeper.undo()).toBe('home-moon')
+  expect(keeper.undo()).toEqual({ kind: 'piece', id: 'home-moon' })
   expect(now()).toMatchObject({ undo: 'move', redo: 'describe' })
-  expect(keeper.undo()).toBe('home-moth')
+  expect(keeper.undo()).toEqual({ kind: 'piece', id: 'home-moth' })
   expect(draft()).toEqual(start)
   expect(keeper.undo()).toBeUndefined()
   await settle()
@@ -155,7 +155,7 @@ test('undo and redo go through every step, and are saved too', async () => {
 
   keeper.redo()
   expect(xOf(draft(), 'home-moth')).toBe(10)
-  keeper.change('move', 'home-moth', move('home-moth', 11))
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 11))
   expect(now().redo).toBeNull()
   await settle()
   expect(stored.draft).toEqual(draft())
@@ -163,16 +163,16 @@ test('undo and redo go through every step, and are saved too', async () => {
 
 test('a change that changes nothing is no step, and is not sent', async () => {
   const { keeper, now, settle, saves } = setUp()
-  keeper.change('move', 'home-moth', move('home-moth', 420))
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 420))
   await settle()
   expect([now().undo, saves]).toEqual([null, []])
 })
 
 test('quick nudges of one piece are one step, until there is a pause', async () => {
   const { keeper, now, draft } = setUp()
-  for (const x of [421, 422, 423]) keeper.change('nudge', 'home-moth', move('home-moth', x), { join: true })
+  for (const x of [421, 422, 423]) keeper.change('nudge', { kind: 'piece', id: 'home-moth' }, move('home-moth', x), { join: true })
   await vi.advanceTimersByTimeAsync(1500)
-  keeper.change('nudge', 'home-moth', move('home-moth', 424), { join: true })
+  keeper.change('nudge', { kind: 'piece', id: 'home-moth' }, move('home-moth', 424), { join: true })
   keeper.undo()
   expect(xOf(draft(), 'home-moth')).toBe(423)
   keeper.undo()
@@ -184,7 +184,7 @@ test('quick nudges of one piece are one step, until there is a pause', async () 
 
 test('a removed piece comes back by undo, in the Draft as on the page', async () => {
   const { keeper, now, draft, settle, stored } = setUp()
-  keeper.change('move', 'home-moth', move('home-moth', 10))
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 10))
   keeper.remove('piece', 'home-moth')
   expect(has(draft(), 'home-moth')).toBe(false)
   expect(draft().placement.some((p) => p.piece_id === 'home-moth')).toBe(false)
@@ -240,7 +240,7 @@ test('an added piece shows at once with its picture, and undo and redo take it o
   await settle()
   expect(shown()).toEqual({ piece: true, file: true, saved: true })
 
-  expect(keeper.undo()).toBe('new')
+  expect(keeper.undo()).toEqual({ kind: 'piece', id: 'new' })
   await settle()
   expect(shown()).toMatchObject({ piece: false, saved: false })
   expect(now().redo).toBe('add')
@@ -268,7 +268,7 @@ test('something added to a Gallery is one step, and comes and goes with its pict
   expect([inIt(draft()), files(draft()).includes('boat')]).toEqual([['g-boats-1', 'g-new'], true])
   await settle()
   expect(inIt(stored.draft)).toEqual(['g-boats-1', 'g-new'])
-  expect(keeper.undo()).toBe('g-new')
+  expect(keeper.undo()).toEqual({ kind: 'gallery_entry', id: 'g-new' })
   await settle()
   expect([inIt(draft()), inIt(stored.draft)]).toEqual([['g-boats-1'], ['g-boats-1']])
   keeper.redo()
@@ -282,14 +282,14 @@ test('a new Project shows at once, takes changes before its answer, and gets its
   keeper.add('project', { project: [{
     id: 'p-new', category: 'puppets', slug: 'tin-birds', name: 'Tin Birds', title_media_id: null, description_media_id: null, description_text: '',
   }] })
-  keeper.change('type the Description', 'p-new', { change: { project: [{ id: 'p-new', description_text: 'Birds' }] } })
+  keeper.change('type the Description', { kind: 'project', id: 'p-new' }, { change: { project: [{ id: 'p-new', description_text: 'Birds' }] } })
   expect(project(draft(), 'p-new')).toMatchObject({ name: 'Tin Birds', description_text: 'Birds' })
   go()
   await settle()
   expect(project(draft(), 'p-new')).toMatchObject({ slug: 'given-by-the-server', description_text: 'Birds' })
   expect(stored.draft).toEqual(draft())
   keeper.undo()
-  expect(keeper.undo()).toBe('p-new')
+  expect(keeper.undo()).toEqual({ kind: 'project', id: 'p-new' })
   await settle()
   expect([project(draft(), 'p-new'), project(stored.draft, 'p-new')]).toEqual([undefined, undefined])
   expect(now()).toMatchObject({ saving: 'saved', trouble: null })
@@ -322,7 +322,7 @@ test('a Project moves to another Category and back, with the addresses the serve
   expect(where()[0]).toBe('music/paper-boats')
   await settle()
   expect(where()).toEqual(['music/paper-boats-2', 'music/paper-boats-2'])
-  expect(keeper.undo()).toBe('p-boats')
+  expect(keeper.undo()).toEqual({ kind: 'project', id: 'p-boats' })
   await settle()
   expect(where()).toEqual(['puppets/paper-boats', 'puppets/paper-boats'])
   keeper.move('p-boats', 'puppets')
@@ -334,7 +334,7 @@ test('a swapped title comes with its picture, and undo brings the old one back, 
   // As its upload left it.
   stored.draft = { ...stored.draft, media: [...stored.draft.media, boat] }
   const swap = { change: { project: [{ id: 'p-boats', title_media_id: 'boat' }] } }
-  keeper.change('swap the title', 'p-boats', swap, { files: [boat] })
+  keeper.change('swap the title', { kind: 'project', id: 'p-boats' }, swap, { files: [boat] })
   expect(files(draft())).toContain('boat')
   void keeper.reread()
   await settle()
@@ -372,10 +372,10 @@ test('moving what someone else removed is told, and the Project goes', async () 
 test('a save that fails says so and is tried again, with nothing lost', async () => {
   const { keeper, now, draft, settle, fail, stored } = setUp()
   fail({ error: 'Failed to fetch' })
-  keeper.change('move', 'home-moth', move('home-moth', 10))
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 10))
   await settle()
   expect(now()).toMatchObject({ saving: 'failing', tries: 1 })
-  keeper.change('move', 'home-moon', move('home-moon', 20))
+  keeper.change('move', { kind: 'piece', id: 'home-moon' }, move('home-moon', 20))
   expect(xOf(draft(), 'home-moon')).toBe(20)
   await vi.advanceTimersByTimeAsync(3000)
   expect(now()).toMatchObject({ saving: 'saved', tries: 0 })
@@ -385,7 +385,7 @@ test('a save that fails says so and is tried again, with nothing lost', async ()
 test('an answer that makes no sense, as from a page to sign in on, counts as none', async () => {
   const { keeper, now, settle, fail, stored } = setUp()
   fail({ nonsense: true })
-  keeper.change('move', 'home-moth', move('home-moth', 10))
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 10))
   await settle()
   expect(now()).toMatchObject({ saving: 'failing', tries: 1 })
   await vi.advanceTimersByTimeAsync(3000)
@@ -396,7 +396,7 @@ test('an answer that makes no sense, as from a page to sign in on, counts as non
 test('back online, it does not wait for the next try', async () => {
   const { keeper, now, settle, fail } = setUp()
   fail({ error: 'Failed to fetch' })
-  keeper.change('move', 'home-moth', move('home-moth', 10))
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 10))
   await settle()
   keeper.tryNow()
   await settle()
@@ -410,7 +410,7 @@ test.each(['save', 'remove', 'restore'])('a %s whose answer got lost is not done
     await settle()
   }
   fail({ lost: true })
-  if (what === 'save') keeper.change('move', 'home-moth', move('home-moth', 10))
+  if (what === 'save') keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 10))
   else if (what === 'remove') keeper.remove('piece', 'home-moth')
   else keeper.undo()
   await vi.advanceTimersByTimeAsync(3000)
@@ -422,7 +422,7 @@ test.each(['save', 'remove', 'restore'])('a %s whose answer got lost is not done
 test('what someone else changed arrives with the next save, and hers stays on top', async () => {
   const { keeper, now, draft, settle, elsewhere, server } = setUp()
   elsewhere(move('home-moon', 77))
-  keeper.change('move', 'home-moth', move('home-moth', 10))
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 10))
   await settle()
   expect(server.load).toHaveBeenCalledTimes(1)
   expect([xOf(draft(), 'home-moon'), xOf(draft(), 'home-moth')]).toEqual([77, 10])
@@ -432,7 +432,7 @@ test('what someone else changed arrives with the next save, and hers stays on to
 test('a change to what someone else removed goes, and the piece with it', async () => {
   const { keeper, now, draft, settle, stored } = setUp()
   stored.draft = { ...start, piece: start.piece.filter((p) => p.id !== 'home-moth'), placement: start.placement.filter((p) => p.piece_id !== 'home-moth') }
-  keeper.change('move', 'home-moth', move('home-moth', 10))
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 10))
   await settle()
   expect(has(draft(), 'home-moth')).toBe(false)
   expect(now().saving).toBe('saved')
@@ -441,17 +441,17 @@ test('a change to what someone else removed goes, and the piece with it', async 
 test('a refusal is told, and the page goes back to what is in the Draft', async () => {
   const { keeper, now, draft, settle, fail } = setUp()
   fail({ refused: 'A video can only go in a Gallery.' })
-  keeper.change('move', 'home-moth', move('home-moth', 10))
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 10))
   await settle()
   expect(now()).toMatchObject({ saving: 'saved', trouble: 'A video can only go in a Gallery.' })
   expect(xOf(draft(), 'home-moth')).toBe(420)
-  keeper.change('move', 'home-moth', move('home-moth', 11))
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 11))
   expect(now().trouble).toBeNull()
 })
 
 test('reading the Draft again waits for what is on its way', async () => {
   const { keeper, draft, settle, elsewhere } = setUp()
-  keeper.change('move', 'home-moth', move('home-moth', 10))
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 10))
   elsewhere(move('home-moon', 77))
   const read = keeper.reread()
   await settle()
@@ -461,7 +461,7 @@ test('reading the Draft again waits for what is on its way', async () => {
 
 test('after a discard there is nothing to undo', async () => {
   const { keeper, now, settle } = setUp()
-  keeper.change('move', 'home-moth', move('home-moth', 10))
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 10))
   const read = keeper.reread({ forget: true })
   await settle()
   await read
@@ -473,7 +473,7 @@ test('the page hears of every change, and nothing changes in between', () => {
   const heard = vi.fn()
   const stop = keeper.subscribe(heard)
   expect(now()).toBe(now())
-  keeper.change('move', 'home-moth', move('home-moth', 10))
+  keeper.change('move', { kind: 'piece', id: 'home-moth' }, move('home-moth', 10))
   expect(heard).toHaveBeenCalled()
   stop()
   heard.mockClear()

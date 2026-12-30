@@ -5,7 +5,7 @@ import type { Removable } from '../server/removal.ts'
 import type { Saved } from '../server/save-edits.ts'
 import { applyEdits, differing, joinEdits, undoOf } from './apply-edits.ts'
 import type { Edits } from './edits.ts'
-import { filesOf, rowsOf, withRows, without, type Rows } from './rows.ts'
+import { filesOf, rowsOf, withRows, without, type Rows, type Thing } from './rows.ts'
 import type { Draft } from './what-changed.ts'
 
 // Keeps the Draft for the Editor's page. A change shows at once and is one step
@@ -47,11 +47,11 @@ type Job =
   /** Of a Project, to another Category. */
   | { do: 'move'; id: string; category: string }
 
-/** `about` is the id of what it was done to. */
-type Step = { label: string; about: string } & (
+/** `about` is what it was done to. */
+type Step = { label: string; about: Thing } & (
   | { undo: Edits; redo: Edits; files: Draft['media']; joinable: number }
   /** Something put on or taken off, whole. `adds`: the step put it on, and undoing it is the removal. */
-  | { kind: Removable; removal: string; rows: Rows; adds: boolean }
+  | { removal: string; rows: Rows; adds: boolean }
   /** A Project moved between Categories. */
   | { from: string; to: string }
 )
@@ -182,10 +182,10 @@ export function keepDraft(first: EditorData, server: Server) {
       return { ...step, joinable: 0 }
     }
     if ('to' in step) {
-      add({ do: 'move', id: step.about, category: forwards ? step.to : step.from })
+      add({ do: 'move', id: step.about.id, category: forwards ? step.to : step.from })
       return step
     }
-    const { about: id, kind, removal } = step
+    const { about: { id, kind }, removal } = step
     const takesOff = forwards !== step.adds
     const rows = takesOff ? rowsOf(kept.data.draft, kind, id) : step.rows
     add(takesOff ? { do: 'remove', kind, id, removal } : { do: 'restore', kind, id, removal, rows })
@@ -200,16 +200,16 @@ export function keepDraft(first: EditorData, server: Server) {
     },
 
     /**
-     * One step of undo. `label` says what it was, for "Undo: …", and `about` is the
-     * id of what was changed. `files` are new ones the edits name, already in the bucket.
+     * One step of undo. `label` says what it was, for "Undo: …", and `about` is
+     * what was changed. `files` are new ones the edits name, already in the bucket.
      */
-    change(label: string, about: string, edits: Edits, { join = false, files = [] }: { join?: boolean; files?: Draft['media'] } = {}) {
+    change(label: string, about: Thing, edits: Edits, { join = false, files = [] }: { join?: boolean; files?: Draft['media'] } = {}) {
       const { draft } = kept.data
       const redo = differing(draft, edits)
       if (!redo) return
       const undo = undoOf(draft, redo)
       const last = past.at(-1)
-      const joins = join && last && 'undo' in last && last.label === label && last.about === about && last.joinable > Date.now()
+      const joins = join && last && 'undo' in last && last.label === label && last.about.kind === about.kind && last.about.id === about.id && last.joinable > Date.now()
       const step = joins ? { undo: joinEdits(undo, last.undo), redo: joinEdits(last.redo, redo) } : { undo, redo }
       // With those it no longer names, for when it is undone.
       const its = [...(joins ? last.files : []), ...files, ...filesOf(draft, undo.change ?? {})]
@@ -221,13 +221,13 @@ export function keepDraft(first: EditorData, server: Server) {
     /** Adds something new, with all that belongs to it and the files it shows, which are in the bucket already. */
     add(kind: Removable, rows: Rows) {
       const { id } = rows[kind]![0]!
-      past = [...past, { label: 'add', about: id, kind, removal: crypto.randomUUID(), rows, adds: true }]
+      past = [...past, { label: 'add', about: { kind, id }, removal: crypto.randomUUID(), rows, adds: true }]
       future = []
       add({ do: 'add', kind, id, rows })
     },
 
     remove(kind: Removable, id: string) {
-      past = [...past, run({ label: 'remove', about: id, kind, removal: crypto.randomUUID(), adds: false, rows: {} }, true)]
+      past = [...past, run({ label: 'remove', about: { kind, id }, removal: crypto.randomUUID(), adds: false, rows: {} }, true)]
       future = []
       show()
     },
@@ -236,13 +236,13 @@ export function keepDraft(first: EditorData, server: Server) {
     move(id: string, category: string) {
       const from = kept.data.draft.project.find((project) => project.id === id)?.category
       if (from === undefined || from === category) return
-      past = [...past, run({ label: 'move to another Board', about: id, from, to: category }, true)]
+      past = [...past, run({ label: 'move to another Board', about: { kind: 'project', id }, from, to: category }, true)]
       future = []
       show()
     },
 
-    /** Answers with the id of what it was about. */
-    undo(): string | undefined {
+    /** Answers with what it was about. */
+    undo(): Thing | undefined {
       const step = past.at(-1)
       if (!step) return undefined
       past = past.slice(0, -1)
@@ -251,7 +251,7 @@ export function keepDraft(first: EditorData, server: Server) {
       return step.about
     },
 
-    redo(): string | undefined {
+    redo(): Thing | undefined {
       const step = future.at(-1)
       if (!step) return undefined
       future = future.slice(0, -1)
