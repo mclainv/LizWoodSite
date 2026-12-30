@@ -1,5 +1,5 @@
 import type { RunBatch } from './database.ts'
-import { NEWEST_NUMBER } from './save-copy.ts'
+import { onSite } from './save-copy.ts'
 
 // Projects' addresses. One is not given out again while anything holds it.
 
@@ -11,16 +11,12 @@ export function slugFrom(name: string): string {
 
 // In the Draft, in Recently removed, and on the site: the copy that is live
 // (?2) or the one about to be.
-const HELD = ['project', 'forward'].flatMap((table) => [
+const HELD = (['project', 'forward'] as const).flatMap((table) => [
   `SELECT slug FROM ${table} WHERE category = ?1`,
-  ...[
-    ['removal', 'contents', 'true'],
-    ['published', 'site', `(published.number = ?2 OR published.number = ${NEWEST_NUMBER})`],
-  ].map(
-    ([holder, column, where]) => `SELECT json_extract(it.value, '$.slug') AS slug
-      FROM ${holder}, json_each(${holder}.${column}, '$.${table}') AS it
-      WHERE ${where} AND json_extract(it.value, '$.category') = ?1`,
-  ),
+  `SELECT json_extract(it.value, '$.slug') AS slug FROM removal, json_each(removal.contents, '$.${table}') AS it
+    WHERE json_extract(it.value, '$.category') = ?1`,
+  `SELECT json_extract(shown.value, '$.slug') AS slug FROM ${onSite(table, 2)}
+    AND json_extract(shown.value, '$.category') = ?1`,
 ])
 
 /** The address a new or renamed Project in `category` gets: `name`, or `name-2` and so on. */

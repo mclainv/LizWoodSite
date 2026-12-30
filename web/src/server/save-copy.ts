@@ -88,5 +88,12 @@ const NEWEST = `withdrawn_at IS NULL ORDER BY number DESC LIMIT 1`
 /** The number of the copy the next build will show. */
 export const NEWEST_NUMBER = `(SELECT number FROM published WHERE ${NEWEST})`
 
+/**
+ * The rows of `table` on the site or about to be: in the copy that is live, whose
+ * number is parameter `live`, or in the newest. For `FROM`: `shown.value` is one row.
+ */
+export const onSite = (table: 'project' | 'forward', live: number) => `published, json_each(published.site, '$.${table}') AS shown
+  WHERE (published.number = ?${live} OR published.number = ${NEWEST_NUMBER})`
+
 /** The copy every build shows. */
 export const NEWEST_COPY = `SELECT number, site FROM published WHERE ${NEWEST}`

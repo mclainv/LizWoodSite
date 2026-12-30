@@ -1,7 +1,7 @@
 import { changeDraft, reasonOf, refuseIf } from './change-draft.ts'
 import type { Row, RunBatch, Statement } from './database.ts'
 import { insertFrom, jsonRows, type Table } from './draft-tables.ts'
-import { NEWEST_NUMBER } from './save-copy.ts'
+import { onSite } from './save-copy.ts'
 
 // Removing and restoring. One row of `removal` holds everything a removal took,
 // by table, and the database moves it both ways in one transaction.
@@ -64,8 +64,7 @@ const LAST_IN_GALLERY = `SELECT 'This is the only thing in the Gallery of ' || p
   FROM gallery_entry g JOIN project p ON p.id = g.project_id
   WHERE g.id = ?1
     AND NOT EXISTS (SELECT 1 FROM gallery_entry WHERE project_id = p.id AND id <> g.id)
-    AND EXISTS (SELECT 1 FROM published, json_each(published.site, '$.project') AS it
-      WHERE (published.number = ?2 OR published.number = ${NEWEST_NUMBER}) AND json_extract(it.value, '$.id') = p.id)`
+    AND EXISTS (SELECT 1 FROM ${onSite('project', 2)} AND json_extract(shown.value, '$.id') = p.id)`
 
 /** Takes something out of the Draft and into Recently removed. A Project takes what opens it with it. */
 export async function remove(
