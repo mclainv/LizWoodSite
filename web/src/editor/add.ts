@@ -1,7 +1,8 @@
 import { clampToBoard, DESKTOP_BOARD, PHONE_WIDTH, type Point } from '../board/coordinates.ts'
 import type { ArrangementName, Piece } from '../content/board.ts'
 import type { ReadyFile } from '../server/editor-data.ts'
-import { piecesOn } from './desk.ts'
+import { piecesOn, type DeskPiece } from './desk.ts'
+import type { Edits } from './edits.ts'
 import { waitingSpot } from './waiting.ts'
 import type { Draft } from './what-changed.ts'
 
@@ -23,11 +24,10 @@ export function newPiece(
 ): Rows {
   const id = crypto.randomUUID()
   const pieces = piecesOn(draft, ready, board)
-  const arrows = new Set(ready.filter((one) => one.ready === 'arrow').map((one) => one.file))
   const its = { kind, picture: file, opens: { project: null, board: null, url: null } }
 
   const place = (arrangement: ArrangementName) => {
-    const free = waitingSpot(pieces, arrangement, its, ({ picture }) => arrows.has(picture.file))
+    const free = waitingSpot(pieces, arrangement, its, isArrow(ready))
     const size = arrangement === 'desktop' ? DESKTOP_BOARD : { width: PHONE_WIDTH, height: Infinity }
     const width = kind === 'decoration' ? usualWidth(draft, file.id, arrangement) : free.width
     const where = arrangement === view && at ? clampToBoard(at, size) : free
@@ -45,6 +45,26 @@ export function newPiece(
     }],
     placement: views.map(place),
   }
+}
+
+/**
+ * Has a piece open something else. Where it is still Waiting, it goes to wait
+ * beside what opens the same.
+ */
+export function openInstead(piece: DeskPiece, opens: DeskPiece['opens'], pieces: DeskPiece[], ready: ReadyFile[]): Edits {
+  const others = pieces.filter(({ id }) => id !== piece.id)
+  const placement = piece.waiting.map((arrangement) => {
+    const { x, y, width, rotation } = waitingSpot(others, arrangement, { ...piece, opens }, isArrow(ready))
+    return { piece_id: piece.id, arrangement, x, y, width, rotation }
+  })
+  const change = { id: piece.id, link_project_id: opens.project, link_board: opens.board, link_url: opens.url }
+  return { change: { piece: [change], ...(placement.length > 0 && { placement }) } }
+}
+
+/** Arrows point at things, so nothing is to cover them. */
+function isArrow(ready: ReadyFile[]) {
+  const files = new Set(ready.filter((one) => one.ready === 'arrow').map((one) => one.file))
+  return ({ picture }: DeskPiece) => files.has(picture.file)
 }
 
 const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1]

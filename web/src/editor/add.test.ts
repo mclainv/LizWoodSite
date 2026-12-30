@@ -1,7 +1,10 @@
 import { expect, test } from 'vitest'
 import { draft as rows } from '../../test-site/draft.ts'
 import type { ReadyFile } from '../server/editor-data.ts'
-import { newPiece } from './add.ts'
+import { newPiece, openInstead } from './add.ts'
+import { applyEdits } from './apply-edits.ts'
+import { frameOf, piecesOn } from './desk.ts'
+import { framesTouch } from './geometry.ts'
 import type { Draft } from './what-changed.ts'
 
 const draft: Draft = { shape: 1, ...rows }
@@ -42,4 +45,19 @@ test('a star is only in the view she is working in, as large as that star is els
   const like = draft.placement.find((p) => p.arrangement === 'desktop' && draft.piece.some((q) => q.id === p.piece_id && q.media_id === 'star'))!
   expect(made.placement[0]).toMatchObject({ arrangement: 'desktop', width: like.width, waiting: 0 })
   expect(add({ kind: 'decoration', file: file('star'), view: 'phone' }).placement[0]).toMatchObject({ arrangement: 'phone' })
+})
+
+test('told what it opens while it waits, it goes to wait beside that', () => {
+  const { media, piece, placement } = add({ board: 'puppets' })
+  const { id } = piece[0]!
+  const before = applyEdits({ ...draft, media: [...draft.media, ...media] }, { add: { piece, placement } })
+  const pieces = piecesOn(before, ready, 'puppets')
+  const boats = pieces.find((one) => one.id === 'puppets-boats')!
+  const edits = openInstead(pieces.find((one) => one.id === id)!, boats.opens, pieces, ready)
+  const after = piecesOn(applyEdits(before, edits), ready, 'puppets').find((one) => one.id === id)!
+  expect(after.opens).toEqual(boats.opens)
+  expect(after.waiting).toEqual(['phone'])
+  expect(framesTouch(frameOf(after, 'phone', 'piece'), frameOf(boats, 'phone', 'piece'))).toBe(true)
+  // Where she has placed it, it stays.
+  expect(after.spots.desktop).toEqual(pieces.find((one) => one.id === id)!.spots.desktop)
 })
