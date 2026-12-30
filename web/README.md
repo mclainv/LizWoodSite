@@ -64,7 +64,7 @@ There are three kinds, told apart by file name:
 3. **Reading.** `siteFrom()` in `src/content/published-copy.ts` turns the copy into the site, and stops the build if anything in it is missing or misplaced.
 4. **Showing.** Pages import `src/content/site.ts`. Each Board and each Project's Gallery is a file of its own, downloaded when it is opened. The build also writes the forwards (`_redirects`) and `published.json`, the number of the copy that is live.
 
-Every write to the Draft goes through `changeDraft()` (`src/server/change-draft.ts`), which counts it, so publishing and discarding can refuse a Draft that has changed since it was shown. `src/server/draft-tables.ts` holds the tables' column lists: a new column that a copy should hold goes there.
+Every write to the Draft goes through `changeDraft()` (`src/server/change-draft.ts`), which counts it and answers with the new version, so publishing and discarding can refuse a Draft that has changed since it was shown. `src/server/draft-tables.ts` holds the tables' column lists: a new column that a copy should hold goes there.
 
 Home, About and the Categories are not in the database: they are in `src/content/fixed-pages.ts`, with their pictures in `public/`. A Category has two sorts of lettering: `titlePicture`, for the Project pages, and `menuPicture`, for the paper menu.
 
@@ -80,6 +80,19 @@ One public page replaces another with "Unpinned" (`src/unpinned/`): the pictures
 - **It never holds the visitor up.** The new page works from the start. A press, another change, a scroll or a new width ends the motion at once, and with reduced motion the page simply changes.
 - **It makes use of the wait.** What leaves falls at once, and each of the next page's pictures is pinned on when it has arrived, whatever the others do. One that takes over 5 seconds shows when it comes, without motion.
 - **Which Item becomes the first picture** (`pairOf`): the one pressed, else one showing the same file, else one of much the same shape, the same words deciding between several.
+
+## Saving to the Draft
+
+The Editor sends `Edits` (`src/editor/edits.ts`): new rows whole, and for rows already there only the columns that change. `saveEdits()` (`src/server/save-edits.ts`) saves them all or not at all.
+
+- **Two people at once.** The last change wins, column by column. An answer whose version is more than one above the last one seen means that someone else changed something too.
+- **Sending again is harmless**, so a save whose answer never came can simply be repeated. The Editor makes the ids of new things itself.
+- **What was already removed** by someone else is listed in `gone`, and the rest is saved.
+- **`{ refused }` and an error differ.** A refusal is worded for Liz and will be the same next time. After an error it is worth trying again.
+- **What the tables can't insist on** is checked here: a Decoration is on one Arrangement and anything else on both, Boards exist, videos stay in Galleries, and a Project on the site keeps its title picture and its Description.
+- **Making a Project or moving it** gives it an address, so those are functions of their own (`src/server/project.ts`). Renaming is an ordinary edit and leaves the address alone.
+
+`src/server/input.ts` says which columns can be sent at all, and checks what is in them.
 
 ## Publishing and what surrounds it
 
