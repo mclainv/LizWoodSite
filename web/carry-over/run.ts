@@ -35,7 +35,12 @@ const boards = Object.fromEntries(
     { desktop: read(`${board}.json`), phone: read(`${board}.phone.json`) },
   ]),
 ) as OldSite['boards']
-const old: OldSite = { boards, projects: oldProjects(files.names), pins: files.names.filter((name) => /^tapes\//i.test(name)) }
+const inFolder = (folder: RegExp) => files.names.filter((name) => folder.test(name))
+const old: OldSite = {
+  boards,
+  projects: oldProjects(files.names),
+  ready: { pin: inFolder(/^tapes\//i), star: inFolder(/^stars\//i), arrow: inFolder(/^arrows\//i) },
+}
 
 const items = Object.values(boards).flatMap(({ desktop }) => desktop.draggableImages)
 const fixtures = Object.values(boards).flatMap(({ desktop }) => desktop.fixedImages)
@@ -47,7 +52,7 @@ const paths = new Set(
     ...Object.values(boards).flatMap(({ phone }) => phone.nodes.flatMap(({ picture }) => picture ?? [])),
     ...old.projects.flatMap(({ title, description, gallery }) => [title, description, ...gallery]),
     ...Object.keys(words.pictures),
-    ...old.pins,
+    ...Object.values(old.ready).flat(),
   ].map(fileOf),
 )
 const stored = new Map<string, StoredFile>()
