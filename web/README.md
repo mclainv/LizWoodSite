@@ -66,7 +66,7 @@ There are three kinds, told apart by file name:
 
 Every write to the Draft goes through `changeDraft()` (`src/server/change-draft.ts`), which counts it and answers with the new version, so publishing and discarding can refuse a Draft that has changed since it was shown. `src/server/draft-tables.ts` holds the tables' column lists: a new column that a copy should hold goes there.
 
-**The ready-made files** are the ones the Editor offers, for now the 25 Pins. `media.ready` marks them, and the daily job leaves them alone even when nothing uses them.
+**The ready-made files** are the ones the Editor offers: 25 Pins, 14 stars and 2 arrows. `media.ready` marks them, and the daily job leaves them alone even when nothing uses them.
 
 Home, About and the Categories are not in the database: they are in `src/content/fixed-pages.ts`, with their pictures in `public/`. A Category has two sorts of lettering: `titlePicture`, for the Project pages, and `menuPicture`, for the paper menu.
 
@@ -107,6 +107,9 @@ The Editor sends `Edits` (`src/editor/edits.ts`): new rows whole, and for rows a
 | A Board's pieces: what is under a point, moving, restacking. Each change answers with its `Edits` | `desk.ts` |
 | The sums for moving, resizing, turning and pinching | `geometry.ts` |
 | Mouse, trackpad and fingers | `useHands.ts`, `useZoom.ts` |
+| What can be added, and the rows of a new piece | `AddSheet.tsx`, `add.ts` |
+| Where a new piece waits | `waiting.ts` |
+| Looks at a picture and sends it | `picture.ts` |
 | One Arrangement, drawn with the site's own `BoardPiece`, and the handles over it | `Stage.tsx` |
 
 - **Nothing changed is lost quietly.** A change stays queued until the site answers for it, and is tried again until then. The words beside Publish say so, and closing the tab asks first.
@@ -114,7 +117,17 @@ The Editor sends `Edits` (`src/editor/edits.ts`): new rows whole, and for rows a
 - **One gesture is one step of undo.** Until it ends, only the piece it is about is drawn again.
 - **The drawing is `inert`.** Presses are matched to pieces by sums and by the see-through parts of the pictures (`seen.ts`), not by the browser, because pictures overlap.
 
-`e2e/desk.spec.ts` and `e2e/desk-touch.spec.ts` play the server themselves (`e2e/desk.ts`), so each test has a Draft of its own. `e2e/editor.spec.ts` uses the real one.
+### Adding to a Board
+
+A new picture is placed in the view Liz is working in and waits in the other, at a spot worked out once and stored: beside an Item that opens the same thing, hiding at most a fifth of any Item and nothing of a Label or an arrow, and otherwise on free paper or at the foot of a phone Board. While it waits, choosing what it opens moves it beside that.
+
+- **The upload** is `PUT /edit/files/<id>` (`src/server/upload.ts`), behind the same login. It isn't a server function, because those read all they are sent first, and a Worker has 10 ms. The file goes to the bucket unread, and the browser says how large the picture is and where it is see-through.
+- **The browser makes the id**, so sending a picture again is harmless.
+- **The row goes in before the file.** A picture that never arrived, or was never used, is cleared out by the daily job after 30 days.
+- **What is taken** is in `accepted.ts`: JPEG, PNG and WebP up to 30 MB. An iPhone turns its own photos into JPEGs, because the button asks for those by name. A HEIC file from a computer is refused with a reason.
+- **Undoing an addition is a removal**, so the piece is then in Recently removed.
+
+`e2e/desk.spec.ts`, `e2e/add.spec.ts` and `e2e/desk-touch.spec.ts` play the server themselves (`e2e/desk.ts`), so each test has a Draft of its own. `e2e/editor.spec.ts` uses the real one.
 
 ## Publishing and what surrounds it
 
