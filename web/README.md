@@ -66,7 +66,7 @@ There are three kinds, told apart by file name:
 
 Every write to the Draft goes through `changeDraft()` (`src/server/change-draft.ts`), which counts it and answers with the new version, so publishing and discarding can refuse a Draft that has changed since it was shown. `src/server/draft-tables.ts` holds the tables' column lists: a new column that a copy should hold goes there.
 
-**The ready-made files** are the ones the Editor offers, for now the 26 Pins. `media.ready` marks them, and the daily job leaves them alone even when nothing uses them.
+**The ready-made files** are the ones the Editor offers, for now the 25 Pins. `media.ready` marks them, and the daily job leaves them alone even when nothing uses them.
 
 Home, About and the Categories are not in the database: they are in `src/content/fixed-pages.ts`, with their pictures in `public/`. A Category has two sorts of lettering: `titlePicture`, for the Project pages, and `menuPicture`, for the paper menu.
 
