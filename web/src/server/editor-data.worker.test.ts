@@ -24,6 +24,23 @@ test('the Draft comes with its version and what the Unfinished Projects hold', a
   expect(data.draft.media.map((m) => m.id)).toHaveLength(17)
 })
 
+test('the ready-made files come with it, used or not, and never become part of a copy', async () => {
+  await run([
+    { sql: `UPDATE media SET ready = 'pin' WHERE id = 'pink-pin'` },
+    { sql: `INSERT INTO media (id, file, width, height, ready) VALUES ('tape', 'pins/tape.png', 30, 10, 'pin')` },
+  ])
+  const { ready, draft } = await read(null)
+  expect(ready).toEqual([
+    { id: 'pink-pin', file: 'pins/pink-pin.png', kind: 'image', width: 16, height: 16, ready: 'pin' },
+    { id: 'tape', file: 'pins/tape.png', kind: 'image', width: 30, height: 10, ready: 'pin' },
+  ])
+  expect(draft.media.map((m) => m.id)).not.toContain('tape')
+  await save()
+  expect((await read(1)).live?.site.media.find((m) => m.id === 'pink-pin')).toEqual({
+    id: 'pink-pin', file: 'pins/pink-pin.png', kind: 'image', width: 16, height: 16,
+  })
+})
+
 test('the live copy comes with it, not just the newest, and how that one is doing', async () => {
   await save()
   await run([{ sql: `UPDATE piece SET alt = 'second' WHERE id = 'home-moon'` }])

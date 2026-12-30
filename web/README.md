@@ -66,6 +66,8 @@ There are three kinds, told apart by file name:
 
 Every write to the Draft goes through `changeDraft()` (`src/server/change-draft.ts`), which counts it and answers with the new version, so publishing and discarding can refuse a Draft that has changed since it was shown. `src/server/draft-tables.ts` holds the tables' column lists: a new column that a copy should hold goes there.
 
+**The ready-made files** are the ones the Editor offers, for now the 26 Pins. `media.ready` marks them, and the daily job leaves them alone even when nothing uses them.
+
 Home, About and the Categories are not in the database: they are in `src/content/fixed-pages.ts`, with their pictures in `public/`. A Category has two sorts of lettering: `titlePicture`, for the Project pages, and `menuPicture`, for the paper menu.
 
 **A video** of a Gallery is shown as `<video preload="metadata">` with `#t=0.001` on its address, so that phones draw a still frame. Nothing makes the still in advance: the browser fetches the start of the file and its index to draw it, which for the 92 MB video is a few MB. An MP4 with its index at the front would cost less.
@@ -88,7 +90,7 @@ The Editor sends `Edits` (`src/editor/edits.ts`): new rows whole, and for rows a
 - **Two people at once.** The last change wins, column by column. An answer whose version is more than one above the last one seen means that someone else changed something too.
 - **Sending again is harmless**, so a save whose answer never came can simply be repeated. The Editor makes the ids of new things itself.
 - **What was already removed** by someone else is listed in `gone`, and the rest is saved.
-- **`{ refused }` and an error differ.** A refusal is worded for Liz and will be the same next time. After an error it is worth trying again.
+- **`{ refused }` and an error differ.** A refusal is worded for Liz and will be the same next time. After an error it is worth trying again. Removing and restoring answer in the same way.
 - **What the tables can't insist on** is checked here: a Decoration is on one Arrangement and anything else on both, Boards exist, videos stay in Galleries, and a Project on the site keeps its title picture and its Description.
 - **Making a Project or moving it** gives it an address, so those are functions of their own (`src/server/project.ts`). Renaming is an ordinary edit and leaves the address alone.
 

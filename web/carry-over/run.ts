@@ -35,7 +35,7 @@ const boards = Object.fromEntries(
     { desktop: read(`${board}.json`), phone: read(`${board}.phone.json`) },
   ]),
 ) as OldSite['boards']
-const old: OldSite = { boards, projects: oldProjects(files.names) }
+const old: OldSite = { boards, projects: oldProjects(files.names), pins: files.names.filter((name) => /^tapes\//i.test(name)) }
 
 const items = Object.values(boards).flatMap(({ desktop }) => desktop.draggableImages)
 const fixtures = Object.values(boards).flatMap(({ desktop }) => desktop.fixedImages)
@@ -47,6 +47,7 @@ const paths = new Set(
     ...Object.values(boards).flatMap(({ phone }) => phone.nodes.flatMap(({ picture }) => picture ?? [])),
     ...old.projects.flatMap(({ title, description, gallery }) => [title, description, ...gallery]),
     ...Object.keys(words.pictures),
+    ...old.pins,
   ].map(fileOf),
 )
 const stored = new Map<string, StoredFile>()
@@ -69,7 +70,8 @@ const count = (rows: DraftRows) => ({
   'Decorations on the phone': rows.placement.filter((p) => p.piece_id.endsWith('@phone')).length,
   Projects: rows.project.length,
   'Gallery images and videos': rows.gallery_entry.length,
-  files: rows.media.length,
+  // A copy leaves out the Pins that nothing uses.
+  files: rows.media.filter(({ id }) => JSON.stringify([rows.project, rows.gallery_entry, rows.piece, rows.placement]).includes(JSON.stringify(id))).length,
 })
 console.table(count(draft))
 const header = fixtures.filter(({ path }) => /explore|contact|lw-logo|site-credit/i.test(path)).length

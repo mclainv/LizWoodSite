@@ -76,6 +76,7 @@ const UNUSED = [
   `SELECT json_extract(it.value, '$.id') AS used FROM published, json_each(published.site, '$.media') AS it`,
 ]
   .map((uses) => `id NOT IN (SELECT used FROM (${uses}) WHERE used IS NOT NULL)`)
+  .concat('ready IS NULL')
   .join(' AND ')
 
 async function deleteUnusedFiles(run: RunBatch, media: R2Bucket, cutoff: string) {
