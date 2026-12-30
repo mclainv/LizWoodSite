@@ -1,13 +1,13 @@
 import type { Refused } from '../server/change-draft.ts'
-import type { Uploaded } from '../server/upload.ts'
-import { LARGEST_PICTURE, NOT_A_PICTURE, PICTURES, TOO_LARGE } from './accepted.ts'
+import { LARGEST_PICTURE, LARGEST_VIDEO, NOT_A_PICTURE, NOT_FOR_A_GALLERY, PICTURES, TOO_LARGE, VIDEO, VIDEO_TOO_LARGE } from './accepted.ts'
 
-// A picture from Liz's computer or phone: looked at in the browser, which is
-// fast enough for it, and sent as it is.
+// A picture or a video from Liz's computer or phone, looked at in the browser,
+// which is fast enough for it. It is sent as it is (send.ts).
 
 export type Chosen = {
   /** Made here, so that sending it again is harmless. */
   id: string
+  kind: 'image' | 'video'
   file: File
   width: number
   height: number
@@ -22,20 +22,47 @@ const FINE = 4
 const VISIBLE = 40
 
 const IPHONE_PHOTO = 'That is an iPhone photo (HEIC), which not every browser can show. Add it from the iPhone, or save it as a JPEG first.'
+const NOT_MP4 = 'The Gallery takes video as MP4 only, and iPhones record in another form (MOV). The developer can turn it into one.'
 
-export async function lookAt(file: File): Promise<Chosen | Refused> {
+/** `videos`: whether it may be one, as only a Gallery can hold. */
+export async function lookAt(file: File, { videos }: { videos: boolean }): Promise<Chosen | Refused> {
   if (/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name)) return { refused: IPHONE_PHOTO }
-  if (!Object.hasOwn(PICTURES, file.type)) return { refused: NOT_A_PICTURE }
+  if (videos && file.type.startsWith('video/')) return lookAtVideo(file)
+  if (!Object.hasOwn(PICTURES, file.type)) return { refused: videos ? NOT_FOR_A_GALLERY : NOT_A_PICTURE }
   if (file.size > LARGEST_PICTURE) return { refused: TOO_LARGE }
   const address = URL.createObjectURL(file)
   try {
     const image = await opened(address)
     // Turned the way it is shown, as a phone's photos often aren't in the file.
     const { naturalWidth: width, naturalHeight: height } = image
-    return { id: crypto.randomUUID(), file, width, height, visible: file.type === 'image/jpeg' ? null : seenIn(image) }
+    return { id: crypto.randomUUID(), kind: 'image', file, width, height, visible: file.type === 'image/jpeg' ? null : seenIn(image) }
   } catch {
     return { refused: 'That file could not be opened as a picture.' }
   } finally {
+    URL.revokeObjectURL(address)
+  }
+}
+
+async function lookAtVideo(file: File): Promise<Chosen | Refused> {
+  if (file.type !== VIDEO) return { refused: NOT_MP4 }
+  if (file.size > LARGEST_VIDEO) return { refused: VIDEO_TOO_LARGE }
+  const address = URL.createObjectURL(file)
+  const video = document.createElement('video')
+  try {
+    await new Promise((resolve, reject) => {
+      video.onloadedmetadata = resolve
+      video.onerror = reject
+      video.preload = 'metadata'
+      video.src = address
+    })
+    const { videoWidth: width, videoHeight: height } = video
+    // Sound alone has no size, and neither has a kind of video this browser can't show.
+    if (!width || !height) throw new Error('No picture.')
+    return { id: crypto.randomUUID(), kind: 'video', file, width, height, visible: null }
+  } catch {
+    return { refused: 'That file could not be opened as a video.' }
+  } finally {
+    video.removeAttribute('src')
     URL.revokeObjectURL(address)
   }
 }
@@ -72,25 +99,4 @@ export function mapOf(pixels: Uint8ClampedArray, w: number, h: number, fine: num
   if (seen.size === w * h) return null
   for (const cell of seen) bytes[cell >> 3]! |= 128 >> (cell & 7)
   return JSON.stringify({ w, h, cells: btoa(String.fromCharCode(...bytes)) })
-}
-
-/** `onShare` hears how much of it has gone, from 0 to 1. Throws if it did not arrive. */
-export function send({ id, file, width, height, visible }: Chosen, onShare: (share: number) => void): Promise<Uploaded | Refused> {
-  const about = new URLSearchParams({ name: file.name, width: String(width), height: String(height), ...(visible && { visible }) })
-  return new Promise((resolve, reject) => {
-    const lost = () => reject(new Error('It did not arrive.'))
-    // fetch() can't say how far it is.
-    const request = new XMLHttpRequest()
-    request.open('PUT', `/edit/files/${id}?${about}`)
-    request.setRequestHeader('content-type', file.type)
-    request.responseType = 'json'
-    request.upload.onprogress = ({ loaded, total }) => onShare(loaded / total)
-    request.onerror = lost
-    request.onload = () => {
-      const answer = request.response as Uploaded | Refused | null
-      if (request.status === 200 && answer && ('file' in answer || 'refused' in answer)) resolve(answer)
-      else lost()
-    }
-    request.send(file)
-  })
 }
