@@ -1,6 +1,6 @@
 import { DESKTOP_BOARD, phoneHeight, PHONE_WIDTH, type Point } from '../board/coordinates.ts'
 import type { ArrangementName, Spot } from '../content/board.ts'
-import { frameOf, type DeskPiece, type Seen } from './desk.ts'
+import { frameOf, type DeskPiece } from './desk.ts'
 import { boxOf, type Box, type Frame } from './geometry.ts'
 
 // Where a new piece waits until Liz places it. Worked out once, when it is
@@ -29,14 +29,14 @@ type New = Pick<DeskPiece, 'kind' | 'picture' | 'opens'>
  */
 export function waitingSpot(
   pieces: DeskPiece[], arrangement: ArrangementName, { kind, picture, opens }: New,
-  { seen = () => true, isKept = () => false }: { seen?: Seen; isKept?: (piece: DeskPiece) => boolean } = {},
+  isKept: (piece: DeskPiece) => boolean = () => false,
 ): Spot {
   const here = pieces.filter((piece) => piece.spots[arrangement])
   const items = here
     .filter((piece) => piece.kind === 'item')
     .sort((a, b) => a.spots[arrangement]!.stack - b.spots[arrangement]!.stack)
-    .map((piece) => ({ piece, frame: frameOf(piece, arrangement, 'piece') }))
-  const beside = items.filter(({ piece }) => opensSame(piece.opens, opens))
+    .map((piece) => ({ opens: piece.opens, frame: frameOf(piece, arrangement, 'piece') }))
+  const beside = items.filter((item) => opensSame(item.opens, opens))
 
   const foot = phoneHeight(here) - phoneHeight([])
   const room: Box = arrangement === 'desktop'
@@ -46,10 +46,9 @@ export function waitingSpot(
 
   // What each square shows: 0 is paper, and otherwise the topmost Item, from 1.
   const top = new Int16Array(grid.size)
-  items.forEach(({ piece, frame }, i) => {
-    const near = { x: 0, y: 0 }
-    grid.each(frame, (cell, at) => {
-      if (seen(piece.id, at, near)) top[cell] = i + 1
+  items.forEach(({ frame }, i) => {
+    grid.each(frame, (cell) => {
+      top[cell] = i + 1
     })
   })
   const visible = new Uint32Array(items.length + 1)
@@ -145,7 +144,7 @@ function gridFor(room: Box) {
   return {
     size: columns * rows,
     /** Every square whose middle is on `frame`, until `visit` answers false. Answers whether none did. */
-    each(frame: Frame, visit: (cell: number, at: Point) => boolean | void): boolean {
+    each(frame: Frame, visit: (cell: number) => boolean | void): boolean {
       const { left, top, right, bottom } = boxOf(frame)
       const angle = (frame.rotation * Math.PI) / 180
       const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
@@ -154,7 +153,7 @@ function gridFor(room: Box) {
           const [dx, dy] = [(column + 0.5) * CELL - frame.x, (row + 0.5) * CELL - frame.y]
           const at = { x: (dx * cos + dy * sin) / frame.width + 0.5, y: (dy * cos - dx * sin) / frame.height + 0.5 }
           if (at.x < 0 || at.x > 1 || at.y < 0 || at.y > 1) continue
-          if (visit(row * columns + column, at) === false) return false
+          if (visit(row * columns + column) === false) return false
         }
       }
       return true
