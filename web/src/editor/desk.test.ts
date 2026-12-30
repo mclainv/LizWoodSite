@@ -38,11 +38,12 @@ test('a Pin just chosen from the ready-made ones is found, though the Draft did 
 test('a moved piece is shown, and saved, in one Arrangement, and is no longer Waiting there', () => {
   const boats = find(piecesOn(draft, [], 'puppets'), 'puppets-boats')
   const frame = { ...frameOf(boats, 'phone', 'piece'), x: 100.123, y: 5000.456, rotation: 3.14159 }
+  // Its width stays as it is, and so is left to whoever else may be changing it.
   const move = moveTo(boats, 'phone', 'piece', frame)
   expect(withMove(boats, move).spots.phone).toMatchObject({ x: 100.12, y: 5000.46, rotation: 3.14, width: 230 })
   expect(withMove(boats, move).spots.desktop).toBe(boats.spots.desktop)
   expect(move.edits).toEqual({
-    change: { placement: [{ piece_id: 'puppets-boats', arrangement: 'phone', x: 100.12, y: 5000.46, width: 230, rotation: 3.14, waiting: 0 }] },
+    change: { placement: [{ piece_id: 'puppets-boats', arrangement: 'phone', x: 100.12, y: 5000.46, rotation: 3.14, waiting: 0 }] },
   })
   const after = applyEdits(draft, move.edits)
   expect(find(piecesOn(after, [], 'puppets'), 'puppets-boats')).toEqual(withMove(boats, move))

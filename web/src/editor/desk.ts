@@ -93,10 +93,16 @@ export function moveTo(piece: DeskPiece, arrangement: ArrangementName, part: Par
     const change = { id, pin_x: pin.x, pin_y: pin.y, pin_width: pin.width, pin_rotation: pin.rotation }
     return { id, pin, edits: { change: { piece: [change] } } }
   }
+  const from = frameOf(piece, arrangement, 'piece')
   // A phone Board follows its lowest piece down.
   const board = arrangement === 'desktop' ? DESKTOP_BOARD : { width: PHONE_WIDTH, height: Infinity }
   const centre = clampToBoard(to, board)
-  const spot = { x: round(centre.x, 2), y: round(centre.y, 2), width: round(to.width, 2), rotation: round(to.rotation, 2) }
+  // Only what changes, so that someone else can be changing the rest.
+  const spot = {
+    ...((to.x !== from.x || to.y !== from.y) && { x: round(centre.x, 2), y: round(centre.y, 2) }),
+    ...(to.width !== from.width && { width: round(to.width, 2) }),
+    ...(to.rotation !== from.rotation && { rotation: round(to.rotation, 2) }),
+  }
   return {
     id,
     spots: { [arrangement]: spot },
