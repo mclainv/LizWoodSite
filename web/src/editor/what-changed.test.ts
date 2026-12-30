@@ -70,13 +70,13 @@ test('Projects new, removed, renamed, moved, and with a changed Gallery or Descr
     Object.assign(project(d, 'p-harbor'), { title_media_id: 'moon', description_media_id: 'moon', description_text: 'Lit.' })
   })
   expect(projects).toEqual([
-    { name: 'Glass Harbor', what: ['new'], address: '/puppets/glass-harbor', was: null },
-    { name: 'Moth Parade', what: ['gallery'], address: '/puppets/moth-parade', was: null },
-    { name: "Night's Garden", what: ['title', 'description'], address: "/puppets/night's-garden", was: null },
-    { name: 'Tin Boats', what: ['renamed', 'address'], address: '/puppets/tin-boats', was: 'Paper Boats' },
+    { id: 'p-harbor', name: 'Glass Harbor', what: ['new'], address: '/puppets/glass-harbor', was: null },
+    { id: 'p-moth', name: 'Moth Parade', what: ['gallery'], address: '/puppets/moth-parade', was: null },
+    { id: 'p-garden', name: "Night's Garden", what: ['title', 'description'], address: "/puppets/night's-garden", was: null },
+    { id: 'p-boats', name: 'Tin Boats', what: ['renamed', 'address'], address: '/puppets/tin-boats', was: 'Paper Boats' },
   ])
   expect(changes((d) => void (d.project = d.project.filter((p) => p.id !== 'p-garden'))).projects)
-    .toEqual([{ name: "Night's Garden", what: ['removed'], address: "/puppets/night's-garden", was: null }])
+    .toEqual([{ id: 'p-garden', name: "Night's Garden", what: ['removed'], address: "/puppets/night's-garden", was: null }])
 })
 
 test('a Gallery renumbered in the same order has not changed', () => {
@@ -85,7 +85,7 @@ test('a Gallery renumbered in the same order has not changed', () => {
 
 test('a live Project that became Unfinished would leave the site, with what opens it', () => {
   const found = changes((d) => void (project(d, 'p-boats').title_media_id = null))
-  expect(found.projects).toEqual([{ name: 'Paper Boats', what: ['removed'], address: '/puppets/paper-boats', was: null }])
+  expect(found.projects).toEqual([{ id: 'p-boats', name: 'Paper Boats', what: ['removed'], address: '/puppets/paper-boats', was: null }])
   expect(found.boards).toEqual([{ board: 'puppets', moved: none, changed: 0, added: 0, removed: 1 }])
 })
 
