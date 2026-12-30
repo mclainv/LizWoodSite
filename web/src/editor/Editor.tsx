@@ -97,7 +97,7 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
   }, [keeper])
 
   const isUploading = (elsewhere: boolean) =>
-    [...going].some(([where, { at }]) => at > 0 && !(elsewhere && place.project && where.startsWith(place.project)))
+    [...going].some(([where, { at }]) => at > 0 && !(elsewhere && place.project && where.startsWith(`${place.project} `)))
   const unsaved = kept.saving !== 'saved' || isUploading(false)
   useEffect(() => {
     if (!unsaved) return

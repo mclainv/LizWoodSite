@@ -1040,6 +1040,10 @@
   display: grid;
   gap: 7px;
   align-content: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .half .field {

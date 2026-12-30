@@ -183,11 +183,11 @@ export function OneProject({ keeper, kept: { data }, project, uploads, view, onP
 /** One of the two pictures of Liz's own lettering, on the site's paper. */
 function Lettered({ label, file, children }: { label: string; file: File | undefined; children: React.ReactNode }) {
   return (
-    <div className={styles.half}>
+    <fieldset className={styles.half} aria-label={label}>
       <span className={styles.label}>{label}</span>
       <div className={styles.paper}>{file ? <img {...sized(file, '400px')} alt="" draggable={false} /> : <p>Nothing here yet</p>}</div>
       {children}
-    </div>
+    </fieldset>
   )
 }
 
