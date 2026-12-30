@@ -62,8 +62,9 @@ test('a removed Project takes its Gallery, its old addresses and what opens it',
 })
 
 test('each removal and restore counts as a change to the Draft', async () => {
-  const { removal } = await take('piece', 'home-moon')
-  await restore(run, removal)
+  const { removal, version: afterRemoving } = await take('piece', 'home-moon')
+  expect(afterRemoving).toBe(1)
+  expect(await restore(run, removal)).toEqual({ version: 2 })
   expect(await version()).toBe(2)
 })
 

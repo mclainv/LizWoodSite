@@ -61,7 +61,7 @@ export async function saveCopy(
 ): Promise<{ number: number }> {
   const slugs = JSON.stringify(categories.map(({ slug }) => slug))
   try {
-    const [saved] = await changeDraft(run, [
+    const { rows } = await changeDraft(run, [
       {
         // With a problem there is no site to save, and the column's NOT NULL undoes the whole batch.
         sql: `INSERT INTO published (published_by, started_at, site)
@@ -71,7 +71,7 @@ export async function saveCopy(
       },
       { sql: `UPDATE removal SET off_site_at = datetime('now') WHERE off_site_at IS NULL` },
     ])
-    return { number: Number(saved?.[0]?.number) }
+    return { number: Number(rows[0]?.[0]?.number) }
   } catch (reason) {
     if (await reasonOf(run, CHANGED, [version])) {
       throw new Error('Not saved: the Draft has changed since it was read.', { cause: reason })

@@ -3,10 +3,15 @@ import type { Row, RunBatch, Statement } from './database.ts'
 // Everything that writes to the Draft comes through here, so that its version
 // can be trusted: two people looking at the same number see the same Draft.
 
-/** Runs statements that change the Draft, and counts the change. All of it happens, or none. */
-export async function changeDraft(run: RunBatch, statements: Statement[]): Promise<Row[][]> {
-  const results = await run([...statements, { sql: 'UPDATE draft SET version = version + 1' }])
-  return results.slice(0, -1)
+/**
+ * Runs statements that change the Draft, and counts the change. All of it
+ * happens, or none. Answers with each statement's rows and the Draft's new
+ * version: whoever read the one before it knows that nobody else changed
+ * anything meanwhile.
+ */
+export async function changeDraft(run: RunBatch, statements: Statement[]): Promise<{ version: number; rows: Row[][] }> {
+  const rows = await run([...statements, { sql: 'UPDATE draft SET version = version + 1 RETURNING version' }])
+  return { version: Number(rows.pop()?.[0]?.version), rows }
 }
 
 /**
