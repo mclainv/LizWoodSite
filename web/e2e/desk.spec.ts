@@ -104,6 +104,22 @@ test('Escape gives up a drag', async ({ page }) => {
   expect(server.saves).toBe(0)
 })
 
+test('the handles are over every picture', async ({ page }) => {
+  await openDesk(page)
+  await click(page, 'desktop', 420, 400)
+  // The moon covers this corner of the moths.
+  const { x, y } = await handle(page, 'bottom right')
+  const top = await page.evaluate(
+    ([x, y]) => {
+      // What is inert is passed over, so it would not count as being on top.
+      for (const board of document.querySelectorAll<HTMLElement>('[data-board]')) board.inert = false
+      return document.elementFromPoint(x!, y!)?.getAttribute('data-handle')
+    },
+    [x, y],
+  )
+  expect(top).toBe('bottom right')
+})
+
 test('a second press on the same spot reaches what is underneath', async ({ page }) => {
   await openDesk(page)
   // Where the moon covers the moths.
@@ -160,6 +176,18 @@ test('what a piece opens and its description are kept', async ({ page }) => {
   await expect(page.getByRole('toolbar', { name: 'Moths made of paper' })).toBeVisible()
   await page.getByRole('button', { name: 'Opens' }).click()
   await expect(page.getByRole('combobox')).toHaveValue('project p-boats')
+})
+
+test('Escape leaves the description, keeping what was typed, and then the piece', async ({ page }) => {
+  await openDesk(page)
+  await click(page, 'desktop', 420, 400)
+  await page.getByRole('button', { name: 'Describe' }).click()
+  await page.getByRole('textbox').fill('Moths made of paper')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('textbox')).toHaveCount(0)
+  await expect(page.getByRole('toolbar', { name: 'Moths made of paper' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator(picked)).toHaveCount(0)
 })
 
 test('a piece that is Waiting on the phone says so, until it is moved there', async ({ page }) => {

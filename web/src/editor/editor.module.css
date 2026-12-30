@@ -366,6 +366,8 @@
 .board {
   position: absolute;
   inset: 0;
+  /* The pieces' stack numbers count in here only: everything laid over the Board is over all of them. */
+  isolation: isolate;
   overflow: hidden;
   background: #ece5d8 url('../assets/paper.jpg') center / cover;
   box-shadow: 0 2px 26px rgb(30 20 10 / 0.2);
