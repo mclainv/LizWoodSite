@@ -25,6 +25,7 @@ export function AddSheet({ title, ready, small, onAdd, onClose }: {
   onClose: () => void
 }) {
   const sheet = useRef<HTMLDialogElement>(null)
+  const input = useRef<HTMLInputElement>(null)
   const [kind, setKind] = useState<Piece['kind']>('item')
   const [sending, setSending] = useState<Sending>()
   const busy = sending !== undefined && 'share' in sending
@@ -33,6 +34,8 @@ export function AddSheet({ title, ready, small, onAdd, onClose }: {
   useEffect(() => {
     open.current = true
     sheet.current!.showModal()
+    // Not the cross, which comes first.
+    input.current!.focus()
     return () => {
       open.current = false
     }
@@ -84,6 +87,7 @@ export function AddSheet({ title, ready, small, onAdd, onClose }: {
         </div>
         <label className={`${styles.button} ${styles.main} ${styles.choose}`} data-busy={busy || undefined}>
           <input
+            ref={input}
             type="file"
             // By name, so that an iPhone turns its own photos into JPEGs.
             accept={Object.keys(PICTURES).join(',')}

@@ -14,6 +14,7 @@ const isSmall = (page: Page) => page.viewportSize()!.width < 700
 test('a picture goes up with its size and where it shows, and is picked where it was put', async ({ page }) => {
   const server = await openDesk(page)
   await openSheet(page)
+  await expect(sheet(page).getByLabel('Choose a picture')).toBeFocused()
   await choose(page, moon)
   await expect(sheet(page)).toHaveCount(0)
   const [url] = server.uploads

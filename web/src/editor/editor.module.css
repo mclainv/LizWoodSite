@@ -786,7 +786,7 @@
   cursor: inherit;
 }
 
-.choose:focus-within {
+.choose:has(:focus-visible) {
   outline: 2.5px solid var(--accent);
   outline-offset: 2px;
 }
