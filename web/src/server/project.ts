@@ -1,5 +1,5 @@
 import { freeAddress } from './address.ts'
-import { changeDraft } from './change-draft.ts'
+import { changeDraft, type Refused } from './change-draft.ts'
 import type { RunBatch } from './database.ts'
 import { onSite } from './save-copy.ts'
 
@@ -44,13 +44,13 @@ export async function moveProject(
   run: RunBatch,
   { id, category }: { id: string; category: string },
   where: Where,
-): Promise<Addressed> {
+): Promise<Addressed | Refused> {
   checkCategory(category, where)
   const [[now] = [], [there] = []] = await run([
     { sql: 'SELECT category, slug FROM project WHERE id = ?1', params: [id] },
     { sql: ADDRESS_THERE, params: [id, where.live, category] },
   ])
-  if (!now) throw new Error('That Project has been removed.')
+  if (!now) return { refused: 'That Project has been removed.' }
   const slug =
     now.category === category
       ? String(now.slug)
