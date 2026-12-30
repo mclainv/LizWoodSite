@@ -178,6 +178,23 @@ test('the Gallery is put in order by its grips, dragged or by the keys', async (
   await expect(grip).toBeFocused()
 })
 
+test('a quick flick counts, though nothing was drawn between the move and the release', async ({ page }) => {
+  await openDesk(page, '/edit?project=p-garden')
+  const [gate, night] = ['Move A garden gate', 'Move A garden at night'].map((name) => gallery(page).getByRole('button', { name, exact: true }))
+  await gate!.scrollIntoViewIfNeeded()
+  const goal = (await night!.boundingBox())!
+  await gate!.evaluate(async (grip, { x, y }) => {
+    const press = (type: string, at: { clientX: number; clientY: number }) =>
+      grip.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, isPrimary: true, ...at }))
+    const own = grip.getBoundingClientRect()
+    press('pointerdown', { clientX: own.x + 5, clientY: own.y + 5 })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    press('pointermove', { clientX: x + 60, clientY: y + 60 })
+    press('pointerup', { clientX: x + 60, clientY: y + 60 })
+  }, goal)
+  expect(await seen(page)).toEqual(['A garden gate', 'A garden at night', 'A garden wall'])
+})
+
 test('a picture is removed and described, but a live Project keeps its last', async ({ page }) => {
   await openDesk(page, '/edit?project=p-moth', { live: true })
   await gallery(page).getByRole('button', { name: 'Remove Moths crossing a lamp' }).click()

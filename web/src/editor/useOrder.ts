@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { movedTo } from './projects.ts'
 
 /** Px from the top or bottom edge where holding something also scrolls, and how far for each frame. */
@@ -22,7 +23,9 @@ export function useOrder(ids: string[], onOrder: (ids: string[]) => void) {
     const { x, y } = at.current
     const over = document.elementsFromPoint(x, y).map((element) => element.closest<HTMLElement>('[data-id]')).find((one) => one && list.current?.contains(one))
     const id = over?.dataset.id
-    if (id && id !== held.id) setHeld({ ...held, ids: movedTo(held.ids, held.id, held.ids.indexOf(id)) })
+    if (!id || id === held.id) return
+    // Drawn at once: the next move is measured on it, and a quick hand lets go before the next frame.
+    flushSync(() => setHeld({ ...held, ids: movedTo(held.ids, held.id, held.ids.indexOf(id)) }))
   })
   const drop = useEffectEvent((keep: boolean) => {
     if (keep && held && held.ids.join() !== ids.join()) onOrder(held.ids)
@@ -33,16 +36,23 @@ export function useOrder(ids: string[], onOrder: (ids: string[]) => void) {
   useEffect(() => {
     if (!holding) return
     const scroller = scrollerOf(list.current!)
+    const start = at.current
+    // Pressed near an edge, it stays put until the hand moves.
+    let moved = false
     const move = (event: globalThis.PointerEvent) => {
+      moved ||= Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6
       at.current = { x: event.clientX, y: event.clientY }
       follow()
     }
-    const up = () => drop(true)
+    const up = (event: globalThis.PointerEvent) => {
+      move(event)
+      drop(true)
+    }
     const cancel = () => drop(false)
     let frame = requestAnimationFrame(function scroll() {
       const { top, bottom } = scroller.getBoundingClientRect()
       const { y } = at.current
-      const by = y < top + EDGE ? -STEP : y > bottom - EDGE ? STEP : 0
+      const by = !moved ? 0 : y < top + EDGE ? -STEP : y > bottom - EDGE ? STEP : 0
       if (by) {
         scroller.scrollBy(0, by)
         follow()
