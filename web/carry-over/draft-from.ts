@@ -1,4 +1,4 @@
-import type { DraftRows } from '../build/draft-rows.ts'
+import type { DraftRows, Ready } from '../build/draft-rows.ts'
 
 // Turns the old site's records into rows for the Draft. The old records place a
 // piece by its top-left corner and give it a box of its own, often out of
@@ -21,8 +21,8 @@ export type OldSite = {
   >
   /** `gallery` is in the order the old site shows, without the Description. */
   projects: { folder: string; title: string; description: string; gallery: string[] }[]
-  /** Every Pin Liz can choose from, used or not. */
-  pins: string[]
+  /** Every Pin, star and arrow Liz can choose from, used or not. */
+  ready: Record<Ready, string[]>
 }
 /** See words.ts. Pieces are named by their Board and path, in small letters. */
 export type OldWords = {
@@ -164,9 +164,8 @@ export function draftFrom(old: OldSite, words: OldWords, fileAt: (path: string) 
     if (!named.has(key)) problems.push(`"${key}" is given a link and is on no Board`)
   }
   if (problems.length > 0) throw new Error(`The old site can't be carried over:\n${problems.join('\n')}`)
-  for (const path of old.pins) {
-    const file = fileAt(path)
-    used.set(file.id, { ...file, ready: 'pin' })
+  for (const [ready, paths] of Object.entries(old.ready) as [Ready, string[]][]) {
+    for (const file of paths.map(fileAt)) used.set(file.id, { ...file, ready })
   }
   rows.media = [...used.values()]
   return rows

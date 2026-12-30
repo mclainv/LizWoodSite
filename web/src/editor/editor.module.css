@@ -702,6 +702,104 @@
   resize: vertical;
 }
 
+/* What can be added. At the top, so that an error under its button moves nothing above it. */
+.add {
+  width: 400px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: 72px auto auto;
+  padding: 0;
+  border: var(--line);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: var(--lifted);
+  color: inherit;
+}
+
+.add::backdrop {
+  background: rgb(15 12 14 / 0.25);
+}
+
+.add > div {
+  display: grid;
+  gap: 12px;
+  padding: 14px 18px 20px;
+}
+
+.add header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.add h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.add h3 {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.kinds button {
+  min-height: 52px;
+  padding: 6px 12px;
+  border: 1.5px solid rgb(20 20 20 / 0.25);
+  border-radius: var(--round);
+  background: #fff;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.kinds button[aria-pressed='true'] {
+  border-color: var(--ink);
+  box-shadow: inset 0 -3px var(--accent);
+  font-weight: 550;
+}
+
+.choose {
+  min-height: 46px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.choose[data-busy] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* Over the whole button, unseen, so that a press and the keyboard both reach it. */
+.choose input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.choose:has(:focus-visible) {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.refused {
+  margin: 0;
+  color: #b00020;
+}
+
+.small .add {
+  margin-top: 12px;
+}
+
 /* Publish and Recently removed */
 .page {
   flex: 1;

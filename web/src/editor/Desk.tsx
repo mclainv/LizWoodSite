@@ -1,6 +1,9 @@
 // The desk: a Board in both its Arrangements, and the piece that is picked.
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { PHONE_WIDTH, DESKTOP_BOARD, toBoard, type Point } from '../board/coordinates.ts'
 import type { ArrangementName } from '../content/board.ts'
+import { newPiece, openInstead } from './add.ts'
+import { AddSheet } from './AddSheet.tsx'
 import { frameOf, moveTo, piecesOn, restack, withMove, type DeskPiece, type Move, type Part, type Restack } from './desk.ts'
 import type { Edits } from './edits.ts'
 import type { Keeper, Kept } from './keeper.ts'
@@ -19,13 +22,17 @@ const STEPS: Record<string, [number, number]> = {
 const MOST = { desktop: 1.35, phone: 1 }
 
 /** `children` take the place of the tools on a phone, while nothing is picked. */
-export function Desk({ keeper, kept, board, phone, small, children }: {
+export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded, children }: {
   keeper: Keeper
   kept: Kept
   board: string
+  title: string
   /** Whether the phone view is open. */
   phone: boolean
   small: boolean
+  /** Whether what can be added is being shown. */
+  adding: boolean
+  onAdded: () => void
   children: ReactNode
 }) {
   const { draft, ready } = kept.data
@@ -135,11 +142,7 @@ export function Desk({ keeper, kept, board, phone, small, children }: {
         <OpensChoice
           opens={picked.piece.opens}
           projects={draft.project}
-          onChoose={({ project, board: to, url }) =>
-            change('change what it opens', picked.piece.id, {
-              change: { piece: [{ id: picked.piece.id, link_project_id: project, link_board: to, link_url: url }] },
-            })
-          }
+          onChoose={(opens) => change('change what it opens', picked.piece.id, openInstead(picked.piece, opens, stored, ready))}
         />
       )}
       {tool === 'words' && (
@@ -150,6 +153,27 @@ export function Desk({ keeper, kept, board, phone, small, children }: {
         />
       )}
     </div>
+  )
+
+  /** Placed in the view she is working in, and picked there. */
+  const add = adding && (
+    <AddSheet
+      title={title}
+      ready={ready}
+      small={small}
+      onClose={onAdded}
+      onAdd={(kind, file) => {
+        const into = view ?? views[0]!
+        // A whole Board has free paper. Of part of one, the middle is what she is looking at.
+        const at = into === 'phone' || zoom[into] > 1 ? middleOf(into) : undefined
+        const rows = newPiece(draft, ready, { board, kind, file, view: into, at })
+        const { id } = rows.piece[0]!
+        keeper.add(rows)
+        setChoice({ id, in: into, part: 'piece', under: [id] })
+        setTool(null)
+        onAdded()
+      }}
+    />
   )
 
   const stage = (arrangement: ArrangementName, rest: { pad: number; most?: number; tools?: ReactNode; opened?: ReactNode }) => (
@@ -173,6 +197,7 @@ export function Desk({ keeper, kept, board, phone, small, children }: {
           {opened}
           {row || children}
         </footer>
+        {add}
       </>
     )
   }
@@ -189,8 +214,18 @@ export function Desk({ keeper, kept, board, phone, small, children }: {
           {picked?.in === 'phone' && opened && <Outside piece={picked.piece}>{opened}</Outside>}
         </section>
       )}
+      {add}
     </>
   )
+}
+
+/** The point of a Board in the middle of its view. */
+function middleOf(arrangement: ArrangementName): Point | undefined {
+  const view = document.querySelector(`[data-stage="${arrangement}"]`)
+  const drawn = view?.querySelector('[data-board]')?.getBoundingClientRect()
+  if (!view || !drawn) return undefined
+  const { left, top, width, height } = view.getBoundingClientRect()
+  return toBoard({ x: left + width / 2, y: top + height / 2 }, drawn, arrangement === 'phone' ? PHONE_WIDTH : DESKTOP_BOARD.width)
 }
 
 /** Whether the keys are going into a field. */

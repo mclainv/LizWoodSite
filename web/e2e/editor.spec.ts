@@ -69,4 +69,12 @@ for (const [who, headers] of [
     await expect(page.getByRole('alert')).toContainText('Forbidden')
     await expect(page.getByText('Signed in as')).toHaveCount(0)
   })
+
+  test(`${who} can upload nothing`, async ({ request }) => {
+    const answer = await request.put('/edit/files/0b7c2f0e-3f55-4c57-9d0a-5d6f8a3c1e42?name=a.png&width=1&height=1', {
+      headers: { ...(await headers()), 'content-type': 'image/png' },
+      data: Buffer.from('a picture'),
+    })
+    expect(answer.status()).toBe(403)
+  })
 }

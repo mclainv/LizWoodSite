@@ -16,13 +16,13 @@ const data: EditorData = {
   live: null,
   progress: { number: 1, state: 'live', onItsWay: false, live: 1 } as EditorData['progress'],
   removed: [],
-  ready: [{ ...pin, ready: 'pin' }, { ...star, id: 'star-pin', ready: 'pin' }],
+  ready: [{ ...pin, ready: 'pin' }, { ...star, id: 'star-pin', ready: 'pin' }, { ...star, ready: 'star' }],
   canBuild: false,
 }
 
 /** Opens the Editor. Answers with a server that can be made to fail, and that counts what it was sent. */
 export async function openDesk(page: Page, path = '/edit') {
-  const server = { fails: false, saves: 0 }
+  const server = { fails: false, saves: 0, uploads: [] as URL[] }
   let version = data.version
   await page.route('**/_serverFn/**', async (route) => {
     if (server.fails) return route.abort()
@@ -32,6 +32,14 @@ export async function openDesk(page: Page, path = '/edit') {
     server.saves++
     version++
     return route.fulfill({ json: { result: { version, gone: [] } } })
+  })
+  // Whatever is sent, the paper moon is what arrives.
+  await page.route('**/edit/files/**', async (route) => {
+    if (server.fails) return route.abort()
+    const url = new URL(route.request().url())
+    server.uploads.push(url)
+    const size = { width: Number(url.searchParams.get('width')), height: Number(url.searchParams.get('height')) }
+    return route.fulfill({ json: { file: { id: url.pathname.split('/').at(-1), file: 'home/cut-out-moon.png', kind: 'image', ...size } } })
   })
   await page.goto(path)
   await page.locator('[data-board]').first().waitFor()

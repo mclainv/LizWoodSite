@@ -1,9 +1,11 @@
 import { env } from 'cloudflare:workers'
 import handler, { createServerEntry } from '@tanstack/react-start/server-entry'
+import { whoSent } from './server/access'
 import { dailyJob } from './server/daily-job'
 import { onBinding } from './server/database'
 import { serveMedia } from './server/media'
 import { liveNumber } from './server/publish'
+import { takePicture } from './server/upload'
 
 // Not exported: every export of a Worker entry must be a handler.
 const PRERENDER_HEADER = 'x-lizwood-prerender'
@@ -20,6 +22,7 @@ const entry = createServerEntry({
     const url = new URL(request.url)
 
     if (url.pathname.startsWith('/media/')) return serveMedia(request, env.MEDIA)
+    if (url.pathname.startsWith('/edit/files/')) return uploadFrom(request)
 
     if (
       import.meta.env.DEV ||
@@ -37,6 +40,19 @@ const entry = createServerEntry({
     return new Response(shell.body, { status: isEditor ? 200 : 404, headers: shell.headers })
   },
 })
+
+/**
+ * A picture from the Editor. Not a server function, because those read all they
+ * are sent before they start. No other site can send one: a PUT needs its leave.
+ */
+async function uploadFrom(request: Request): Promise<Response> {
+  try {
+    await whoSent(request)
+  } catch (reason) {
+    return new Response(String(reason), { status: 403 })
+  }
+  return takePicture(request, { run: onBinding(env.DB), media: env.MEDIA })
+}
 
 export default {
   ...entry,

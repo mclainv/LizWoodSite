@@ -46,7 +46,7 @@ const old = (desktop: Partial<OldSite['boards'][string]['desktop']> = {}, phone:
       gallery: ['projects/music/moths/film.mp4', 'projects/music/moths/1photo.png'],
     },
   ],
-  pins: ['tapes/pin.png', 'tapes/clip.png'],
+  ready: { pin: ['tapes/pin.png', 'tapes/clip.png'], star: ['stars/star.png'], arrow: [] },
 })
 const words: OldWords = {
   projects: { "music/moth's": { name: 'Moth’s', description: 'About moths.' } },
@@ -150,7 +150,7 @@ test('a Gallery keeps its order, and identical files are stored and described on
     { id: 'music/moths/2', project_id: 'music/moths', media_id: 'photo', alt: 'A moth', position: 2 },
   ])
   expect(rows.media.map((m) => m.id).sort()).toEqual(['clip', 'film', 'music', 'photo', 'pin', 'star', 'title', 'words'])
-  expect(rows.media.filter((m) => m.ready).map((m) => [m.id, m.ready])).toEqual([['pin', 'pin'], ['clip', 'pin']])
+  expect(Object.fromEntries(rows.media.filter((m) => m.ready).map((m) => [m.id, m.ready]))).toEqual({ star: 'star', pin: 'pin', clip: 'pin' })
 })
 
 test.each<[string, Partial<OldWords>, string]>([
