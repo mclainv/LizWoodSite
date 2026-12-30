@@ -1,33 +1,53 @@
 import { expect, test, type Page } from '@playwright/test'
+import { click, spot } from './desk.ts'
 import { forged, signedIn } from './pass.ts'
 
-// The bare page for Publish, Discard and Recently removed. e2e/seed.ts leaves
-// the Draft with two things removed since its one published copy.
+// The Editor with its real server, down to the database. e2e/seed.ts leaves the
+// Draft with two things removed since its one published copy.
 
-async function openTheEditor(page: Page, headers: Record<string, string>) {
+async function openTheEditor(page: Page, headers: Record<string, string>, path = '/edit') {
   await page.setExtraHTTPHeaders(headers)
-  await page.goto('/edit')
+  await page.goto(path)
 }
 
 test('someone signed in sees the Editor', async ({ page }) => {
-  await openTheEditor(page, await signedIn())
+  await openTheEditor(page, await signedIn(), '/edit?page=publish')
   await expect(page.getByText('Signed in as liz@example.com.')).toBeVisible()
   await expect(page.getByText(/Glass Harbor is Unfinished/)).toBeVisible()
 })
 
 // The one test that changes the database, so it runs once, and leaves the Draft
 // as the copy has it. Everything above holds whenever it runs.
-test('a removal is restored, the rest published, and then discarded', async ({ page }, testInfo) => {
+test('changes are saved, a removal is restored, the rest published, and then discarded', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-desktop', 'changes the database the other projects read')
   await openTheEditor(page, await signedIn())
-  const status = page.getByRole('status')
-  const changes = page.getByRole('listitem').filter({ hasText: /^(Home|Shadow puppets): 1 removed$/ })
-  await expect(changes).toHaveCount(2)
+  const saved = () => page.waitForResponse((answer) => answer.request().method() === 'POST' && answer.ok())
+  let answer = saved()
+  await click(page, 'desktop', 420, 400)
+  await page.keyboard.press('Shift+ArrowRight')
+  await answer
+  // Away and back again, before the removal has had its answer.
+  answer = saved()
+  await page.keyboard.press('Delete')
+  await page.keyboard.press('Control+z')
+  await answer
+  await saved()
+  await expect(page.getByLabel('Saving')).toHaveText('Saved to your Draft')
+  await page.reload()
+  await page.locator('[data-board]').first().waitFor()
+  expect(await spot(page, 'desktop', 'home-moth')).toMatchObject({ x: 430, y: 400 })
 
+  await page.getByRole('link', { name: 'Recently removed' }).click()
   await page.getByRole('listitem').filter({ hasText: 'A garden at night' }).getByRole('button', { name: 'Restore' }).click()
-  await expect(changes).toHaveText(['Home: 1 removed'])
+  await expect(page.getByText('A garden at night')).toHaveCount(0)
+  await expect(page.getByText('A paper moon')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Publish' }).click()
+  await page.getByRole('link', { name: 'Publish' }).click()
+  const status = page.getByRole('main').getByRole('status')
+  await expect(page.getByRole('listitem').filter({ hasText: /^(Home|Shadow puppets): .*removed$/ })).toHaveText([
+    'Home: 1 moved on the desktop, 1 removed',
+  ])
+  await page.getByRole('main').getByRole('button', { name: 'Publish' }).click()
   await expect(status).toHaveText(/Copy 2 is saved\. No build starts here/)
 
   await page.getByRole('button', { name: 'Discard changes…' }).click()
