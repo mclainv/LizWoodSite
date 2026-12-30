@@ -5,9 +5,11 @@ import { onBinding } from './database'
 import { discard } from './discard'
 import { editorData } from './editor-data'
 import { editorOnly } from './editor-only'
-import { removeInput, restoreInput, versionInput } from './input'
+import { editsInput, moveProjectInput, newProjectInput, removeInput, restoreInput, versionInput } from './input'
+import { createProject, moveProject } from './project'
 import { buildHook, liveNumber, progressOf, publish, tryAgain } from './publish'
 import { remove, restore } from './removal'
+import { saveEdits } from './save-edits'
 
 // The Editor's server functions. All that they do is in the modules beside this.
 
@@ -56,6 +58,21 @@ export const discardChanges = createServerFn({ method: 'POST' })
   .middleware([editorOnly])
   .validator(versionInput)
   .handler(async ({ data }) => discard(run(), env.BACKUPS, { version: data.version, live: await live(), now: new Date() }))
+
+export const saveToDraft = createServerFn({ method: 'POST' })
+  .middleware([editorOnly])
+  .validator(editsInput)
+  .handler(async ({ data }) => saveEdits(run(), data, { categories, live: await live() }))
+
+export const makeProject = createServerFn({ method: 'POST' })
+  .middleware([editorOnly])
+  .validator(newProjectInput)
+  .handler(async ({ data }) => createProject(run(), data, { categories, live: await live() }))
+
+export const moveToCategory = createServerFn({ method: 'POST' })
+  .middleware([editorOnly])
+  .validator(moveProjectInput)
+  .handler(async ({ data }) => moveProject(run(), data, { categories, live: await live() }))
 
 export const removeFromDraft = createServerFn({ method: 'POST' })
   .middleware([editorOnly])

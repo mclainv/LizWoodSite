@@ -1,4 +1,5 @@
 import { COPY_SHAPE, type CopyTables } from '../content/published-copy.ts'
+import { CHANGEABLE, NAMED_BY, type Changeable } from '../editor/edits.ts'
 
 // The Draft's tables as JSON, and back. Written out in SQL so the database does
 // the copying: a Worker has 10 ms of processing for each request.
@@ -27,6 +28,9 @@ const tables: { [T in Table]: { order: string; columns: (keyof CopyTables[T][num
     columns: ['piece_id', 'arrangement', 'x', 'y', 'width', 'rotation', 'stack', 'waiting', 'media_id'],
   },
 }
+
+/** The columns of a whole row. */
+export const columnsOf = (table: Table): readonly string[] => tables[table].columns
 
 /** Arguments for `json_object`: each table's name and its rows. */
 export function jsonRows(from: Partial<Record<Table, string>>): string {
@@ -74,4 +78,28 @@ export function insertFrom(
   return `INSERT ${orIgnore ? 'OR IGNORE ' : ''}INTO ${table} (${columns.join(', ')})
     SELECT ${columns.map((c) => `json_extract(it.value, '$.${c}')`).join(', ')}
     FROM ${holder}, json_each(${holder}.${column}, '$.${table}') AS it WHERE ${where}`
+}
+
+/**
+ * Changes rows of a table as the JSON in ?1 says, which lists them under the
+ * table's name: columns it leaves out stay as they are. Answers with what names
+ * each row it found.
+ */
+export function changeSent(table: Changeable): string {
+  const sent = (column: string) => `json_extract(it.value, '$.${column}')`
+  const set = CHANGEABLE[table].map(
+    (c) => `${c} = CASE WHEN json_type(it.value, '$.${c}') IS NULL THEN ${table}.${c} ELSE ${sent(c)} END`,
+  )
+  const named = NAMED_BY[table]
+  return `UPDATE ${table} SET ${set.join(', ')} FROM json_each(?1, '$.${table}') AS it
+    WHERE ${named.map((c) => `${table}.${c} = ${sent(c)}`).join(' AND ')} RETURNING ${named.join(', ')}`
+}
+
+/** Adds to a table the rows that the JSON in ?1 lists under its name, except those it already has. */
+export function insertSent(table: Table): string {
+  const { columns } = tables[table]
+  // The WHERE is for SQLite, which would take ON for a join's.
+  return `INSERT INTO ${table} (${columns.join(', ')})
+    SELECT ${columns.map((c) => `json_extract(it.value, '$.${c}')`).join(', ')}
+    FROM json_each(?1, '$.${table}') AS it WHERE true ON CONFLICT DO NOTHING`
 }

@@ -1,6 +1,7 @@
 import type { DraftRows } from '../../build/draft-rows.ts'
 import type { ArrangementName } from '../content/board.ts'
 import type { CopyTables, PublishedCopy } from '../content/published-copy.ts'
+import { isBlank } from './edits.ts'
 
 // What publishing the Draft would change, worked out in the browser from the
 // Draft and the live copy. It answers with data: sentences.ts words it.
@@ -70,7 +71,7 @@ function lacking(project: Project, gallery: Draft['gallery_entry']): Lack[] {
   const lacks: Lack[] = []
   if (project.title_media_id === null) lacks.push('title')
   if (project.description_media_id === null) lacks.push('description picture')
-  if (/^[ \t\n\r]*$/.test(project.description_text)) lacks.push('description words')
+  if (isBlank(project.description_text)) lacks.push('description words')
   if (!gallery.some((entry) => entry.project_id === project.id)) lacks.push('gallery')
   return lacks
 }

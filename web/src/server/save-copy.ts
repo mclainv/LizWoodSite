@@ -61,7 +61,7 @@ export async function saveCopy(
 ): Promise<{ number: number }> {
   const slugs = JSON.stringify(categories.map(({ slug }) => slug))
   try {
-    const [saved] = await changeDraft(run, [
+    const { rows } = await changeDraft(run, [
       {
         // With a problem there is no site to save, and the column's NOT NULL undoes the whole batch.
         sql: `INSERT INTO published (published_by, started_at, site)
@@ -71,7 +71,7 @@ export async function saveCopy(
       },
       { sql: `UPDATE removal SET off_site_at = datetime('now') WHERE off_site_at IS NULL` },
     ])
-    return { number: Number(saved?.[0]?.number) }
+    return { number: Number(rows[0]?.[0]?.number) }
   } catch (reason) {
     if (await reasonOf(run, CHANGED, [version])) {
       throw new Error('Not saved: the Draft has changed since it was read.', { cause: reason })
@@ -87,6 +87,13 @@ const NEWEST = `withdrawn_at IS NULL ORDER BY number DESC LIMIT 1`
 
 /** The number of the copy the next build will show. */
 export const NEWEST_NUMBER = `(SELECT number FROM published WHERE ${NEWEST})`
+
+/**
+ * The rows of `table` on the site or about to be: in the copy that is live, whose
+ * number is parameter `live`, or in the newest. For `FROM`: `shown.value` is one row.
+ */
+export const onSite = (table: 'project' | 'forward', live: number) => `published, json_each(published.site, '$.${table}') AS shown
+  WHERE (published.number = ?${live} OR published.number = ${NEWEST_NUMBER})`
 
 /** The copy every build shows. */
 export const NEWEST_COPY = `SELECT number, site FROM published WHERE ${NEWEST}`

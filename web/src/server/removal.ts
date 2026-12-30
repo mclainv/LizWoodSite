@@ -1,7 +1,7 @@
 import { changeDraft, reasonOf, refuseIf } from './change-draft.ts'
 import type { Row, RunBatch, Statement } from './database.ts'
 import { insertFrom, jsonRows, type Table } from './draft-tables.ts'
-import { NEWEST_NUMBER } from './save-copy.ts'
+import { onSite } from './save-copy.ts'
 
 // Removing and restoring. One row of `removal` holds everything a removal took,
 // by table, and the database moves it both ways in one transaction.
@@ -64,19 +64,18 @@ const LAST_IN_GALLERY = `SELECT 'This is the only thing in the Gallery of ' || p
   FROM gallery_entry g JOIN project p ON p.id = g.project_id
   WHERE g.id = ?1
     AND NOT EXISTS (SELECT 1 FROM gallery_entry WHERE project_id = p.id AND id <> g.id)
-    AND EXISTS (SELECT 1 FROM published, json_each(published.site, '$.project') AS it
-      WHERE (published.number = ?2 OR published.number = ${NEWEST_NUMBER}) AND json_extract(it.value, '$.id') = p.id)`
+    AND EXISTS (SELECT 1 FROM ${onSite('project', 2)} AND json_extract(shown.value, '$.id') = p.id)`
 
 /** Takes something out of the Draft and into Recently removed. A Project takes what opens it with it. */
 export async function remove(
   run: RunBatch,
   { kind, id, by, live }: { kind: Removable; id: string; by: string; live: number | null },
-): Promise<{ removal: string }> {
+): Promise<{ removal: string; version: number }> {
   const removal = crypto.randomUUID()
   const { name, takes } = WHAT[kind]
   const guard = kind === 'gallery_entry' ? [refuseIf(LAST_IN_GALLERY, [id, live])] : []
   try {
-    await changeDraft(run, [
+    const { version } = await changeDraft(run, [
       ...guard,
       // If there is no such thing its name is NULL, which undoes the batch.
       {
@@ -87,6 +86,7 @@ export async function remove(
       // Whatever belongs to it goes too (ON DELETE CASCADE).
       { sql: `DELETE FROM ${kind} WHERE id = ?1`, params: [id] },
     ])
+    return { removal, version }
   } catch (reason) {
     const [[found] = []] = await run([{ sql: `SELECT 1 AS found FROM ${kind} WHERE id = ?1`, params: [id] }])
     if (!found) throw new Error('That is not in the Draft any more.', { cause: reason })
@@ -94,7 +94,6 @@ export async function remove(
     if (refusal) throw new Error(refusal, { cause: reason })
     throw reason
   }
-  return { removal }
 }
 
 /** The addresses the entry `r` would bring back that a row of `table` now holds. Only a Project's entry has any. */
@@ -118,7 +117,7 @@ const CANNOT_RESTORE = `SELECT CASE
   END FROM removal AS r WHERE r.id = ?1`
 
 /** Puts back everything one removal took. */
-export async function restore(run: RunBatch, removal: string): Promise<void> {
+export async function restore(run: RunBatch, removal: string): Promise<{ version: number }> {
   const from = { holder: 'removal', column: 'contents', where: 'removal.id = ?1' }
   // In an order that satisfies every reference between tables.
   const tables = ['project', 'gallery_entry', 'forward', 'piece', 'placement'] as const
@@ -132,12 +131,13 @@ export async function restore(run: RunBatch, removal: string): Promise<void> {
     })),
     { sql: 'DELETE FROM removal WHERE id = ?1 RETURNING id', params: [removal] },
   ]
-  let gone: Row[] | undefined
+  let done: { version: number; rows: Row[][] }
   try {
-    gone = (await changeDraft(run, statements)).at(-1)
+    done = await changeDraft(run, statements)
   } catch (reason) {
     const refusal = await reasonOf(run, CANNOT_RESTORE, [removal])
     throw refusal ? new Error(refusal, { cause: reason }) : reason
   }
-  if (!gone?.length) throw new Error('That is no longer in Recently removed.')
+  if (!done.rows.at(-1)?.length) throw new Error('That is no longer in Recently removed.')
+  return { version: done.version }
 }
