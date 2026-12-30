@@ -29,6 +29,9 @@ const tables: { [T in Table]: { order: string; columns: (keyof CopyTables[T][num
   },
 }
 
+/** The columns of a whole row. */
+export const columnsOf = (table: Table): readonly string[] => tables[table].columns
+
 /** Arguments for `json_object`: each table's name and its rows. */
 export function jsonRows(from: Partial<Record<Table, string>>): string {
   return (Object.keys(from) as Table[])
