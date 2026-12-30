@@ -43,9 +43,11 @@ for (const path of PAGES) {
 test('the Editor has no menu', async ({ page }) => {
   await page.setExtraHTTPHeaders(await signedIn())
   await page.goto('/edit')
-  await expect(page.getByText('Signed in as liz@example.com.')).toBeVisible()
+  await expect(page.getByLabel('Saving')).toBeVisible()
   await expect(edge(page)).toHaveCount(0)
-  await expect(explore(page)).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Menu', includeHidden: true })).toHaveCount(0)
+  // The desk draws the explore sign as part of the Board, but it can't be pressed.
+  await expect(page.locator('[data-board]:not([inert])')).toHaveCount(0)
 })
 
 test('the Category you are in is open already, and the page you are on is ringed', async ({ page }) => {
