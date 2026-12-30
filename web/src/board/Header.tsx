@@ -2,6 +2,7 @@
 // Arrangement, and changed only by the developer.
 import type { CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
+import type { ArrangementName } from '../content/board.ts'
 import contact from '../assets/contact.webp'
 import credit from '../assets/credit.webp'
 import logo from '../assets/logo.webp'
@@ -17,32 +18,34 @@ const LOGO: Places = { desktop: { x: 652, y: 26, width: 196 }, phone: { x: 118, 
 const CONTACT: Places = { desktop: { x: 1322, y: 1, width: 152 }, phone: { x: 308, y: 6, width: 76 } }
 
 type Stack = { desktop: number; phone: number }
+/** `only` shows one Arrangement's places whatever the window, for the Editor. */
+type Shared = { stack: Stack; only?: ArrangementName }
 
-export function Header({ stack, onLogo }: { stack: Stack; onLogo?: () => void }) {
+export function Header({ stack, only, onLogo }: Shared & { onLogo?: () => void }) {
   return (
     <header>
-      <ExploreSign className={styles.fixed} style={at(EXPLORE, stack)} />
+      <ExploreSign className={styles.fixed} style={at(EXPLORE, stack, only)} />
       <Link
         to="/"
         className={styles.fixed}
-        style={at(LOGO, stack)}
+        style={at(LOGO, stack, only)}
         // Not when it opens in another tab.
         onClick={(event) => !(event.ctrlKey || event.metaKey || event.shiftKey) && onLogo?.()}
         draggable={false}
       >
         <img src={logo} alt="Liz Wood" width={400} height={282} draggable={false} />
       </Link>
-      <a href="mailto:lizwood224@gmail.com" className={styles.fixed} style={at(CONTACT, stack)} draggable={false}>
+      <a href="mailto:lizwood224@gmail.com" className={styles.fixed} style={at(CONTACT, stack, only)} draggable={false}>
         <img src={contact} alt="Let's talk" width={300} height={300} draggable={false} />
       </a>
     </header>
   )
 }
 
-export function Credit({ stack, phoneHeight }: { stack: Stack; phoneHeight: number }) {
+export function Credit({ stack, only, phoneHeight }: Shared & { phoneHeight: number }) {
   const places: Places = { desktop: { x: 370, y: 816, width: 760 }, phone: { x: 20, y: phoneHeight - 80, width: 350 } }
   return (
-    <footer className={styles.fixed} style={at(places, stack)}>
+    <footer className={styles.fixed} style={at(places, stack, only)}>
       <img
         src={credit}
         alt="Site designed in collaboration with my friend, McLain Adams"
@@ -54,7 +57,8 @@ export function Credit({ stack, phoneHeight }: { stack: Stack; phoneHeight: numb
   )
 }
 
-function at({ desktop, phone }: Places, stack: Stack) {
+function at(places: Places, stack: Stack, only?: ArrangementName) {
+  const [desktop, phone] = [places[only ?? 'desktop'], places[only ?? 'phone']]
   return {
     '--dx': desktop.x,
     '--dy': desktop.y,
