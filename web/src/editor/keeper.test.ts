@@ -196,6 +196,45 @@ test('a removed piece comes back with its picture, though the Draft was read wit
   expect(files()).toContain(its)
 })
 
+test('an added piece shows at once with its picture, and undo and redo take it off and put it back', async () => {
+  const { keeper, now, draft, settle, stored } = setUp()
+  const file = { id: 'boat', file: 'boat-1.png', kind: 'image' as const, width: 300, height: 200 }
+  const spot = { x: 100, y: 200, width: 150, rotation: 0, stack: 99, waiting: 0 as const, media_id: null }
+  keeper.add({
+    media: [file],
+    piece: [{
+      id: 'new', board: 'home', kind: 'plain', media_id: 'boat', alt: '', link_project_id: null, link_board: null, link_url: null,
+      pin_media_id: null, pin_x: null, pin_y: null, pin_width: null, pin_rotation: null,
+    }],
+    placement: [
+      { piece_id: 'new', arrangement: 'desktop', ...spot },
+      { piece_id: 'new', arrangement: 'phone', ...spot, waiting: 1 },
+    ],
+  })
+  const shown = () => ({ piece: has(draft(), 'new'), file: draft().media.some(({ id }) => id === 'boat'), saved: has(stored.draft, 'new') })
+
+  expect(shown()).toEqual({ piece: true, file: true, saved: false })
+  expect(now().undo).toBe('add')
+  await settle()
+  expect(shown()).toEqual({ piece: true, file: true, saved: true })
+
+  expect(keeper.undo()).toBe('new')
+  await settle()
+  expect(shown()).toMatchObject({ piece: false, saved: false })
+  expect(now().redo).toBe('add')
+
+  keeper.redo()
+  await settle()
+  expect(shown()).toEqual({ piece: true, file: true, saved: true })
+  expect(draft().placement.filter((p) => p.piece_id === 'new')).toHaveLength(2)
+
+  // Taken off a second time, by the same step.
+  keeper.undo()
+  await settle()
+  expect(shown()).toMatchObject({ piece: false, saved: false })
+  expect(now()).toMatchObject({ saving: 'saved', trouble: null })
+})
+
 test('a save that fails says so and is tried again, with nothing lost', async () => {
   const { keeper, now, draft, settle, fail, stored } = setUp()
   fail({ error: 'Failed to fetch' })

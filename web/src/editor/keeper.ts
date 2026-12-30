@@ -36,12 +36,14 @@ type Rows = Pick<Draft, 'media' | 'piece' | 'placement'>
 /** One request to the server. A removal goes by an id made here, so that it can be undone before its answer comes. */
 type Job =
   | { do: 'save'; edits: Edits }
+  | { do: 'add'; id: string; rows: Rows }
   | { do: 'remove'; id: string; removal: string }
   | { do: 'restore'; id: string; removal: string; rows: Rows }
 
 type Step = { label: string; piece: string } & (
   | { undo: Edits; redo: Edits; joinable: number }
-  | { removal: string; rows: Rows }
+  /** A piece put on or taken off, whole. `adds`: the step put it on, and undoing it is the removal. */
+  | { removal: string; rows: Rows; adds: boolean }
 )
 
 /** Nudges of one piece this close together are one step, in ms. */
@@ -73,9 +75,9 @@ function apply(draft: Draft, job: Job): Draft {
   return job.do === 'remove' ? without(draft, job.id) : withRows(draft, job.rows)
 }
 
-/** Whether the Draft is as this removal or restore would leave it, whoever did it. */
+/** Whether the Draft is as this job would leave it, whoever did it. Only for a piece that comes or goes. */
 const isDone = (draft: Draft, job: Job) =>
-  job.do !== 'save' && draft.piece.some((piece) => piece.id === job.id) === (job.do === 'restore')
+  job.do !== 'save' && draft.piece.some((piece) => piece.id === job.id) === (job.do !== 'remove')
 
 export function keepDraft(first: EditorData, server: Server) {
   /** What the server has, as far as is known here. */
@@ -112,6 +114,7 @@ export function keepDraft(first: EditorData, server: Server) {
 
   const send = (job: Job): Promise<Saved | { version: number } | Refused> => {
     if (job.do === 'save') return server.save(job.edits)
+    if (job.do === 'add') return server.save({ add: { piece: job.rows.piece, placement: job.rows.placement } })
     return job.do === 'remove' ? server.remove({ kind: 'piece', id: job.id, removal: job.removal }) : server.restore(job.removal)
   }
 
@@ -171,8 +174,9 @@ export function keepDraft(first: EditorData, server: Server) {
       return { ...step, joinable: 0 }
     }
     const { piece: id, removal } = step
-    const rows = forwards ? rowsOf(kept.data.draft, id) : step.rows
-    add(forwards ? { do: 'remove', id, removal } : { do: 'restore', id, removal, rows })
+    const takesOff = forwards !== step.adds
+    const rows = takesOff ? rowsOf(kept.data.draft, id) : step.rows
+    add(takesOff ? { do: 'remove', id, removal } : { do: 'restore', id, removal, rows })
     return { ...step, rows }
   }
 
@@ -197,8 +201,16 @@ export function keepDraft(first: EditorData, server: Server) {
       add({ do: 'save', edits: redo })
     },
 
+    /** Puts a new piece on its Board, with its places and the files it shows, which are in the bucket already. */
+    add(rows: Rows) {
+      const { id } = rows.piece[0]!
+      past = [...past, { label: 'add', piece: id, removal: crypto.randomUUID(), rows, adds: true }]
+      future = []
+      add({ do: 'add', id, rows })
+    },
+
     remove(id: string) {
-      past = [...past, run({ label: 'remove', piece: id, removal: crypto.randomUUID(), rows: { media: [], piece: [], placement: [] } }, true)]
+      past = [...past, run({ label: 'remove', piece: id, removal: crypto.randomUUID(), adds: false, rows: { media: [], piece: [], placement: [] } }, true)]
       future = []
       show()
     },
