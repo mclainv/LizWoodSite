@@ -93,6 +93,17 @@ test('a Project is renamed as she types, and never left without a name', async (
   await expect(title(page)).toHaveText('Paper Boats')
 })
 
+test('undo changes the words in a box that still has the cursor', async ({ page }) => {
+  await openDesk(page, '/edit?project=p-boats')
+  const name = page.getByRole('main').getByLabel('Name')
+  await name.fill('Tin Boats')
+  await expect(title(page)).toHaveText('Tin Boats')
+  // As an iPhone presses a button: the cursor stays in the box.
+  await page.getByRole('button', { name: 'Undo' }).dispatchEvent('click')
+  await expect(name).toBeFocused()
+  await expect(name).toHaveValue('Paper Boats')
+})
+
 test('several go into a Gallery at once, and only what can’t is refused', async ({ page }) => {
   await openDesk(page, '/edit?project=p-boats')
   await addTo(page, [moon, { ...film, name: 'clip.mov', mimeType: 'video/quicktime' }, moon])

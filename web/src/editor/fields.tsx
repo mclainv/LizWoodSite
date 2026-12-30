@@ -28,6 +28,12 @@ export function Typed({ label, hint, value, onSave, rows, needed = false, autoFo
   placeholder?: string
 }) {
   const [typed, setTyped] = useState<string>()
+  // Undone while the cursor is still here: an iPhone's buttons leave it in the box.
+  const [known, setKnown] = useState(value)
+  if (known !== value) {
+    setKnown(value)
+    if (typed?.trim() !== value) setTyped(undefined)
+  }
   function keep() {
     if (typed === undefined || (needed && !typed.trim())) return
     onSave(typed.trim())
