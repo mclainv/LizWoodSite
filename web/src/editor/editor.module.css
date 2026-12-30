@@ -1086,6 +1086,13 @@
   align-content: start;
 }
 
+/* As tall as its words, where the browser can. */
+.gallery textarea {
+  field-sizing: content;
+  min-height: calc(2lh + 20px);
+  resize: none;
+}
+
 .gallery li[data-held] .shot {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
