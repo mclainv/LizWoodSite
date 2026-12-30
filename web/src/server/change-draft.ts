@@ -3,6 +3,9 @@ import type { Row, RunBatch, Statement } from './database.ts'
 // Everything that writes to the Draft comes through here, so that its version
 // can be trusted: two people looking at the same number see the same Draft.
 
+/** Why something can't be done, for Liz to read. Trying again won't help; after an error it may. */
+export type Refused = { refused: string }
+
 /**
  * Runs statements that change the Draft, and counts the change. All of it
  * happens, or none. Answers with each statement's rows and the Draft's new

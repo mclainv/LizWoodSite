@@ -21,11 +21,11 @@ export function versionInput(data: unknown): { version: number } {
   return { version }
 }
 
-export function removeInput(data: unknown): { kind: Removable; id: string } {
-  const { kind, id } = fields(data)
+export function removeInput(data: unknown): { kind: Removable; id: string; removal: string } {
+  const { kind, id, removal } = fields(data)
   const known = REMOVABLE.find((one) => one === kind)
   if (!known) throw refuse()
-  return { kind: known, id: text(id) }
+  return { kind: known, id: text(id), removal: text(removal) }
 }
 
 export const restoreInput = (data: unknown): { removal: string } => ({ removal: text(fields(data).removal) })

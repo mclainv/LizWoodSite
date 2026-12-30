@@ -220,7 +220,8 @@ function Action({ label, busy, run, reload, onDone, disabled = false, children }
     setError(undefined)
     let refusal: string | undefined
     try {
-      await run()
+      const answer = await run()
+      if (typeof answer === 'object' && answer !== null && 'refused' in answer) refusal = String(answer.refused)
     } catch (e) {
       refusal = messageOf(e)
     }
