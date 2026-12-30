@@ -96,6 +96,26 @@ The Editor sends `Edits` (`src/editor/edits.ts`): new rows whole, and for rows a
 
 `src/server/input.ts` says which columns can be sent at all, and checks what is in them.
 
+## The Editor's page
+
+`/edit?board=music` is a Board on the desk, in both Arrangements. `/edit?page=publish` and `/edit?page=removed` are the other two pages, still plain. All of it is in `src/editor/`.
+
+| Job | Module |
+| --- | --- |
+| Holds the Draft: shows each change at once, saves them one request at a time, undoes them | `keeper.ts` |
+| What `Edits` do to a Draft, and their undo, as the server does it in SQL | `apply-edits.ts` |
+| A Board's pieces: what is under a point, moving, restacking. Each change answers with its `Edits` | `desk.ts` |
+| The sums for moving, resizing, turning and pinching | `geometry.ts` |
+| Mouse, trackpad and fingers | `useHands.ts`, `useZoom.ts` |
+| One Arrangement, drawn with the site's own `BoardPiece`, and the handles over it | `Stage.tsx` |
+
+- **Nothing changed is lost quietly.** A change stays queued until the site answers for it, and is tried again until then. The words beside Publish say so, and closing the tab asks first.
+- **After a refusal, or when someone else changed something,** the Draft is read again and what is still to be sent goes on top.
+- **One gesture is one step of undo.** Until it ends, only the piece it is about is drawn again.
+- **The drawing is `inert`.** Presses are matched to pieces by sums and by the see-through parts of the pictures (`seen.ts`), not by the browser, because pictures overlap.
+
+`e2e/desk.spec.ts` and `e2e/desk-touch.spec.ts` play the server themselves (`e2e/desk.ts`), so each test has a Draft of its own. `e2e/editor.spec.ts` uses the real one.
+
 ## Publishing and what surrounds it
 
 The server functions in `src/server/draft.ts` are thin; each job has a module of its own.
@@ -107,7 +127,7 @@ The server functions in `src/server/draft.ts` are thin; each job has a module of
 | Remove and restore | `src/server/removal.ts` |
 | The address a Project gets | `src/server/address.ts` |
 | The daily job: the 30 days, unused files, and Monday's export of every table to `BACKUPS`. Production only: Previews can't run scheduled jobs | `src/server/daily-job.ts` |
-| What publishing would change, worked out in the browser | `src/editor/` |
+| What publishing would change, worked out in the browser | `src/editor/what-changed.ts`, `src/editor/sentences.ts` |
 
 - **The deploy hook** is a secret, `DEPLOY_HOOK`. Where it isn't set, publishing saves the copy, starts no build and says so.
 - **What is live** is the number in the deployment's own `published.json`.
