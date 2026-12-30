@@ -78,7 +78,11 @@ export function Desk({ keeper, kept, board, phone, small, children }: {
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (!picked || move || event.ctrlKey || event.metaKey || event.altKey || isTyping(event)) return
+    if (!picked || move || event.ctrlKey || event.metaKey || event.altKey) return
+    // The list of Boards has an Escape of its own.
+    if (event.target instanceof Element && event.target.closest('dialog')) return
+    // Escape leaves a field, whose words are kept as it goes.
+    if (isTyping(event) && event.key !== 'Escape') return
     const { piece: its, in: arrangement } = picked
     const step = STEPS[event.key]
     if (step) {
