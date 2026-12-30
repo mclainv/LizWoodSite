@@ -66,6 +66,8 @@ There are three kinds, told apart by file name:
 
 Every write to the Draft goes through `changeDraft()` (`src/server/change-draft.ts`), which counts it and answers with the new version, so publishing and discarding can refuse a Draft that has changed since it was shown. `src/server/draft-tables.ts` holds the tables' column lists: a new column that a copy should hold goes there.
 
+**The ready-made files** are the ones the Editor offers, for now the 25 Pins. `media.ready` marks them, and the daily job leaves them alone even when nothing uses them.
+
 Home, About and the Categories are not in the database: they are in `src/content/fixed-pages.ts`, with their pictures in `public/`. A Category has two sorts of lettering: `titlePicture`, for the Project pages, and `menuPicture`, for the paper menu.
 
 **A video** of a Gallery is shown as `<video preload="metadata">` with `#t=0.001` on its address, so that phones draw a still frame. Nothing makes the still in advance: the browser fetches the start of the file and its index to draw it, which for the 92 MB video is a few MB. An MP4 with its index at the front would cost less.
@@ -88,11 +90,31 @@ The Editor sends `Edits` (`src/editor/edits.ts`): new rows whole, and for rows a
 - **Two people at once.** The last change wins, column by column. An answer whose version is more than one above the last one seen means that someone else changed something too.
 - **Sending again is harmless**, so a save whose answer never came can simply be repeated. The Editor makes the ids of new things itself.
 - **What was already removed** by someone else is listed in `gone`, and the rest is saved.
-- **`{ refused }` and an error differ.** A refusal is worded for Liz and will be the same next time. After an error it is worth trying again.
+- **`{ refused }` and an error differ.** A refusal is worded for Liz and will be the same next time. After an error it is worth trying again. Removing and restoring answer in the same way.
 - **What the tables can't insist on** is checked here: a Decoration is on one Arrangement and anything else on both, Boards exist, videos stay in Galleries, and a Project on the site keeps its title picture and its Description.
 - **Making a Project or moving it** gives it an address, so those are functions of their own (`src/server/project.ts`). Renaming is an ordinary edit and leaves the address alone.
 
 `src/server/input.ts` says which columns can be sent at all, and checks what is in them.
+
+## The Editor's page
+
+`/edit?board=music` is a Board on the desk, in both Arrangements. `/edit?page=publish` and `/edit?page=removed` are the other two pages, still plain. All of it is in `src/editor/`.
+
+| Job | Module |
+| --- | --- |
+| Holds the Draft: shows each change at once, saves them one request at a time, undoes them | `keeper.ts` |
+| What `Edits` do to a Draft, and their undo, as the server does it in SQL | `apply-edits.ts` |
+| A Board's pieces: what is under a point, moving, restacking. Each change answers with its `Edits` | `desk.ts` |
+| The sums for moving, resizing, turning and pinching | `geometry.ts` |
+| Mouse, trackpad and fingers | `useHands.ts`, `useZoom.ts` |
+| One Arrangement, drawn with the site's own `BoardPiece`, and the handles over it | `Stage.tsx` |
+
+- **Nothing changed is lost quietly.** A change stays queued until the site answers for it, and is tried again until then. The words beside Publish say so, and closing the tab asks first.
+- **After a refusal, or when someone else changed something,** the Draft is read again and what is still to be sent goes on top.
+- **One gesture is one step of undo.** Until it ends, only the piece it is about is drawn again.
+- **The drawing is `inert`.** Presses are matched to pieces by sums and by the see-through parts of the pictures (`seen.ts`), not by the browser, because pictures overlap.
+
+`e2e/desk.spec.ts` and `e2e/desk-touch.spec.ts` play the server themselves (`e2e/desk.ts`), so each test has a Draft of its own. `e2e/editor.spec.ts` uses the real one.
 
 ## Publishing and what surrounds it
 
@@ -105,7 +127,7 @@ The server functions in `src/server/draft.ts` are thin; each job has a module of
 | Remove and restore | `src/server/removal.ts` |
 | The address a Project gets | `src/server/address.ts` |
 | The daily job: the 30 days, unused files, and Monday's export of every table to `BACKUPS`. Production only: Previews can't run scheduled jobs | `src/server/daily-job.ts` |
-| What publishing would change, worked out in the browser | `src/editor/` |
+| What publishing would change, worked out in the browser | `src/editor/what-changed.ts`, `src/editor/sentences.ts` |
 
 - **The deploy hook** is a secret, `DEPLOY_HOOK`. Where it isn't set, publishing saves the copy, starts no build and says so.
 - **What is live** is the number in the deployment's own `published.json`.

@@ -1,0 +1,824 @@
+/* The Editor's own look, apart from the site's: black on white, one accent. */
+.editor {
+  --ink: #141414;
+  --muted: #63605c;
+  --soft: #f1efeb;
+  --accent: #b3157f;
+  --warn: #8a4b00;
+  --warn-soft: #fff0d6;
+  --desk: #e9e6e0;
+  --round: 3px;
+  --line: 1.5px solid var(--ink);
+  --lifted: 0 14px 40px rgb(20 20 20 / 0.2);
+
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: var(--ink);
+  font: 15px/1.45 'Instrument Sans Variable', system-ui, sans-serif;
+  cursor: default;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.editor *,
+.editor *::before,
+.editor *::after {
+  box-sizing: border-box;
+}
+
+.editor :is(button, select, textarea) {
+  font: inherit;
+  color: inherit;
+}
+
+.editor button {
+  touch-action: manipulation;
+}
+
+.editor :is(a[href], button:enabled, select) {
+  cursor: pointer;
+}
+
+.editor :focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Something to see to. */
+.dot {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e08a00;
+}
+
+.button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: var(--line);
+  border-radius: var(--round);
+  background: #fff;
+  color: inherit;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--soft);
+}
+
+.button:disabled {
+  opacity: 0.35;
+}
+
+.bare {
+  width: 38px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+}
+
+.main,
+.main:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.pane[aria-pressed='true'] {
+  background: var(--soft);
+  box-shadow: inset 0 -3px var(--accent);
+}
+
+.pane .dot {
+  top: -5px;
+  right: -5px;
+  width: 11px;
+  height: 11px;
+}
+
+/* The bar */
+.bar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 16px;
+  border-bottom: var(--line);
+  background: #fff;
+}
+
+.space {
+  flex: 1;
+}
+
+.history {
+  display: flex;
+}
+
+.where {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--round);
+  background: none;
+  font-size: 18px;
+}
+
+.where:hover {
+  background: var(--soft);
+}
+
+.lettering {
+  display: block;
+  width: auto;
+  max-width: 150px;
+  height: 26px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.lettering[data-board-name='home'] {
+  height: 34px;
+}
+
+/* As wide as its longest, so that nothing beside it moves. */
+.status {
+  position: relative;
+  min-width: 11.5em;
+  color: var(--muted);
+}
+
+.status[data-bad] {
+  color: var(--warn);
+  font-weight: 550;
+}
+
+.trouble {
+  position: absolute;
+  top: calc(100% + 18px);
+  right: 0;
+  width: 300px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--warn);
+  border-radius: var(--round);
+  background: var(--warn-soft);
+  box-shadow: var(--lifted);
+  color: var(--ink);
+  font-weight: 450;
+}
+
+.trouble a {
+  color: inherit;
+}
+
+/* Under the bar: the menu, the Board, the phone view. */
+.panes {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.menu {
+  flex: none;
+  width: 226px;
+  padding: 16px 12px;
+  overflow: auto;
+  border-right: var(--line);
+}
+
+.places {
+  display: grid;
+  gap: 2px;
+}
+
+.places a {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 10px;
+  border-radius: var(--round);
+  color: inherit;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.places a:hover,
+.places a[data-on] {
+  background: var(--soft);
+}
+
+.places a[data-on] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+.places hr {
+  width: 100%;
+  margin: 10px 0;
+  border: 0;
+  border-top: 1px solid rgb(20 20 20 / 0.2);
+}
+
+/* The same list on the site's sheet of paper. */
+.sheet {
+  width: 310px;
+  max-width: 88vw;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.sheet::backdrop {
+  background: rgb(15 12 14 / 0.25);
+}
+
+.sheet nav {
+  align-content: start;
+  gap: 6px;
+  height: 100%;
+  padding: 46px 30px 30px 44px;
+  overflow: auto;
+  /* The patch closes the hole that the site's menu has its logo behind. */
+  background:
+    url('../assets/menu-paper.webp') center / 100% 100% no-repeat,
+    linear-gradient(#e4d9d6, #e4d9d6) 33% 17.5% / 15% 9% no-repeat;
+}
+
+.sheet .lettering {
+  max-width: 200px;
+  height: 36px;
+}
+
+.sheet .lettering[data-board-name='home'] {
+  height: 52px;
+}
+
+.sheet a:hover,
+.sheet a[data-on] {
+  background: rgb(20 20 20 / 0.07);
+}
+
+.sheet a[data-on] {
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 -2.5px var(--accent);
+}
+
+.view {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.phone {
+  flex: 0 0 clamp(270px, 25vw, 410px);
+  border-left: var(--line);
+}
+
+.view h2 {
+  margin: 0;
+  padding: 8px 14px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* A Board */
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--desk);
+}
+
+.scroller {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.pad {
+  display: grid;
+  place-content: center;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+
+.stage[data-stage='phone'] .pad {
+  align-content: start;
+}
+
+
+.drawn {
+  position: relative;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.stage[data-busy] .drawn {
+  cursor: grabbing;
+}
+
+.board {
+  position: absolute;
+  inset: 0;
+  /* The pieces' stack numbers count in here only: everything laid over the Board is over all of them. */
+  isolation: isolate;
+  overflow: hidden;
+  background: #ece5d8 url('../assets/paper.jpg') center / cover;
+  box-shadow: 0 2px 26px rgb(30 20 10 / 0.2);
+}
+
+.board[data-board='phone'] {
+  background-size: 100% auto;
+  background-position: top;
+  background-repeat: repeat-y;
+}
+
+/* The piece picked: its outline over everything, and what takes hold of it.
+   Like the piece, placed by its centre. */
+.picked,
+.pinSpot {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.picked {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4.5px rgb(255 255 255 / 0.75);
+  pointer-events: none;
+}
+
+.picked[data-part='pin'] {
+  outline-style: dashed;
+}
+
+.picked img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.32;
+}
+
+.stage[data-busy] .picked img {
+  opacity: 0.85;
+}
+
+.body {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.corner,
+.turn {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+  border-radius: 3px;
+  background: #fff;
+  translate: -50% -50%;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: nwse-resize;
+}
+
+.corner:is([data-handle='top right'], [data-handle='bottom left']) {
+  cursor: nesw-resize;
+}
+
+/* Easier to hit than to see. */
+.corner::after,
+.turn::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+
+.picked[data-part='pin'] .corner {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+
+.turn {
+  top: calc(100% + 24px);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--accent);
+  cursor: grab;
+}
+
+.turn .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.pinSpot {
+  border: 2px dotted var(--accent);
+  border-radius: 8px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.pinSpot:hover {
+  background: rgb(255 255 255 / 0.4);
+}
+
+.twin {
+  position: absolute;
+  border: 2px dashed var(--accent);
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.7);
+  pointer-events: none;
+}
+
+.waiting {
+  position: absolute;
+  border: 2.5px dashed #b36100;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.waiting button {
+  position: absolute;
+  bottom: 100%;
+  left: -2px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  background: #ffd894;
+  color: #5b3200;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.note {
+  position: absolute;
+  z-index: 3;
+  width: 270px;
+  margin: 0;
+  padding: 11px 14px;
+  border: var(--line);
+  border-radius: var(--round);
+  background: #fff;
+  box-shadow: var(--lifted);
+  font-size: 14px;
+  translate: -50% 0;
+}
+
+/* The tools, beside the piece */
+.floating {
+  position: absolute;
+  z-index: 4;
+  width: max-content;
+  padding: 4px;
+  border: var(--line);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: var(--lifted);
+  cursor: default;
+}
+
+.panel {
+  z-index: 5;
+  width: 330px;
+}
+
+.outside {
+  z-index: 6;
+  right: calc(100% + 10px);
+}
+
+.phone .floating:not(.outside) {
+  max-width: calc(100% - 4px);
+}
+
+.stage[data-busy] :is(.floating, .pinSpot, .turn),
+.phone:has([data-busy]) .outside {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tool {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--round);
+  background: none;
+  color: inherit;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tool:hover {
+  background: var(--soft);
+}
+
+.tool[aria-expanded='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.under {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  /* As wide as the tools under it, however many pieces it lists. */
+  width: 0;
+  min-width: 100%;
+  padding: 4px 8px 6px;
+  overflow-x: auto;
+}
+
+.under small {
+  margin-right: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.under button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--round);
+  background: #f2efe9;
+}
+
+.under button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+.under img {
+  display: block;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.opened {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pins {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 4px;
+  max-height: 250px;
+  overflow: auto;
+}
+
+.pins button {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--round);
+  background: #f5f2ec;
+}
+
+.pins button:hover {
+  border-color: var(--muted);
+}
+
+.pins button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+.pins img {
+  width: auto;
+  max-width: 32px;
+  height: auto;
+  max-height: 34px;
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+}
+
+.field > span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.field small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.field :is(select, textarea) {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 11px;
+  border: var(--line);
+  border-radius: var(--round);
+  background: #fff;
+  resize: vertical;
+}
+
+/* Publish and Recently removed */
+.page {
+  flex: 1;
+  min-width: 0;
+  padding: 26px max(28px, 50% - 340px) 80px;
+  overflow: auto;
+}
+
+.page h1 {
+  margin: 0 0 16px;
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.page h2 {
+  margin: 30px 0 8px;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.page h3 {
+  margin: 18px 0 4px;
+  font-size: 15px;
+}
+
+.page p {
+  margin: 8px 0;
+}
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.action [role='alert'] {
+  color: #b00020;
+}
+
+/* On a phone: one Arrangement, and everything within a thumb's reach. */
+.small .bar {
+  gap: 4px;
+  min-height: 54px;
+  padding: 4px 8px;
+}
+
+.small .button {
+  min-height: 44px;
+}
+
+.small .bare {
+  width: 44px;
+}
+
+.small .status {
+  min-width: 0;
+  font-size: 13px;
+}
+
+.small .trouble {
+  position: fixed;
+  top: 62px;
+  right: 8px;
+  left: 8px;
+  width: auto;
+  font-size: 15px;
+}
+
+.dock {
+  position: relative;
+  z-index: 5;
+  flex: none;
+  padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+  border-top: var(--line);
+  background: #fff;
+}
+
+.dock .tools {
+  justify-content: space-around;
+}
+
+.dock .tool {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 58px;
+  min-height: 54px;
+  padding: 0 5px;
+  font-size: 13px;
+}
+
+.dock .opened {
+  max-height: 38vh;
+  overflow: auto;
+}
+
+.dock :is(select, textarea) {
+  /* Any smaller, and an iPhone zooms the page in. */
+  font-size: 16px;
+}
+
+.small .corner {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+
+.small :is(.corner, .turn)::after {
+  inset: -13px;
+}
+
+.small .turn {
+  top: calc(100% + 32px);
+  width: 36px;
+  height: 36px;
+}

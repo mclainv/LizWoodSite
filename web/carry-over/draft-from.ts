@@ -21,6 +21,8 @@ export type OldSite = {
   >
   /** `gallery` is in the order the old site shows, without the Description. */
   projects: { folder: string; title: string; description: string; gallery: string[] }[]
+  /** Every Pin Liz can choose from, used or not. */
+  pins: string[]
 }
 /** See words.ts. Pieces are named by their Board and path, in small letters. */
 export type OldWords = {
@@ -162,6 +164,10 @@ export function draftFrom(old: OldSite, words: OldWords, fileAt: (path: string) 
     if (!named.has(key)) problems.push(`"${key}" is given a link and is on no Board`)
   }
   if (problems.length > 0) throw new Error(`The old site can't be carried over:\n${problems.join('\n')}`)
+  for (const path of old.pins) {
+    const file = fileAt(path)
+    used.set(file.id, { ...file, ready: 'pin' })
+  }
   rows.media = [...used.values()]
   return rows
 }

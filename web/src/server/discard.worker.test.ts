@@ -22,7 +22,11 @@ const save = () => saveCopy(run, by, fixedPages.categories)
 const version = async () => Number((await rows('SELECT version FROM draft'))[0]?.version)
 const back = async (live: number | null = 1) => discard(run, env.BACKUPS, { version: await version(), live, now: NOW })
 const sql = (...statements: string[]) => run(statements.map((one) => ({ sql: one })))
-const take = (kind: Removable, id: string) => remove(run, { kind, id, by, live: 1 })
+async function take(kind: Removable, id: string) {
+  const taken = await remove(run, { kind, id, by, live: 1 })
+  if ('refused' in taken) throw new Error(taken.refused)
+  return taken
+}
 const column = async (query: string) => (await rows(query)).map((row) => Object.values(row).join(' '))
 const backups = async () => (await env.BACKUPS.list()).objects.map((object) => object.key)
 

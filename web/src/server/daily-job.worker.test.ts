@@ -117,6 +117,13 @@ test('a file is deleted once nothing has a use for it, if it is over 30 days old
   expect(await keys(env.MEDIA)).toEqual(['spare/copied.png', 'spare/drafted.png', 'spare/recent.png', 'spare/removed.png'])
 })
 
+test('a ready-made file stays though nothing uses it', async () => {
+  await spare('kept')
+  await sql(`UPDATE media SET ready = 'pin' WHERE id = 'kept'`)
+  await daily()
+  expect(await spares()).toEqual(['kept'])
+})
+
 test.each([
   ['a title picture', `UPDATE project SET title_media_id = 'kept' WHERE id = 'p-boats'`],
   ['a Description', `UPDATE project SET description_media_id = 'kept' WHERE id = 'p-boats'`],

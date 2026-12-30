@@ -23,8 +23,15 @@ async function everything() {
 }
 const ids = async (table: 'project' | 'gallery_entry' | 'piece') =>
   (await rows(`SELECT id FROM ${table} ORDER BY id`)).map((row) => row.id)
-const take = (kind: Removable, id: string, live: number | null = null) =>
+const ask = (kind: Removable, id: string, live: number | null = null) =>
   remove(run, { kind, id, by: 'liz@example.com', live })
+/** Removes something, where nothing is expected to stand in the way. */
+async function take(kind: Removable, id: string, live: number | null = null) {
+  const taken = await ask(kind, id, live)
+  if ('refused' in taken) throw new Error(taken.refused)
+  return taken
+}
+const refused = (why: string) => ({ refused: expect.stringContaining(why) as string })
 const publish = () => saveCopy(run, 'liz@example.com', fixedPages.categories)
 const version = async () => (await rows('SELECT version FROM draft'))[0]?.version
 
@@ -68,15 +75,23 @@ test('each removal and restore counts as a change to the Draft', async () => {
   expect(await version()).toBe(2)
 })
 
+test('a removal goes by the id the Editor gave it, so sending it again does no harm', async () => {
+  const sent = { kind: 'piece', id: 'home-moon', removal: 'r-1', by: 'liz@example.com', live: null } as const
+  expect(await remove(run, sent)).toEqual({ removal: 'r-1', version: 1 })
+  expect(await remove(run, sent)).toEqual(refused('not in the Draft'))
+  expect(await rows('SELECT id FROM removal')).toEqual([{ id: 'r-1' }])
+  expect(await restore(run, 'r-1')).toEqual({ version: 2 })
+})
+
 test('removing what is not there is refused and changes nothing', async () => {
-  await expect(take('piece', 'home-sun')).rejects.toThrow('not in the Draft')
+  expect(await ask('piece', 'home-sun')).toEqual(refused('not in the Draft'))
   expect(await version()).toBe(0)
   expect(await rows('SELECT id FROM removal')).toEqual([])
 })
 
 test('the last thing in the Gallery of a Project on the site stays', async () => {
   await publish()
-  await expect(take('gallery_entry', 'g-boats-1', 1)).rejects.toThrow('only thing in the Gallery of Paper Boats')
+  expect(await ask('gallery_entry', 'g-boats-1', 1)).toEqual(refused('only thing in the Gallery of Paper Boats'))
   expect(await ids('gallery_entry')).toContain('g-boats-1')
   expect(await rows('SELECT id FROM removal')).toEqual([])
   expect(await version()).toBe(1)
@@ -84,7 +99,7 @@ test('the last thing in the Gallery of a Project on the site stays', async () =>
 
 test('it stays too while the copy that has it is still on its way', async () => {
   await publish()
-  await expect(take('gallery_entry', 'g-boats-1', null)).rejects.toThrow('only thing')
+  expect(await ask('gallery_entry', 'g-boats-1', null)).toEqual(refused('only thing'))
 })
 
 test('a Project not yet on the site may be left with an empty Gallery', async () => {
@@ -104,7 +119,7 @@ test.each([
 ] as const)('a %s waits for its removed Project to come back first', async (kind, id) => {
   const part = await take(kind, id)
   const project = await take('project', 'p-moth')
-  await expect(restore(run, part.removal)).rejects.toThrow('Restore Moth Parade first')
+  expect(await restore(run, part.removal)).toEqual(refused('Restore Moth Parade first'))
   await restore(run, project.removal)
   await restore(run, part.removal)
   expect(await ids(kind)).toContain(id)
@@ -113,7 +128,7 @@ test.each([
 test('a piece whose Project is gone altogether cannot come back', async () => {
   const { removal } = await take('piece', 'home-moth')
   await run([{ sql: `DELETE FROM project WHERE id = 'p-moth'` }])
-  await expect(restore(run, removal)).rejects.toThrow('no longer there')
+  expect(await restore(run, removal)).toEqual(refused('no longer there'))
   expect(await ids('piece')).not.toContain('home-moth')
 })
 
@@ -126,16 +141,15 @@ test.each([
   const { removal } = await take('project', 'p-moth')
   await run([{ sql }])
   const before = await everything()
-  await expect(restore(run, removal)).rejects.toThrow('taken the address of Moth Parade')
+  expect(await restore(run, removal)).toEqual(refused('taken the address of Moth Parade'))
   expect(await everything()).toEqual(before)
 })
 
 test('restoring twice puts back one', async () => {
   const { removal } = await take('piece', 'home-moon')
-  const both = await Promise.allSettled([restore(run, removal), restore(run, removal)])
-  expect(both.map((one) => one.status).sort()).toEqual(['fulfilled', 'rejected'])
+  const both = await Promise.all([restore(run, removal), restore(run, removal)])
+  expect(both.filter((one) => 'refused' in one)).toEqual([refused('no longer in Recently removed')])
   expect((await ids('piece')).filter((id) => id === 'home-moon')).toEqual(['home-moon'])
-  await expect(restore(run, removal)).rejects.toThrow('no longer in Recently removed')
 })
 
 test('a removal can be restored after it has been published', async () => {

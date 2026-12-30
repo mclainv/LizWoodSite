@@ -2,7 +2,10 @@ import { beforeAll, beforeEach, expect, test } from 'vitest'
 import { loadTestSite, migrate, rows, run } from '../../test-site/database.ts'
 import { fixedPages } from '../../test-site/fixed-pages.ts'
 import type { DraftRows } from '../../build/draft-rows.ts'
+import { applyEdits, undoOf } from '../editor/apply-edits.ts'
 import type { Edits } from '../editor/edits.ts'
+import type { Draft } from '../editor/what-changed.ts'
+import { DRAFT_JSON } from './draft-tables.ts'
 import { remove } from './removal.ts'
 import { saveCopy } from './save-copy.ts'
 import { saveEdits } from './save-edits.ts'
@@ -21,6 +24,29 @@ test('a moved piece moves in one Arrangement, and nothing else about it changes'
   expect(saved).toEqual({ version: 1, gone: [] })
   expect(await spot('puppets-boats', 'phone')).toEqual({ x: 150.25, y: 880, width: 230, rotation: 0, stack: 3, waiting: 0 })
   expect(await spot('puppets-boats', 'desktop')).toEqual({ x: 1150, y: 400, width: 340, rotation: 0, stack: 3, waiting: 0 })
+})
+
+// The page shows a change before it is saved, so both must come to the same Draft.
+test('the page works out the same Draft as is stored, and the same undo', async () => {
+  const read = async () => JSON.parse(String((await rows(`SELECT ${DRAFT_JSON} AS draft`))[0]?.draft)) as Draft
+  const edits: Edits = {
+    change: {
+      placement: [
+        { piece_id: 'home-moth', arrangement: 'desktop', x: 1, stack: 9.5 },
+        { piece_id: 'home-moth', arrangement: 'desktop', x: 2 },
+        { piece_id: 'puppets-boats', arrangement: 'phone', rotation: -4, waiting: 0 },
+      ],
+      piece: [{ id: 'home-moth', link_project_id: null, link_board: 'about', pin_width: 21.5 }],
+      project: [{ id: 'p-boats', name: 'Tin Boats' }],
+      gallery_entry: [{ id: 'g-boats-1', alt: '' }],
+    },
+  }
+  const before = await read()
+  await save(edits)
+  const after = await read()
+  expect(applyEdits(before, edits)).toEqual(after)
+  await save(undoOf(before, edits))
+  expect(await read()).toEqual(before)
 })
 
 test('whatever kind of thing it is, only the columns sent change', async () => {

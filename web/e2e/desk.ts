@@ -1,0 +1,80 @@
+// What the tests of the Editor's desk share. The page is the real one, but its
+// server is played here, so that each test has a Draft of its own.
+import type { Page } from '@playwright/test'
+import { COPY_SHAPE } from '../src/content/published-copy.ts'
+import type { EditorData } from '../src/server/editor-data.ts'
+import { draft as rows } from '../test-site/draft.ts'
+
+
+const star = rows.media.find(({ id }) => id === 'star')!
+const pin = rows.media.find(({ id }) => id === 'pink-pin')!
+
+const data: EditorData = {
+  email: 'liz@example.com',
+  version: 1,
+  draft: { shape: COPY_SHAPE, ...rows },
+  live: null,
+  progress: { number: 1, state: 'live', onItsWay: false, live: 1 } as EditorData['progress'],
+  removed: [],
+  ready: [{ ...pin, ready: 'pin' }, { ...star, id: 'star-pin', ready: 'pin' }],
+  canBuild: false,
+}
+
+/** Opens the Editor. Answers with a server that can be made to fail, and that counts what it was sent. */
+export async function openDesk(page: Page, path = '/edit') {
+  const server = { fails: false, saves: 0 }
+  let version = data.version
+  await page.route('**/_serverFn/**', async (route) => {
+    if (server.fails) return route.abort()
+    // As TanStack Start marks a server function's own Response.
+    const headers = { 'x-tss-raw': 'true' }
+    if (route.request().method() === 'GET') return route.fulfill({ json: { ...data, version }, headers })
+    server.saves++
+    version++
+    return route.fulfill({ json: { result: { version, gone: [] } } })
+  })
+  await page.goto(path)
+  await page.locator('[data-board]').first().waitFor()
+  // Until a picture is there, all of it counts as solid.
+  await page.waitForFunction(() => [...document.images].every((image) => image.complete))
+  return server
+}
+
+export type View = 'desktop' | 'phone'
+export const stage = (page: Page, view: View) => page.locator(`[data-stage="${view}"]`)
+
+/** Where a piece lies in one Arrangement, in Board units, as the page draws it. */
+export const spot = (page: Page, view: View, id: string) =>
+  stage(page, view)
+    .locator(`[data-piece="${id}"]`)
+    .evaluate(({ style }) => {
+      const number = (name: string) => Number.parseFloat(style.getPropertyValue(name))
+      return { x: number('--dx'), y: number('--dy'), width: number('--dw'), turn: number('--dr'), stack: number('--dz') }
+    })
+
+/** Where a point of the Board is on the screen, and how many px a Board unit is. */
+export async function at(page: Page, view: View, x: number, y: number) {
+  const box = (await stage(page, view).locator('[data-board]').boundingBox())!
+  const unit = box.width / (view === 'desktop' ? 1500 : 390)
+  return { x: box.x + x * unit, y: box.y + y * unit, unit }
+}
+
+export async function click(page: Page, view: View, x: number, y: number) {
+  const point = await at(page, view, x, y)
+  await page.mouse.click(point.x, point.y)
+}
+
+/** Drags with the mouse, by screen px. */
+export async function drag(page: Page, from: { x: number; y: number }, by: { x: number; y: number }, drop = true) {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + by.x / 2, from.y + by.y / 2)
+  await page.mouse.move(from.x + by.x, from.y + by.y)
+  if (drop) await page.mouse.up()
+}
+
+/** The middle of a handle of the picked piece. */
+export async function handle(page: Page, name: string) {
+  const box = (await page.locator(`[data-handle="${name}"]`).boundingBox())!
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
