@@ -39,6 +39,7 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
   const [chosen, setPanes] = useState(() => startingPanes(rememberedPanes(), window.innerWidth))
   const panes = shown(chosen, width)
   const sheet = useRef<HTMLDialogElement>(null)
+  const [adding, setAdding] = useState(false)
   const navigate = useNavigate()
 
   function toggle(which: keyof Panes) {
@@ -107,6 +108,7 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
       <IconButton icon="redo" label="Redo" title={kept.redo ? `Redo: ${kept.redo}` : 'Redo'} disabled={!kept.redo} onClick={redo} />
     </span>
   )
+  const desk = { keeper, kept, board: board.slug, title: board.title, adding, onAdded: () => setAdding(false) }
   const page = !onBoard && (
     <main className={styles.page}>
       {place.page === 'publish' ? <PublishPage keeper={keeper} kept={kept} /> : <RemovedPage keeper={keeper} kept={kept} />}
@@ -138,11 +140,15 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
           {history}
         </header>
         {page || (
-          <Desk key={board.slug} keeper={keeper} kept={kept} board={board.slug} phone small>
+          <Desk key={board.slug} {...desk} phone small>
             <div className={styles.tools}>
               <button type="button" className={styles.tool} onClick={openSheet}>
                 <Icon name="boards" />
                 <span>Boards</span>
+              </button>
+              <button type="button" className={styles.tool} onClick={() => setAdding(true)}>
+                <Icon name="plus" />
+                <span>Add</span>
               </button>
               <Link to="/edit" search={{ page: 'publish' }} className={styles.tool}>
                 <Icon name="send" />
@@ -163,6 +169,12 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
       <header className={styles.bar}>
         <IconButton icon="menu" label="Menu" title={panes.menu ? 'Hide the menu' : 'Show the menu'} pressed={panes.menu} onClick={() => toggle('menu')} />
         {where}
+        {onBoard && (
+          <button type="button" className={styles.button} onClick={() => setAdding(true)}>
+            <Icon name="plus" />
+            Add
+          </button>
+        )}
         <span className={styles.space} />
         {history}
         <Status kept={kept} />
@@ -189,7 +201,7 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
           </div>
         )}
         {page || (
-          <Desk key={board.slug} keeper={keeper} kept={kept} board={board.slug} phone={panes.phone} small={false}>
+          <Desk key={board.slug} {...desk} phone={panes.phone} small={false}>
             {null}
           </Desk>
         )}
