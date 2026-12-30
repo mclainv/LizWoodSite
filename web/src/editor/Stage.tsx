@@ -67,6 +67,12 @@ export function Stage({ arrangement, pieces, picked, busy, desk, pad, most = Inf
     // Only when another is picked, not while it moves.
     // oxlint-disable-next-line react/exhaustive-deps
   }, [twinId])
+  // So is one that is picked already when the Board opens.
+  const drawn = unit > 0
+  useLayoutEffect(() => {
+    if (mine && drawn) scroller.current!.scrollTo({ top: frameOf(mine, arrangement, 'piece').y * unit - scroller.current!.clientHeight / 2 })
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [drawn])
 
   const boxStyle = ({ left, top, right, bottom }: Box): CSSProperties => ({
     left: left * unit, top: top * unit, width: (right - left) * unit, height: (bottom - top) * unit,
@@ -104,8 +110,8 @@ export function Stage({ arrangement, pieces, picked, busy, desk, pad, most = Inf
                 ),
             )}
             {twin && <div className={styles.twin} data-twin={twin.id} style={boxStyle(boxOf(frameOf(twin, arrangement, 'piece')))} />}
-            {mine && <Handles piece={mine} arrangement={arrangement} part={part} unit={unit} />}
-            {mine && tools && (
+            {mine && drawn && <Handles piece={mine} arrangement={arrangement} part={part} unit={unit} />}
+            {mine && drawn && tools && (
               <Beside piece={mine} arrangement={arrangement} unit={unit} stage={stage} sheet={sheet} tools={tools} opened={opened} />
             )}
             {note && (

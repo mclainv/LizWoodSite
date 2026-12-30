@@ -22,7 +22,7 @@ const STEPS: Record<string, [number, number]> = {
 const MOST = { desktop: 1.35, phone: 1 }
 
 /** `children` take the place of the tools on a phone, while nothing is picked. */
-export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded, children }: {
+export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded, first, onOpened, children }: {
   keeper: Keeper
   kept: Kept
   board: string
@@ -33,10 +33,15 @@ export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded
   /** Whether what can be added is being shown. */
   adding: boolean
   onAdded: () => void
+  /** A piece to have picked when the Board opens. */
+  first?: { id: string; in: ArrangementName }
+  onOpened: () => void
   children: ReactNode
 }) {
   const { draft, ready } = kept.data
-  const [choice, setChoice] = useState<Picked>()
+  const [choice, setChoice] = useState<Picked | undefined>(() => first && { ...first, part: 'piece', under: [first.id] })
+  const sayOpened = useEffectEvent(onOpened)
+  useEffect(() => sayOpened(), [])
   const [tool, setTool] = useState<Tool | null>(null)
   const [move, setMove] = useState<Move>()
   const [zoom, setZoom] = useState({ desktop: 1, phone: 1 })

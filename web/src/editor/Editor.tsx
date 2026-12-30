@@ -1,20 +1,27 @@
-// The Editor's page: one bar, the Boards at the left, and in the middle a Board,
-// what publishing will change, or what was recently removed.
+// The Editor's page: one bar, the menu at the left, and in the middle a Board,
+// the Projects or one of them, what publishing will change, or what was recently
+// removed.
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import '@fontsource-variable/instrument-sans/wght.css'
 import { loadEditor, makeProject, moveToCategory, removeFromDraft, restoreRemoved, saveToDraft } from '../server/draft.ts'
+import type { ArrangementName } from '../content/board.ts'
 import type { EditorData } from '../server/editor-data.ts'
 import { boards } from './boards.ts'
 import { Desk, isTyping } from './Desk.tsx'
 import { Icon, type IconName } from './Icon.tsx'
 import { keepDraft, type Kept, type Server } from './keeper.ts'
+import { OneProject } from './OneProject.tsx'
 import { PublishPage, RemovedPage } from './pages.tsx'
 import { press, shown, startingPanes, type Panes } from './panes.ts'
+import { lookAt } from './picture.ts'
+import { placeOf, type Place } from './places.ts'
+import { ProjectsPage } from './Projects.tsx'
+import { send } from './send.ts'
+import { useGoing } from './Upload.tsx'
+import { keepUploads } from './uploads.ts'
 import { useIsSmall, useWindowWidth } from './useWindow.ts'
 import styles from './editor.module.css'
-
-export type Place = { board?: string; page?: 'publish' | 'removed' }
 
 export async function load(): Promise<EditorData> {
   const response = await loadEditor()
@@ -42,6 +49,9 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
   const panes = shown(chosen, width)
   const sheet = useRef<HTMLDialogElement>(null)
   const [adding, setAdding] = useState(false)
+  const [uploads] = useState(() => keepUploads({ lookAt, send }))
+  const going = useGoing(uploads)
+  const [first, setFirst] = useState<{ id: string; in: ArrangementName }>()
   const navigate = useNavigate()
 
   function toggle(which: keyof Panes) {
@@ -54,13 +64,15 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
     }
   }
 
-  /** Goes to the Board of the piece it was about. */
-  function step(id: string | undefined) {
-    const its = keeper.getSnapshot().data.draft.piece.find((piece) => piece.id === id)?.board
-    if (its && (its !== board.slug || place.page)) void navigate({ to: '/edit', search: { board: its } })
+  /** Undoes or redoes, and goes to where that can be seen. */
+  function step(which: 'undo' | 'redo') {
+    const before = keeper.getSnapshot().data.draft
+    const id = keeper[which]()
+    const its = id && placeOf(id, keeper.getSnapshot().data.draft, before)
+    if (its && (its.project !== place.project || (its.board && (its.board !== board.slug || place.page)))) void navigate({ to: '/edit', search: its })
   }
-  const undo = () => step(keeper.undo())
-  const redo = () => step(keeper.redo())
+  const undo = () => step('undo')
+  const redo = () => step('redo')
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (!(event.ctrlKey || event.metaKey) || isTyping(event)) return
@@ -84,7 +96,9 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
     }
   }, [keeper])
 
-  const unsaved = kept.saving !== 'saved'
+  const isUploading = (elsewhere: boolean) =>
+    [...going].some(([where, { at }]) => at > 0 && !(elsewhere && place.project && where.startsWith(place.project)))
+  const unsaved = kept.saving !== 'saved' || isUploading(false)
   useEffect(() => {
     if (!unsaved) return
     const ask = (event: BeforeUnloadEvent) => event.preventDefault()
@@ -92,7 +106,7 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
     return () => window.removeEventListener('beforeunload', ask)
   }, [unsaved])
 
-  const onBoard = !place.page
+  const onBoard = !place.page && !place.project
   const { draft } = kept.data
   const here = new Set(draft.piece.filter((piece) => piece.board === board.slug).map(({ id }) => id))
   const waits = draft.placement.some((spot) => spot.arrangement === 'phone' && spot.waiting === 1 && here.has(spot.piece_id))
@@ -100,7 +114,7 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
   const openSheet = () => sheet.current!.showModal()
   const where = (
     <button type="button" className={styles.where} aria-label="Boards" onClick={openSheet}>
-      {onBoard ? <Lettering board={board} /> : <b>{TITLES[place.page!]}</b>}
+      {onBoard ? <Lettering board={board} /> : <b>{TITLES[place.page ?? 'projects']}</b>}
       <Icon name="down" />
     </button>
   )
@@ -110,10 +124,27 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
       <IconButton icon="redo" label="Redo" title={kept.redo ? `Redo: ${kept.redo}` : 'Redo'} disabled={!kept.redo} onClick={redo} />
     </span>
   )
-  const desk = { keeper, kept, board: board.slug, title: board.title, adding, onAdded: () => setAdding(false) }
+  const desk = { keeper, kept, board: board.slug, title: board.title, adding, onAdded: () => setAdding(false), first, onOpened: () => setFirst(undefined) }
+  const project = draft.project.find(({ id }) => id === place.project)
   const page = !onBoard && (
-    <main className={styles.page}>
-      {place.page === 'publish' ? <PublishPage keeper={keeper} kept={kept} /> : <RemovedPage keeper={keeper} kept={kept} />}
+    // Each starts at its top.
+    <main key={place.project ?? place.page} className={`${styles.page} ${place.page === 'publish' || place.page === 'removed' ? '' : styles.wide}`}>
+      {place.page === 'publish' ? (
+        <PublishPage keeper={keeper} kept={kept} />
+      ) : place.page === 'removed' ? (
+        <RemovedPage keeper={keeper} kept={kept} />
+      ) : project ? (
+        <OneProject
+          keeper={keeper}
+          kept={kept}
+          project={project}
+          uploads={uploads}
+          view={small ? 'phone' : 'desktop'}
+          onPinned={(id) => setFirst({ id, in: small ? 'phone' : 'desktop' })}
+        />
+      ) : (
+        <ProjectsPage keeper={keeper} kept={kept} />
+      )}
     </main>
   )
   const list = (
@@ -132,31 +163,46 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
     </dialog>
   )
 
+  const aProject = !onBoard && place.page !== 'publish' && place.page !== 'removed'
   if (small) {
+    const dock = (
+      <div className={styles.tools}>
+        <button type="button" className={styles.tool} onClick={openSheet}>
+          <Icon name="boards" />
+          <span>Boards</span>
+        </button>
+        {onBoard && (
+          <button type="button" className={styles.tool} onClick={() => setAdding(true)}>
+            <Icon name="plus" />
+            <span>Add</span>
+          </button>
+        )}
+        <Link to="/edit" search={{ page: 'projects' }} className={styles.tool} aria-current={aProject ? 'page' : undefined}>
+          <Icon name="picture" />
+          <span>Projects</span>
+        </Link>
+        <Link to="/edit" search={{ page: 'publish' }} className={styles.tool} aria-current={place.page === 'publish' ? 'page' : undefined}>
+          <Icon name="send" />
+          <span>Publish</span>
+        </Link>
+      </div>
+    )
     return (
       <div className={`${styles.editor} ${styles.small}`}>
         <header className={styles.bar}>
           {where}
           <span className={styles.space} />
-          <Status kept={kept} short />
+          <Status kept={kept} uploading={isUploading(true)} short />
           {history}
         </header>
-        {page || (
+        {page ? (
+          <>
+            {page}
+            <footer className={styles.dock}>{dock}</footer>
+          </>
+        ) : (
           <Desk key={board.slug} {...desk} phone small>
-            <div className={styles.tools}>
-              <button type="button" className={styles.tool} onClick={openSheet}>
-                <Icon name="boards" />
-                <span>Boards</span>
-              </button>
-              <button type="button" className={styles.tool} onClick={() => setAdding(true)}>
-                <Icon name="plus" />
-                <span>Add</span>
-              </button>
-              <Link to="/edit" search={{ page: 'publish' }} className={styles.tool}>
-                <Icon name="send" />
-                <span>Publish</span>
-              </Link>
-            </div>
+            {dock}
           </Desk>
         )}
         {list}
@@ -179,7 +225,7 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
         )}
         <span className={styles.space} />
         {history}
-        <Status kept={kept} />
+        <Status kept={kept} uploading={isUploading(true)} />
         <Link to="/edit" search={{ page: 'publish' }} className={`${styles.button} ${styles.main}`}>
           Publish
         </Link>
@@ -222,18 +268,21 @@ function rememberedPanes(): string | null {
   }
 }
 
-const TITLES = { publish: 'Publish', removed: 'Recently removed' }
+const TITLES = { projects: 'Projects', publish: 'Publish', removed: 'Recently removed' }
 
 function Places({ place, board }: { place: Place; board: string }) {
   const current = (on: boolean) => ({ 'data-on': on || undefined, 'aria-current': on ? ('page' as const) : undefined })
   return (
     <nav className={styles.places} aria-label="Boards">
       {boards.map((one) => (
-        <Link key={one.slug} to="/edit" search={{ board: one.slug }} {...current(!place.page && one.slug === board)}>
+        <Link key={one.slug} to="/edit" search={{ board: one.slug }} {...current(!place.page && !place.project && one.slug === board)}>
           <Lettering board={one} />
         </Link>
       ))}
       <hr />
+      <Link to="/edit" search={{ page: 'projects' }} {...current(place.page === 'projects' || place.project !== undefined)}>
+        Projects and Galleries
+      </Link>
       <Link to="/edit" search={{ page: 'removed' }} {...current(place.page === 'removed')}>
         Recently removed
       </Link>
@@ -272,10 +321,14 @@ function IconButton({ icon, label, title, pressed, disabled, onClick }: {
 /** Tries before it may be more than a bad connection. */
 const MANY = 3
 
-/** Always there, beside the buttons, and only as loud as it has to be. */
-function Status({ kept: { saving, tries, trouble }, short = false }: { kept: Kept; short?: boolean }) {
+/**
+ * Always there, beside the buttons, and only as loud as it has to be. `uploading`:
+ * files are on their way that the page doesn't show.
+ */
+function Status({ kept: { saving, tries, trouble }, uploading, short = false }: { kept: Kept; uploading: boolean; short?: boolean }) {
   const slow = useLasting(saving === 'saving', 500)
   let words: ReactNode = short ? 'Saved' : 'Saved to your Draft'
+  if (uploading) words = 'Adding files…'
   if (slow) words = 'Saving…'
   if (saving === 'failing') words = short ? 'Not saved yet' : 'Not saved yet. Trying again…'
   else if (tries > 0) words = short ? 'No answer' : 'No answer from the site. Trying again…'
