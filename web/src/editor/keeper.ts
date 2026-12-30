@@ -1,4 +1,3 @@
-import type { DraftRows } from '../../build/draft-rows.ts'
 import type { Refused } from '../server/change-draft.ts'
 import type { EditorData } from '../server/editor-data.ts'
 import type { Saved } from '../server/save-edits.ts'
@@ -32,7 +31,8 @@ export type Kept = {
 
 export type Keeper = ReturnType<typeof keepDraft>
 
-type Rows = Pick<DraftRows, 'piece' | 'placement'>
+/** A piece with its places, and the files they show: the server lists only files in use. */
+type Rows = Pick<Draft, 'media' | 'piece' | 'placement'>
 /** One request to the server. A removal goes by an id made here, so that it can be undone before its answer comes. */
 type Job =
   | { do: 'save'; edits: Edits }
@@ -56,12 +56,21 @@ const without = (draft: Draft, id: string): Draft => ({
 })
 
 function rowsOf(draft: Draft, id: string): Rows {
-  return { piece: draft.piece.filter((p) => p.id === id), placement: draft.placement.filter((p) => p.piece_id === id) }
+  const piece = draft.piece.filter((p) => p.id === id)
+  const placement = draft.placement.filter((p) => p.piece_id === id)
+  const files = new Set([...piece.flatMap((p) => [p.media_id, p.pin_media_id]), ...placement.map((p) => p.media_id)])
+  return { piece, placement, media: draft.media.filter((file) => files.has(file.id)) }
+}
+
+function withRows(draft: Draft, { media, piece, placement }: Rows): Draft {
+  const known = new Set(draft.media.map(({ id }) => id))
+  const files = [...draft.media, ...media.filter(({ id }) => !known.has(id))]
+  return applyEdits({ ...draft, media: files }, { add: { piece, placement } })
 }
 
 function apply(draft: Draft, job: Job): Draft {
   if (job.do === 'save') return applyEdits(draft, job.edits)
-  return job.do === 'remove' ? without(draft, job.id) : applyEdits(draft, { add: job.rows })
+  return job.do === 'remove' ? without(draft, job.id) : withRows(draft, job.rows)
 }
 
 /** Whether the Draft is as this removal or restore would leave it, whoever did it. */
@@ -189,7 +198,7 @@ export function keepDraft(first: EditorData, server: Server) {
     },
 
     remove(id: string) {
-      past = [...past, run({ label: 'remove', piece: id, removal: crypto.randomUUID(), rows: { piece: [], placement: [] } }, true)]
+      past = [...past, run({ label: 'remove', piece: id, removal: crypto.randomUUID(), rows: { media: [], piece: [], placement: [] } }, true)]
       future = []
       show()
     },

@@ -41,7 +41,15 @@ function setUp() {
     stored.version++
     return stored.version
   }
-  const data = () => ({ version: stored.version, draft: stored.draft }) as EditorData
+  /** As the site answers: only the files that something uses. */
+  const data = () => {
+    const { draft } = stored
+    const used = new Set([
+      ...draft.piece.flatMap((p) => [p.media_id, p.pin_media_id]), ...draft.placement.map((p) => p.media_id),
+      ...draft.project.flatMap((p) => [p.title_media_id, p.description_media_id]), ...draft.gallery_entry.map((e) => e.media_id),
+    ])
+    return { version: stored.version, draft: { ...draft, media: draft.media.filter(({ id }) => used.has(id)) } } as EditorData
+  }
   const server: Server = {
     save: (edits) => call(() => {
       saves.push(edits)
@@ -171,6 +179,21 @@ test('a removed piece comes back by undo, in the Draft as on the page', async ()
   await settle()
   expect(now().saving).toBe('saved')
   expect(has(stored.draft, 'home-moth')).toBe(true)
+})
+
+test('a removed piece comes back with its picture, though the Draft was read without it meanwhile', async () => {
+  const { keeper, draft, settle } = setUp()
+  const files = () => draft().media.map(({ id }) => id)
+  // Nothing else uses its picture, or that would stay in the list.
+  const { id, media_id: its } = draft().piece.find((p) => p.id === 'home-moon')!
+  keeper.remove(id)
+  void keeper.reread()
+  await settle()
+  expect(files()).not.toContain(its)
+  keeper.undo()
+  expect(files()).toContain(its)
+  await settle()
+  expect(files()).toContain(its)
 })
 
 test('a save that fails says so and is tried again, with nothing lost', async () => {
