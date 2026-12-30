@@ -21,7 +21,7 @@ export type Kept = {
   /** As last read from the server, but with the Draft as the page shows it. */
   data: EditorData
   saving: 'saved' | 'saving' | 'failing'
-  /** How often the change on its way has failed to arrive. */
+  /** How often the server could not be reached, since it last could. */
   tries: number
   /** Why a change could not be kept, until the next change. */
   trouble: string | null
@@ -85,8 +85,10 @@ export function keepDraft(first: EditorData, server: Server) {
   let kept: Kept = { data: first, saving: 'saved', tries: 0, trouble: null, undo: null, redo: null }
   const listeners = new Set<() => void>()
 
-  function show(change: Partial<Kept> = {}) {
-    kept = { ...kept, ...change, undo: past.at(-1)?.label ?? null, redo: future.at(-1)?.label ?? null }
+  function show(change: Partial<Omit<Kept, 'saving'>> = {}) {
+    const { tries } = { ...kept, ...change }
+    const saving = jobs.length === 0 ? 'saved' : tries > 0 ? 'failing' : 'saving'
+    kept = { ...kept, ...change, saving, undo: past.at(-1)?.label ?? null, redo: future.at(-1)?.label ?? null }
     for (const listener of listeners) listener()
   }
 
@@ -95,7 +97,7 @@ export function keepDraft(first: EditorData, server: Server) {
     // The first job may be on its way already, and has to stay as it was sent.
     if (job.do === 'save' && last?.do === 'save' && !(running && jobs.length === 1)) last.edits = joinEdits(last.edits, job.edits)
     else jobs.push(job)
-    show({ data: { ...kept.data, draft: apply(kept.data.draft, job) }, trouble: null, ...(kept.saving === 'saved' && { saving: 'saving' }) })
+    show({ data: { ...kept.data, draft: apply(kept.data.draft, job) }, trouble: null })
     void work()
   }
 
@@ -118,6 +120,8 @@ export function keepDraft(first: EditorData, server: Server) {
   async function sendFirst() {
     const job = jobs[0]!
     const answer = await send(job)
+    // Not from the site: a page to sign in on, for instance.
+    if (!answer || !('version' in answer || 'refused' in answer)) throw new Error('No answer.')
     jobs.shift()
     if ('refused' in answer) {
       refusal = { job, why: answer.refused }
@@ -138,10 +142,10 @@ export function keepDraft(first: EditorData, server: Server) {
         if (jobs.length > 0) await sendFirst()
         // Last, so that it is read once however much was waiting.
         else await read()
-        if (kept.tries > 0) show({ saving: 'saving', tries: 0 })
+        if (kept.tries > 0) show({ tries: 0 })
       } catch {
         const tries = kept.tries + 1
-        show({ saving: 'failing', tries })
+        show({ tries })
         await new Promise<void>((resolve) => {
           wake = resolve
           setTimeout(resolve, Math.min(FIRST_WAIT * 2 ** (tries - 1), LONGEST_WAIT))
@@ -149,7 +153,6 @@ export function keepDraft(first: EditorData, server: Server) {
       }
     }
     running = false
-    show({ saving: 'saved' })
   }
 
   /** Does a step again, or takes it back. Answers with the step as it is now. */
@@ -166,7 +169,7 @@ export function keepDraft(first: EditorData, server: Server) {
 
   return {
     getSnapshot: () => kept,
-    subscribe(listener: () => void) {
+    subscribe: (listener: () => void) => {
       listeners.add(listener)
       return () => void listeners.delete(listener)
     },

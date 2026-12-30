@@ -21,16 +21,17 @@ function setUp() {
   const stored = { draft: start, version: 5, removed: new Map<string, Draft>() }
   const saves: Edits[] = []
   /** Set to make the next call go wrong. `lost` does the work, but the answer never arrives. */
-  let next: { error?: string; lost?: boolean; refused?: string } = {}
+  let next: { error?: string; lost?: boolean; refused?: string; nonsense?: boolean } = {}
   /** While set, answers wait for it. */
   let hold: Promise<void> | undefined
 
   async function call<T>(work: () => T): Promise<T | { refused: string }> {
-    const { error, lost, refused } = next
+    const { error, lost, refused, nonsense } = next
     next = {}
     await hold
     if (error) throw new Error(error)
     if (refused) return { refused }
+    if (nonsense) return undefined as T
     const answer = work()
     if (lost) throw new Error('Failed to fetch')
     return answer
@@ -185,6 +186,17 @@ test('a save that fails says so and is tried again, with nothing lost', async ()
   expect(stored.draft).toEqual(draft())
 })
 
+test('an answer that makes no sense, as from a page to sign in on, counts as none', async () => {
+  const { keeper, now, settle, fail, stored } = setUp()
+  fail({ nonsense: true })
+  keeper.change('move', 'home-moth', move('home-moth', 10))
+  await settle()
+  expect(now()).toMatchObject({ saving: 'failing', tries: 1 })
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(now().saving).toBe('saved')
+  expect(xOf(stored.draft, 'home-moth')).toBe(10)
+})
+
 test('back online, it does not wait for the next try', async () => {
   const { keeper, now, settle, fail } = setUp()
   fail({ error: 'Failed to fetch' })
@@ -271,4 +283,15 @@ test('the page hears of every change, and nothing changes in between', () => {
   heard.mockClear()
   keeper.undo()
   expect(heard).not.toHaveBeenCalled()
+})
+
+test('with everything saved, not reaching the server is no save that fails', async () => {
+  const { keeper, now, settle, fail } = setUp()
+  fail({ error: 'Failed to fetch' })
+  const read = keeper.reread()
+  await settle()
+  expect(now()).toMatchObject({ saving: 'saved', tries: 1 })
+  await vi.advanceTimersByTimeAsync(3000)
+  await read
+  expect(now()).toMatchObject({ saving: 'saved', tries: 0 })
 })
