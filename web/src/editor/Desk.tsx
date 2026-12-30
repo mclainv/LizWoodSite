@@ -81,7 +81,7 @@ export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded
 
   function remove(id: string) {
     letGo()
-    keeper.remove(id)
+    keeper.remove('piece', id)
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -168,7 +168,7 @@ export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded
         const at = into === 'phone' || zoom[into] > 1 ? middleOf(into) : undefined
         const rows = newPiece(draft, ready, { board, kind, file, view: into, at })
         const { id } = rows.piece[0]!
-        keeper.add(rows)
+        keeper.add('piece', rows)
         setChoice({ id, in: into, part: 'piece', under: [id] })
         setTool(null)
         onAdded()

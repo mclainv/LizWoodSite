@@ -57,10 +57,32 @@ function setUp() {
       const gone = (edits.change?.placement ?? []).map((p) => p.piece_id).filter((id) => !there.has(id))
       return { version: change(applyEdits(stored.draft, edits)), gone }
     }),
-    remove: ({ id, removal }) => call(() => {
-      if (!has(stored.draft, id)) return { refused: 'That is not in the Draft any more.' }
-      stored.removed.set(removal, stored.draft)
-      return { removal, version: change({ ...stored.draft, piece: stored.draft.piece.filter((p) => p.id !== id), placement: stored.draft.placement.filter((p) => p.piece_id !== id) }) }
+    remove: ({ kind, id, removal }) => call(() => {
+      const { draft } = stored
+      if (!draft[kind].some((row) => row.id === id)) return { refused: 'That is not in the Draft any more.' }
+      stored.removed.set(removal, draft)
+      const goes = (p: Draft['piece'][number]) => p.id === id || p.link_project_id === id
+      const pieces = new Set(draft.piece.filter(goes).map((p) => p.id))
+      return { removal, version: change({
+        ...draft,
+        project: draft.project.filter((p) => p.id !== id),
+        gallery_entry: draft.gallery_entry.filter((e) => e.id !== id && e.project_id !== id),
+        forward: draft.forward.filter((f) => f.project_id !== id),
+        piece: draft.piece.filter((p) => !goes(p)),
+        placement: draft.placement.filter((p) => !pieces.has(p.piece_id)),
+      }) }
+    }),
+    make: ({ id, category, name }) => call(() => {
+      const slug = 'given-by-the-server'
+      const project = { id, category, slug, name, title_media_id: null, description_media_id: null, description_text: '' }
+      const known = stored.draft.project.some((p) => p.id === id)
+      return { slug, version: change(known ? stored.draft : { ...stored.draft, project: [...stored.draft.project, project] }) }
+    }),
+    move: ({ id, category }) => call(() => {
+      const now = stored.draft.project.find((p) => p.id === id)
+      if (!now) return { refused: 'That Project has been removed.' }
+      const slug = category === 'puppets' ? now.slug.replace(/-2$/, '') : `${now.slug}-2`
+      return { slug, version: change({ ...stored.draft, project: stored.draft.project.map((p) => (p === now ? { ...p, category, slug } : p)) }) }
     }),
     restore: (removal) => call(() => {
       const before = stored.removed.get(removal)
@@ -163,7 +185,7 @@ test('quick nudges of one piece are one step, until there is a pause', async () 
 test('a removed piece comes back by undo, in the Draft as on the page', async () => {
   const { keeper, now, draft, settle, stored } = setUp()
   keeper.change('move', 'home-moth', move('home-moth', 10))
-  keeper.remove('home-moth')
+  keeper.remove('piece', 'home-moth')
   expect(has(draft(), 'home-moth')).toBe(false)
   expect(draft().placement.some((p) => p.piece_id === 'home-moth')).toBe(false)
   await settle()
@@ -186,7 +208,7 @@ test('a removed piece comes back with its picture, though the Draft was read wit
   const files = () => draft().media.map(({ id }) => id)
   // Nothing else uses its picture, or that would stay in the list.
   const { id, media_id: its } = draft().piece.find((p) => p.id === 'home-moon')!
-  keeper.remove(id)
+  keeper.remove('piece', id)
   void keeper.reread()
   await settle()
   expect(files()).not.toContain(its)
@@ -200,7 +222,7 @@ test('an added piece shows at once with its picture, and undo and redo take it o
   const { keeper, now, draft, settle, stored } = setUp()
   const file = { id: 'boat', file: 'boat-1.png', kind: 'image' as const, width: 300, height: 200 }
   const spot = { x: 100, y: 200, width: 150, rotation: 0, stack: 99, waiting: 0 as const, media_id: null }
-  keeper.add({
+  keeper.add('piece', {
     media: [file],
     piece: [{
       id: 'new', board: 'home', kind: 'plain', media_id: 'boat', alt: '', link_project_id: null, link_board: null, link_url: null,
@@ -233,6 +255,118 @@ test('an added piece shows at once with its picture, and undo and redo take it o
   await settle()
   expect(shown()).toMatchObject({ piece: false, saved: false })
   expect(now()).toMatchObject({ saving: 'saved', trouble: null })
+})
+
+const boat = { id: 'boat', file: 'boat-1.png', kind: 'image' as const, width: 300, height: 200 }
+const project = (draft: Draft, id: string) => draft.project.find((p) => p.id === id)
+const files = (draft: Draft) => draft.media.map(({ id }) => id)
+
+test('something added to a Gallery is one step, and comes and goes with its picture', async () => {
+  const { keeper, draft, settle, stored } = setUp()
+  const inIt = (where: Draft) => where.gallery_entry.filter((e) => e.project_id === 'p-boats').map((e) => e.id)
+  keeper.add('gallery_entry', { media: [boat], gallery_entry: [{ id: 'g-new', project_id: 'p-boats', media_id: 'boat', alt: '', position: 2 }] })
+  expect([inIt(draft()), files(draft()).includes('boat')]).toEqual([['g-boats-1', 'g-new'], true])
+  await settle()
+  expect(inIt(stored.draft)).toEqual(['g-boats-1', 'g-new'])
+  expect(keeper.undo()).toBe('g-new')
+  await settle()
+  expect([inIt(draft()), inIt(stored.draft)]).toEqual([['g-boats-1'], ['g-boats-1']])
+  keeper.redo()
+  await settle()
+  expect([inIt(draft()), inIt(stored.draft)]).toEqual([['g-boats-1', 'g-new'], ['g-boats-1', 'g-new']])
+})
+
+test('a new Project shows at once, takes changes before its answer, and gets its address from the server', async () => {
+  const { keeper, draft, settle, stored, pause, now } = setUp()
+  const go = pause()
+  keeper.add('project', { project: [{
+    id: 'p-new', category: 'puppets', slug: 'tin-birds', name: 'Tin Birds', title_media_id: null, description_media_id: null, description_text: '',
+  }] })
+  keeper.change('type the Description', 'p-new', { change: { project: [{ id: 'p-new', description_text: 'Birds' }] } })
+  expect(project(draft(), 'p-new')).toMatchObject({ name: 'Tin Birds', description_text: 'Birds' })
+  go()
+  await settle()
+  expect(project(draft(), 'p-new')).toMatchObject({ slug: 'given-by-the-server', description_text: 'Birds' })
+  expect(stored.draft).toEqual(draft())
+  keeper.undo()
+  expect(keeper.undo()).toBe('p-new')
+  await settle()
+  expect([project(draft(), 'p-new'), project(stored.draft, 'p-new')]).toEqual([undefined, undefined])
+  expect(now()).toMatchObject({ saving: 'saved', trouble: null })
+})
+
+test('a removed Project takes its Gallery and what opens it, and undo brings all of it back', async () => {
+  const { keeper, draft, settle, stored } = setUp()
+  const left = () => ({
+    project: !!project(draft(), 'p-moth'),
+    gallery: draft().gallery_entry.filter((e) => e.project_id === 'p-moth').length,
+    opens: draft().piece.filter((p) => p.link_project_id === 'p-moth').map((p) => p.id),
+    places: draft().placement.filter((p) => ['home-moth', 'puppets-moth', 'puppets-label'].includes(p.piece_id)).length,
+  })
+  keeper.remove('project', 'p-moth')
+  expect(left()).toEqual({ project: false, gallery: 0, opens: [], places: 0 })
+  void keeper.reread()
+  await settle()
+  expect(files(draft())).not.toContain('moth-film')
+  keeper.undo()
+  expect(left()).toEqual({ project: true, gallery: 2, opens: ['home-moth', 'puppets-moth', 'puppets-label'], places: 6 })
+  expect(files(draft())).toContain('moth-film')
+  await settle()
+  expect(stored.draft).toEqual(start)
+})
+
+test('a Project moves to another Category and back, with the addresses the server gives', async () => {
+  const { keeper, draft, settle, stored } = setUp()
+  const where = () => [draft(), stored.draft].map((d) => `${project(d, 'p-boats')!.category}/${project(d, 'p-boats')!.slug}`)
+  keeper.move('p-boats', 'music')
+  expect(where()[0]).toBe('music/paper-boats')
+  await settle()
+  expect(where()).toEqual(['music/paper-boats-2', 'music/paper-boats-2'])
+  expect(keeper.undo()).toBe('p-boats')
+  await settle()
+  expect(where()).toEqual(['puppets/paper-boats', 'puppets/paper-boats'])
+  keeper.move('p-boats', 'puppets')
+  expect(keeper.getSnapshot().redo).toBe('move to another Board')
+})
+
+test('a swapped title comes with its picture, and undo brings the old one back, though the Draft was read meanwhile', async () => {
+  const { keeper, draft, settle, stored } = setUp()
+  // As its upload left it.
+  stored.draft = { ...stored.draft, media: [...stored.draft.media, boat] }
+  const swap = { change: { project: [{ id: 'p-boats', title_media_id: 'boat' }] } }
+  keeper.change('swap the title', 'p-boats', swap, { files: [boat] })
+  expect(files(draft())).toContain('boat')
+  void keeper.reread()
+  await settle()
+  // Nothing else uses the old one.
+  expect([files(draft()).includes('boat'), files(draft()).includes('label-boats')]).toEqual([true, false])
+  keeper.undo()
+  expect(project(draft(), 'p-boats')!.title_media_id).toBe('label-boats')
+  expect(files(draft())).toContain('label-boats')
+  await settle()
+  void keeper.reread()
+  await settle()
+  keeper.redo()
+  expect(files(draft())).toContain('boat')
+})
+
+test.each(['make', 'move'])('a %s whose answer got lost is not done twice, nor called a problem', async (what) => {
+  const { keeper, now, draft, fail, stored } = setUp()
+  fail({ lost: true })
+  if (what === 'move') keeper.move('p-boats', 'music')
+  else keeper.add('project', { project: [{ ...project(start, 'p-harbor')!, id: 'p-new', name: 'Tin Birds', slug: 'tin-birds' }] })
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(now()).toMatchObject({ saving: 'saved', trouble: null })
+  expect(stored.draft).toEqual(draft())
+})
+
+test('moving what someone else removed is told, and the Project goes', async () => {
+  const { keeper, now, draft, settle, stored } = setUp()
+  stored.draft = { ...start, project: start.project.filter((p) => p.id !== 'p-harbor') }
+  keeper.move('p-harbor', 'music')
+  await settle()
+  expect(now()).toMatchObject({ saving: 'saved', trouble: 'That Project has been removed.' })
+  expect(project(draft(), 'p-harbor')).toBeUndefined()
 })
 
 test('a save that fails says so and is tried again, with nothing lost', async () => {
@@ -272,12 +406,12 @@ test('back online, it does not wait for the next try', async () => {
 test.each(['save', 'remove', 'restore'])('a %s whose answer got lost is not done twice, nor called a problem', async (what) => {
   const { keeper, now, draft, settle, fail, stored } = setUp()
   if (what === 'restore') {
-    keeper.remove('home-moth')
+    keeper.remove('piece', 'home-moth')
     await settle()
   }
   fail({ lost: true })
   if (what === 'save') keeper.change('move', 'home-moth', move('home-moth', 10))
-  else if (what === 'remove') keeper.remove('home-moth')
+  else if (what === 'remove') keeper.remove('piece', 'home-moth')
   else keeper.undo()
   await vi.advanceTimersByTimeAsync(3000)
   expect(now()).toMatchObject({ saving: 'saved', trouble: null })

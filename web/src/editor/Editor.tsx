@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import '@fontsource-variable/instrument-sans/wght.css'
-import { loadEditor, removeFromDraft, restoreRemoved, saveToDraft } from '../server/draft.ts'
+import { loadEditor, makeProject, moveToCategory, removeFromDraft, restoreRemoved, saveToDraft } from '../server/draft.ts'
 import type { EditorData } from '../server/editor-data.ts'
 import { boards } from './boards.ts'
 import { Desk, isTyping } from './Desk.tsx'
@@ -26,6 +26,8 @@ const server: Server = {
   save: (edits) => saveToDraft({ data: edits }),
   remove: (what) => removeFromDraft({ data: what }),
   restore: (removal) => restoreRemoved({ data: { removal } }),
+  make: (project) => makeProject({ data: project }),
+  move: (to) => moveToCategory({ data: to }),
 }
 
 const PANES = 'editor-panes'
