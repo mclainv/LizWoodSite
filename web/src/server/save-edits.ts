@@ -1,6 +1,7 @@
+import { byName } from '../editor/apply-edits.ts'
 import { NAMED_BY, isBlank, type Changeable, type Edits } from '../editor/edits.ts'
 import { changeDraft, reasonOf, refuseIf, type Refused } from './change-draft.ts'
-import type { Row, RunBatch } from './database.ts'
+import type { RunBatch } from './database.ts'
 import { changeSent, insertSent } from './draft-tables.ts'
 import { onSite } from './save-copy.ts'
 
@@ -32,6 +33,7 @@ export async function saveEdits(
   checkBoards([...(add.piece ?? []), ...(change.piece ?? [])], ['home', 'about', ...categories.map(({ slug }) => slug)])
 
   const added = (['piece', 'placement', 'gallery_entry'] as const).filter((table) => add[table]?.length)
+  // A statement would make only one of several changes to the same row.
   const changes = (Object.keys(NAMED_BY) as Changeable[])
     .map((table) => ({ table, rows: byName(table, change[table] ?? []) }))
     .filter(({ rows }) => rows.size > 0)
@@ -94,14 +96,4 @@ function checkBoards(pieces: { id: string; board?: string; link_board?: string |
     const unknown = [board, link_board].find((one) => one != null && !boards.includes(one))
     if (unknown != null) throw new Error(`Not saved: ${id} names the Board ${unknown}, which does not exist.`)
   }
-}
-
-/** One change for each row it is about: a statement would make only one of several. The later wins, column by column. */
-function byName(table: Changeable, changes: Row[]): Map<string, Row> {
-  const merged = new Map<string, Row>()
-  for (const row of changes) {
-    const name = JSON.stringify(NAMED_BY[table].map((column) => row[column]))
-    merged.set(name, { ...merged.get(name), ...row })
-  }
-  return merged
 }
