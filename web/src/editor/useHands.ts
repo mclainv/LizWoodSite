@@ -119,7 +119,9 @@ export function useHands({ arrangement, pieces, picked, part, desk, note, stage,
     const now = () => ids.map((id) => onBoard(fingers.current.get(id)!)) as [Point, Point]
     const start = frameOf(piece, arrangement, part)
     const from = now()
-    begin({ label: part === 'pin' ? 'move the Pin' : 'move', piece, part, frame: () => pinchFrame(start, from, now(), LEAST[part]) }, ids)
+    // As it was before the first finger, so that all of it is one step.
+    const before = gesture.current?.piece ?? piece
+    begin({ label: part === 'pin' ? 'move the Pin' : 'move', piece: before, part, frame: () => pinchFrame(start, from, now(), LEAST[part]) }, ids)
   }
 
   function stopWaiting() {

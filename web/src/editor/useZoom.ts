@@ -19,10 +19,12 @@ export function useZoom({ zoom, onZoom, unit, scroller, sheet }: {
   const hold = useRef<{ x: number; y: number; clientX: number; clientY: number }>(undefined)
   const startedAt = useRef(1)
 
-  function zoomTo(next: number, { clientX, clientY }: { clientX: number; clientY: number }) {
+  function zoomTo(wanted: number, { clientX, clientY }: { clientX: number; clientY: number }) {
+    const next = limit(wanted)
+    if (next === zoom) return
     const { left, top } = sheet.current!.getBoundingClientRect()
     hold.current = { x: (clientX - left) / unit, y: (clientY - top) / unit, clientX, clientY }
-    onZoom(limit(next))
+    onZoom(next)
   }
 
   useLayoutEffect(() => {
