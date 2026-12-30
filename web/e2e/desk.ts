@@ -1,10 +1,9 @@
 // What the tests of the Editor's desk share. The page is the real one, but its
 // server is played here, so that each test has a Draft of its own.
 import type { Page } from '@playwright/test'
-import { COPY_SHAPE } from '../src/content/published-copy.ts'
+import { COPY_SHAPE, type PublishedCopy } from '../src/content/published-copy.ts'
 import type { EditorData } from '../src/server/editor-data.ts'
 import { draft as rows } from '../test-site/draft.ts'
-
 
 const star = rows.media.find(({ id }) => id === 'star')!
 const pin = rows.media.find(({ id }) => id === 'pink-pin')!
@@ -21,30 +20,38 @@ const data: EditorData = {
 }
 
 /** Opens the Editor. Answers with a server that can be made to fail, and that counts what it was sent. */
-export async function openDesk(page: Page, path = '/edit') {
+export async function openDesk(page: Page, path = '/edit', { live = false } = {}) {
+  const site = { shape: COPY_SHAPE, ...rows, project: rows.project.filter((project) => project.title_media_id) } as PublishedCopy
+  const answer = { ...data, live: live ? { number: 1, site } : null }
   const server = { fails: false, saves: 0, uploads: [] as URL[] }
   let version = data.version
   await page.route('**/_serverFn/**', async (route) => {
     if (server.fails) return route.abort()
     // As TanStack Start marks a server function's own Response.
     const headers = { 'x-tss-raw': 'true' }
-    if (route.request().method() === 'GET') return route.fulfill({ json: { ...data, version }, headers })
+    if (route.request().method() === 'GET') return route.fulfill({ json: { ...answer, version }, headers })
     server.saves++
     version++
     return route.fulfill({ json: { result: { version, gone: [] } } })
   })
-  // Whatever is sent, the paper moon is what arrives.
+  // Whatever is sent, the paper moon is what arrives, or the film of the moths.
   await page.route('**/edit/files/**', async (route) => {
     if (server.fails) return route.abort()
     const url = new URL(route.request().url())
     server.uploads.push(url)
+    const [, id, step] = /files\/([^/]+)(?:\/(.+))?$/.exec(url.pathname)!
+    if (step === 'done') return route.fulfill({ json: { file: { id, file: 'puppets/moth-parade.mp4', kind: 'video', width: 64, height: 36 } } })
+    if (step) return route.fulfill({ json: { etag: `part ${step}` } })
+    if (route.request().headers()['content-type'] === 'video/mp4') return route.fulfill({ json: { upload: 'an-upload' } })
     const size = { width: Number(url.searchParams.get('width')), height: Number(url.searchParams.get('height')) }
-    return route.fulfill({ json: { file: { id: url.pathname.split('/').at(-1), file: 'home/cut-out-moon.png', kind: 'image', ...size } } })
+    return route.fulfill({ json: { file: { id, file: 'home/cut-out-moon.png', kind: 'image', ...size } } })
   })
   await page.goto(path)
-  await page.locator('[data-board]').first().waitFor()
+  // The page that says Loading… has no bar yet.
+  await page.getByLabel('Saving').waitFor()
+  await page.locator('[data-board], main h1').first().waitFor()
   // Until a picture is there, all of it counts as solid.
-  await page.waitForFunction(() => [...document.images].every((image) => image.complete))
+  await page.waitForFunction(() => [...document.images].every((image) => image.complete || image.loading === 'lazy'))
   return server
 }
 
