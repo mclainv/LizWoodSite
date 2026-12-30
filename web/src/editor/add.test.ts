@@ -28,6 +28,15 @@ test('a new picture is placed where she is working, and waits in the other view'
   expect(desktop!.stack).toBeGreaterThan(Math.max(...stacks))
 })
 
+test('a picture of a Project opens it, and waits in the other view beside what opens the same', () => {
+  const made = add({ board: 'puppets', project: 'p-boats', alt: 'Boats again' })
+  expect(made.piece[0]).toMatchObject({ link_project_id: 'p-boats', alt: 'Boats again' })
+  const its = places(made).phone!
+  const boats = draft.placement.find((p) => p.piece_id === 'puppets-boats' && p.arrangement === 'phone')!
+  const elsewhere = places(add({ board: 'puppets' })).phone!
+  expect(Math.abs(its.y - boats.y)).toBeLessThan(Math.abs(elsewhere.y - boats.y))
+})
+
 test('it is put where she is looking, if that is known, and stays on the Board', () => {
   expect(places(add({ view: 'phone', at: { x: 195, y: 700 } })).phone).toMatchObject({ x: 195, y: 700, waiting: 0 })
   expect(places(add({ at: { x: 9000, y: -50 } })).desktop).toMatchObject({ x: 1500, y: 0 })

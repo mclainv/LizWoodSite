@@ -3,11 +3,11 @@ import type { ArrangementName, Piece } from '../content/board.ts'
 import type { ReadyFile } from '../server/editor-data.ts'
 import { piecesOn, type DeskPiece } from './desk.ts'
 import type { Edits } from './edits.ts'
+import type { Rows } from './rows.ts'
 import { waitingSpot } from './waiting.ts'
 import type { Draft } from './what-changed.ts'
 
 type File = Draft['media'][number]
-type Rows = Pick<Draft, 'media' | 'piece' | 'placement'>
 
 /** The width of a star or an arrow that isn't on any Board yet. */
 const STAR = { desktop: 36, phone: 29 }
@@ -20,11 +20,20 @@ const NO_PIN = { pin_media_id: null, pin_x: null, pin_y: null, pin_width: null, 
  */
 export function newPiece(
   draft: Draft, ready: ReadyFile[],
-  { board, kind, file, view, at }: { board: string; kind: Piece['kind']; file: File; view: ArrangementName; at?: Point },
-): Rows {
+  { board, kind, file, view, at, alt = '', project = null }: {
+    board: string
+    kind: Piece['kind']
+    file: File
+    view: ArrangementName
+    at?: Point
+    alt?: string
+    /** The Project it opens. */
+    project?: string | null
+  },
+): Required<Pick<Rows, 'media' | 'piece' | 'placement'>> {
   const id = crypto.randomUUID()
   const pieces = piecesOn(draft, ready, board)
-  const its = { kind, picture: file, opens: { project: null, board: null, url: null } }
+  const its = { kind, picture: file, opens: { project, board: null, url: null } }
 
   const place = (arrangement: ArrangementName) => {
     const free = waitingSpot(pieces, arrangement, its, isArrow(ready))
@@ -40,7 +49,7 @@ export function newPiece(
   return {
     media: [file],
     piece: [{
-      id, board, kind, media_id: file.id, alt: '', link_project_id: null, link_board: null, link_url: null,
+      id, board, kind, media_id: file.id, alt, link_project_id: project, link_board: null, link_url: null,
       ...(kind === 'item' ? pinFor(draft, ready, board) : NO_PIN),
     }],
     placement: views.map(place),
