@@ -30,7 +30,8 @@
   box-sizing: border-box;
 }
 
-.editor :is(button, select, textarea, input) {
+/* Weaker than any class, so that a button can say its own weight and size. */
+:where(.editor) :is(button, select, textarea, input) {
   font: inherit;
   color: inherit;
 }
