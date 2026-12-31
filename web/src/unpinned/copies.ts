@@ -4,12 +4,7 @@
 // (`appendChild`, since the Worker's types give `append` another meaning.)
 import { drawn, type Picture } from './pictures.ts'
 
-export type Copy = {
-  element: HTMLElement
-  pin?: HTMLElement
-  /** The turn of the Pin against its Item. */
-  pinTurn: number
-}
+export type Copy = { element: HTMLElement }
 
 /** Where the picture was in the window. Nothing for one that had not arrived: nothing was seen. */
 export function copyOf(picture: Picture): Copy | undefined {
@@ -30,14 +25,13 @@ export function copyOf(picture: Picture): Copy | undefined {
 
   const pinImage = picture.pin?.querySelector('img')
   const pin = pinImage && imageOf(pinImage)
-  if (!picture.pin || !pin) return { element, pinTurn: 0 }
+  if (!picture.pin || !pin) return { element }
   const box = picture.pin.getBoundingClientRect()
   // Where the Pin is on the Item, before the Item is turned.
   const angle = (-turn * Math.PI) / 180
   const across = box.x + box.width / 2 - x
   const down = box.y + box.height / 2 - y
   const size = drawn(picture.pin.querySelector('img')!)
-  const pinTurn = size.turn - turn
   place(
     pin,
     {
@@ -46,10 +40,10 @@ export function copyOf(picture: Picture): Copy | undefined {
       width: size.width,
       height: size.height,
     },
-    pinTurn,
+    size.turn - turn,
   )
   element.appendChild(pin)
-  return { element, pin, pinTurn }
+  return { element }
 }
 
 function place(element: HTMLElement, at: { x: number; y: number; width: number; height: number }, turn: number) {

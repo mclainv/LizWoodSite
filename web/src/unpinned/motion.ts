@@ -1,9 +1,10 @@
 // The look and timing of "Unpinned". The pictures of the page being left come
 // off their Pins and fall, and its lettering fades like ink; the next page's are
-// pinned on, or going back rise from below. A Project's have no Pin to swing
-// from, and come to rest at once. What both show slides from its old
-// place to its new one, and the picture that leads to a Project glides across to
-// become its first, or back to its Item. Only `transform` and `opacity` move.
+// pinned on, or going back rise from below. A Project's page is calm: its
+// pictures only fade in where they are, and the Item that led there fades out.
+// From a Project its first picture glides back to that Item. What both pages
+// show slides from its old place to its new one. Only `transform` and `opacity`
+// move.
 import type { Copy } from './copies.ts'
 import type { Picture } from './pictures.ts'
 
@@ -77,50 +78,51 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
   const taken = new Set<Picture>()
   const givesWay = new Map<Picture, Element>()
 
+  // The next page's own come a moment after what they replace has let go.
+  const start = olds.some(({ picture }) => picture.paper) ? 250 : 80
+
   if (pair) {
     const [old, next] = toProject ? [pair.item, pair.first] : [pair.first, pair.item]
     const { copy } = olds.find(({ picture }) => picture === old)!
-    taken.add(old).add(next)
+    taken.add(old)
     copy.element.style.zIndex = '2147483647' // over whatever is falling
-    go(copy.element, [{ transform: at(old, old) }, { transform: at(old, next) }], GLIDE)
-    go(next.element, [{ transform: seen(next, at(next, old)) }, { transform: seen(next, at(next, next)) }], GLIDE)
-    // The same picture stays solid until it has landed. Two different ones change over on the way.
-    const [gone, going, coming, come] = pair.alike ? [0.9, 0.99, 0.8, 0.88] : [0.3, 0.5, 0.16, 0.36]
-    const even = { ...GLIDE, easing: 'linear' }
-    // The likeness glides over whether or not the next one is there, and stays solid until it is.
-    const wait = { awaits: next, still: GLIDE.delay + GLIDE.duration * coming }
-    go(
-      copy.element,
-      [{ opacity: 1 }, { opacity: 1, offset: gone }, { opacity: 0, offset: going }, { opacity: 0 }],
-      even,
-      wait,
-    )
-    go(
-      next.element,
-      [{ opacity: 0 }, { opacity: 0, offset: coming }, { opacity: 1, offset: come }, { opacity: 1 }],
-      even,
-      wait,
-    )
-    // The Item's Pin drops off as it leaves, or is put back as it lands.
-    if (toProject && copy.pin) {
-      const turn = copy.pinTurn
+    if (toProject) {
+      // It stays where it was pressed until the first picture can be shown.
+      const wait = { awaits: next, still: start + 60 }
+      const timing = { duration: 400, delay: wait.still, easing: 'ease-in-out', fill: 'both' } as const
+      go(copy.element, [{ opacity: 1 }, { opacity: 0 }], timing, wait)
+    } else {
+      taken.add(next)
+      go(copy.element, [{ transform: at(old, old) }, { transform: at(old, next) }], GLIDE)
+      go(next.element, [{ transform: seen(next, at(next, old)) }, { transform: seen(next, at(next, next)) }], GLIDE)
+      // The same picture stays solid until it has landed. Two different ones change over on the way.
+      const [gone, going, coming, come] = pair.alike ? [0.9, 0.99, 0.8, 0.88] : [0.3, 0.5, 0.16, 0.36]
+      const even = { ...GLIDE, easing: 'linear' }
+      // The likeness glides over whether or not the next one is there, and stays solid until it is.
+      const wait = { awaits: next, still: GLIDE.delay + GLIDE.duration * coming }
       go(
-        copy.pin,
-        [
-          { opacity: 1, transform: `rotate(${turn}deg)` },
-          { opacity: 0, transform: `translateY(60px) rotate(${turn + 50}deg)` },
-        ],
-        { duration: 300, easing: 'ease-in', fill: 'both' },
+        copy.element,
+        [{ opacity: 1 }, { opacity: 1, offset: gone }, { opacity: 0, offset: going }, { opacity: 0 }],
+        even,
+        wait,
       )
-    } else if (!toProject && pair.item.pin) {
       go(
-        pair.item.pin,
-        [
-          { opacity: 0, transform: 'translateY(-26px) scale(1.5)' },
-          { opacity: 1, transform: 'none' },
-        ],
-        { duration: 220, delay: 600, easing: 'ease-in', fill: 'both' },
+        next.element,
+        [{ opacity: 0 }, { opacity: 0, offset: coming }, { opacity: 1, offset: come }, { opacity: 1 }],
+        even,
+        wait,
       )
+      // The Item's Pin is put back as it lands.
+      if (next.pin) {
+        go(
+          next.pin,
+          [
+            { opacity: 0, transform: 'translateY(-26px) scale(1.5)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 220, delay: 600, easing: 'ease-in', fill: 'both' },
+        )
+      }
     }
   }
 
@@ -171,39 +173,38 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
   }
 
   // And up go the new ones: pinned on from close by, or risen from below when going back.
-  // On a Board they swing on their Pins before they hang still.
-  const start = olds.some(({ picture }) => picture.paper) ? 250 : 80
   for (const picture of news) {
     if (taken.has(picture)) continue
     const delay = start + wave(picture, 260) + between(0, 50)
     const { element, pin } = picture
-    if (!picture.paper) {
+    if (toProject || !picture.paper) {
       const wait = { awaits: picture, still: start + 60 }
-      go(element, [{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: wait.still, fill: 'backwards' }, wait)
+      const timing = picture.paper ? { duration: 600, easing: 'ease-in-out' } : { duration: 320 }
+      go(element, [{ opacity: 0 }, { opacity: 1 }], { ...timing, delay: wait.still, fill: 'backwards' }, wait)
       continue
     }
     const side = either()
     const angle = side * between(3, 6)
     const to = (transform: string) => seen(picture, transform)
-    const rest: Keyframe = { transform: to(hang(picture, 0)) }
-    const swing: Keyframe[] = [
+    const settle: Keyframe[] = [
       { transform: to(hang(picture, -angle * 0.55)), offset: 0.66, easing: 'ease-in-out' },
       { transform: to(hang(picture, angle * 0.25)), offset: 0.84, easing: 'ease-in-out' },
-      rest,
+      { transform: to(hang(picture, 0)) },
     ]
     if (back) {
       const below = window.innerHeight - picture.box.top + picture.box.height * 0.3 + 30
       const wait = { awaits: picture, still: Math.max(0, delay - 130) }
-      const risen = {
-        transform: to(hang(picture, angle * 4, between(-20, 20), below)),
-        easing: 'cubic-bezier(.12, .62, .3, 1)',
-      }
       go(
         element,
-        toProject
-          ? [risen, rest]
-          : [risen, { transform: to(hang(picture, angle, 0, -10)), offset: 0.52, easing: 'ease-in-out' }, ...swing],
-        { duration: toProject ? 560 : 760, delay: wait.still, fill: 'backwards' },
+        [
+          {
+            transform: to(hang(picture, angle * 4, between(-20, 20), below)),
+            easing: 'cubic-bezier(.12, .62, .3, 1)',
+          },
+          { transform: to(hang(picture, angle, 0, -10)), offset: 0.52, easing: 'ease-in-out' },
+          ...settle,
+        ],
+        { duration: 760, delay: wait.still, fill: 'backwards' },
         wait,
       )
       continue
@@ -211,14 +212,12 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
     const wait = { awaits: picture, still: delay }
     go(
       element,
-      toProject
-        ? [{ transform: to(hang(picture, 0, 0, -16, 1.06)), easing: 'cubic-bezier(.2, .7, .3, 1)' }, rest]
-        : [
-            { transform: to(hang(picture, angle, 0, -16, 1.16)), easing: 'cubic-bezier(.3, 0, .5, 1)' },
-            { transform: to(hang(picture, angle)), offset: 0.36, easing: 'ease-in-out' },
-            ...swing,
-          ],
-      { duration: toProject ? 420 : 640, delay, fill: 'backwards' },
+      [
+        { transform: to(hang(picture, angle, 0, -16, 1.16)), easing: 'cubic-bezier(.3, 0, .5, 1)' },
+        { transform: to(hang(picture, angle)), offset: 0.36, easing: 'ease-in-out' },
+        ...settle,
+      ],
+      { duration: 640, delay, fill: 'backwards' },
       wait,
     )
     go(element, [{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay, fill: 'backwards' }, wait)
