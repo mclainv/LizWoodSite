@@ -287,6 +287,8 @@ test.describe('the pictures', () => {
     await expect(leaving(page)).not.toHaveCount(0)
     await expectOneTurn()
 
+    // Only pictures that have been seen can fall.
+    await page.waitForFunction(() => [...document.images].every((image) => image.complete || image.loading === 'lazy'))
     await page.getByRole('main').getByRole('link', { name: 'Shadow puppets' }).click()
     await expect(heading(page)).toHaveText('Shadow puppets')
     await expect(leaving(page)).not.toHaveCount(0)
