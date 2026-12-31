@@ -11,9 +11,9 @@ async function openTheEditor(page: Page, headers: Record<string, string>, path =
 }
 
 test('someone signed in sees the Editor', async ({ page }) => {
-  await openTheEditor(page, await signedIn(), '/edit?page=publish')
-  await expect(page.getByText('Signed in as liz@example.com.')).toBeVisible()
-  await expect(page.getByText(/Glass Harbor is Unfinished/)).toBeVisible()
+  await openTheEditor(page, await signedIn())
+  await page.getByRole('button', { name: 'Publish' }).click()
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'Glass Harbor' })).toBeVisible()
 })
 
 // The one test that changes the database, so it runs once, and leaves the Draft
@@ -38,9 +38,13 @@ test('changes are saved, a removal is restored, the rest published, and then dis
   expect(await spot(page, 'desktop', 'home-moth')).toMatchObject({ x: 430, y: 400 })
 
   await page.getByRole('link', { name: 'Recently removed' }).click()
-  await page.getByRole('listitem').filter({ hasText: 'A garden at night' }).getByRole('button', { name: 'Restore' }).click()
+  answer = saved()
+  await page.getByRole('button', { name: 'Put back A garden at night' }).click()
   await expect(page.getByText('A garden at night')).toHaveCount(0)
+  await answer
+  await page.reload()
   await expect(page.getByText('A paper moon')).toBeVisible()
+  await expect(page.getByText('A garden at night')).toHaveCount(0)
 
   // A Project with nothing but a Gallery, which the publish leaves behind.
   await page.getByRole('link', { name: 'Projects and Galleries' }).click()
@@ -62,19 +66,20 @@ test('changes are saved, a removal is restored, the rest published, and then dis
   await expect(gallery.getByRole('button', { name: 'Move video 2', exact: true })).toBeVisible()
   await expect(gallery.locator('video')).toHaveJSProperty('videoWidth', 64)
 
-  await page.getByRole('link', { name: 'Publish' }).click()
-  const status = page.getByRole('main').getByRole('status')
-  await expect(page.getByRole('listitem').filter({ hasText: /^(Home|Shadow puppets): .*removed$/ })).toHaveText([
-    'Home: 1 moved on the desktop, 1 removed',
-  ])
-  await page.getByRole('main').getByRole('button', { name: 'Publish' }).click()
-  await expect(status).toHaveText(/Copy 2 is saved\. No build starts here/)
+  await page.getByRole('button', { name: 'Publish' }).click()
+  const sheet = page.getByRole('dialog')
+  const title = sheet.getByRole('heading', { level: 2 })
+  await expect(title).toHaveText('What will go live')
+  await expect(sheet.getByRole('link', { name: 'Board' })).toHaveText(['Home Board1 moved in the computer view, 1 removed'])
+  await expect(sheet.getByRole('region', { name: 'Staying in your Draft' }).getByRole('link')).toHaveText([/^Glass Harbor/, /^Tin Birds/])
+  await sheet.getByRole('button', { name: 'Publish this change' }).click()
+  // No build starts here.
+  await expect(title).toHaveText('Saved, but not live yet')
 
-  await page.getByRole('button', { name: 'Discard changes…' }).click()
-  await expect(page.getByText('The copy that did not go live is withdrawn.')).toBeVisible()
-  await page.getByRole('button', { name: 'Yes, discard' }).click()
-  await expect(status).toHaveText('Live: the site is up to date with copy 1.')
-  await expect(page.getByText('Nothing: the Draft matches the live site.')).toBeVisible()
+  await sheet.getByRole('button', { name: 'Discard changes instead…' }).click()
+  await expect(sheet.getByText('Glass Harbor and Tin Birds aren’t finished, so they stay in your Draft.')).toBeVisible()
+  await sheet.getByRole('button', { name: 'Discard it' }).click()
+  await expect(title).toHaveText('Nothing to publish')
 })
 
 for (const [who, headers] of [
@@ -87,7 +92,7 @@ for (const [who, headers] of [
     await openTheEditor(page, await headers())
     expect((await answer).status()).toBe(403)
     await expect(page.getByRole('alert')).toContainText('Forbidden')
-    await expect(page.getByText('Signed in as')).toHaveCount(0)
+    await expect(page.getByLabel('Saving')).toHaveCount(0)
   })
 
   test(`${who} can upload nothing`, async ({ request }) => {
