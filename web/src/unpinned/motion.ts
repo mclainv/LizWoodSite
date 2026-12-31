@@ -173,6 +173,7 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
   }
 
   // And up go the new ones: pinned on from close by, or risen from below when going back.
+  // Each comes to its spot at a tilt, and turns once to hang as it should.
   for (const picture of news) {
     if (taken.has(picture)) continue
     const delay = start + wave(picture, 260) + between(0, 50)
@@ -186,11 +187,8 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
     const side = either()
     const angle = side * between(3, 6)
     const to = (transform: string) => seen(picture, transform)
-    const settle: Keyframe[] = [
-      { transform: to(hang(picture, -angle * 0.55)), offset: 0.66, easing: 'ease-in-out' },
-      { transform: to(hang(picture, angle * 0.25)), offset: 0.84, easing: 'ease-in-out' },
-      { transform: to(hang(picture, 0)) },
-    ]
+    const tilted: Keyframe = { transform: to(hang(picture, angle)), easing: 'ease-in-out' }
+    const straight: Keyframe = { transform: to(hang(picture, 0)) }
     if (back) {
       const below = window.innerHeight - picture.box.top + picture.box.height * 0.3 + 30
       const wait = { awaits: picture, still: Math.max(0, delay - 130) }
@@ -201,8 +199,8 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
             transform: to(hang(picture, angle * 4, between(-20, 20), below)),
             easing: 'cubic-bezier(.12, .62, .3, 1)',
           },
-          { transform: to(hang(picture, angle, 0, -10)), offset: 0.52, easing: 'ease-in-out' },
-          ...settle,
+          { ...tilted, offset: 0.52 },
+          straight,
         ],
         { duration: 760, delay: wait.still, fill: 'backwards' },
         wait,
@@ -214,8 +212,8 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
       element,
       [
         { transform: to(hang(picture, angle, 0, -16, 1.16)), easing: 'cubic-bezier(.3, 0, .5, 1)' },
-        { transform: to(hang(picture, angle)), offset: 0.36, easing: 'ease-in-out' },
-        ...settle,
+        { ...tilted, offset: 0.36 },
+        straight,
       ],
       { duration: 640, delay, fill: 'backwards' },
       wait,
