@@ -72,13 +72,13 @@ test('changes are saved, a removal is restored, the rest published, and then dis
   await expect(title).toHaveText('What will go live')
   await expect(sheet.getByRole('link', { name: 'Board' })).toHaveText(['Home Board1 moved in the computer view, 1 removed'])
   await expect(sheet.getByRole('region', { name: 'Staying in your Draft' }).getByRole('link')).toHaveText([/^Glass Harbor/, /^Tin Birds/])
-  await sheet.getByRole('button', { name: 'Publish this change' }).click()
+  await sheet.getByRole('button', { name: 'Publish changes' }).click()
   // No build starts here.
   await expect(title).toHaveText('Saved, but not live yet')
 
   await sheet.getByRole('button', { name: 'Discard changes instead…' }).click()
   await expect(sheet.getByText('Glass Harbor and Tin Birds aren’t finished, so they stay in your Draft.')).toBeVisible()
-  await sheet.getByRole('button', { name: 'Discard it' }).click()
+  await sheet.getByRole('button', { name: 'Discard changes', exact: true }).click()
   await expect(title).toHaveText('Nothing to publish')
 })
 

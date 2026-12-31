@@ -65,7 +65,7 @@ test('a publish is followed from anywhere in the Editor until it is live', async
     server.data.progress = going
     return { number: 2, build: 'started' }
   }
-  await sheet(page).getByRole('button', { name: 'Publish this change' }).click()
+  await sheet(page).getByRole('button', { name: 'Publish changes' }).click()
   await expect(title(page)).toHaveText('Going live')
   await expect(title(page)).toBeFocused()
   await expect(sheet(page).getByRole('button')).toHaveText([''])
@@ -102,7 +102,7 @@ test('a publish that failed says so, and can be tried again', async ({ page }) =
 test('why it could not be published is said beside the button, which stays where it was', async ({ page }) => {
   const server = await openDesk(page, '/edit', moved)
   await bar(page).click()
-  const send = sheet(page).getByRole('button', { name: 'Publish this change' })
+  const send = sheet(page).getByRole('button', { name: 'Publish changes' })
   const before = await send.boundingBox()
   server.onPost = () => ({ refused: 'The Draft has just changed. Look through it again first.' })
   await send.click()
@@ -111,6 +111,22 @@ test('why it could not be published is said beside the button, which stays where
   await send.click()
   await expect(sheet(page).getByRole('alert')).toHaveText('No answer from the site. Try again in a moment.')
   expect(await send.boundingBox()).toEqual(before)
+})
+
+test('nothing is published or discarded until the last changes are saved, and the window says why', async ({ page }) => {
+  const server = await openDesk(page, '/edit', moved)
+  server.fails = true
+  await (isSmall(page) ? click(page, 'phone', 250, 330) : click(page, 'desktop', 560, 470))
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByLabel('Saving')).not.toHaveText(/^Saved/)
+  await page.keyboard.press('Escape')
+  await bar(page).click()
+  const why = sheet(page).getByText('Your last changes aren’t saved yet, and this has to wait for them.')
+  await expect(why).toBeVisible()
+  await expect(sheet(page).getByRole('button', { name: 'Publish changes' })).toBeDisabled()
+  await sheet(page).getByRole('button', { name: 'Discard changes instead…' }).click()
+  await expect(why).toBeVisible()
+  await expect(sheet(page).getByRole('button', { name: 'Discard changes', exact: true })).toBeDisabled()
 })
 
 test('discarding says what will be lost, and can be left', async ({ page }) => {
@@ -126,7 +142,7 @@ test('discarding says what will be lost, and can be left', async ({ page }) => {
 
   await sheet(page).getByRole('button', { name: 'Discard changes instead…' }).click()
   server.onPost = () => void (server.data.draft = server.data.live!.site)
-  await sheet(page).getByRole('button', { name: 'Discard it' }).click()
+  await sheet(page).getByRole('button', { name: 'Discard changes', exact: true }).click()
   await expect(title(page)).toHaveText('Nothing to publish')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()

@@ -56,7 +56,7 @@ export function PublishSheet({ keeper, kept: { data, saving }, uploading, wentLi
   // Saved by a publish, but not on the site.
   const unsent = state === 'failed' || state === 'waiting'
   const some = changes.length > 0
-  const one = changes.length === 1
+  const unsaved = saving === 'failing' && <p>Your last changes aren’t saved yet, and this has to wait for them.</p>
 
   if (asking) {
     return (
@@ -69,8 +69,9 @@ export function PublishSheet({ keeper, kept: { data, saving }, uploading, wentLi
           </p>
         )}
         <form onSubmit={discard.go}>
+          {unsaved}
           <button type="submit" className={`${styles.button} ${styles.main}`} disabled={discard.busy || saving !== 'saved'}>
-            {discard.busy ? 'Discarding…' : some && !one ? 'Discard them' : 'Discard it'}
+            {discard.busy ? 'Discarding…' : 'Discard changes'}
           </button>
           <button type="button" className={styles.button} disabled={discard.busy} onClick={() => setAsking(false)}>
             Keep my changes
@@ -88,7 +89,7 @@ export function PublishSheet({ keeper, kept: { data, saving }, uploading, wentLi
     : some ? 'What will go live'
     : wentLive ? 'It’s live'
     : 'Nothing to publish'
-  const send = state === 'failed' ? 'Try again' : state === 'waiting' ? 'Publish again' : one ? 'Publish this change' : 'Publish these changes'
+  const send = state === 'failed' ? 'Try again' : state === 'waiting' ? 'Publish again' : 'Publish changes'
   return (
     <Sheet title={title} side onClose={onClose}>
       {state === 'failed' && (
@@ -112,7 +113,7 @@ export function PublishSheet({ keeper, kept: { data, saving }, uploading, wentLi
       )}
       {(some || unsent) && (
         <form onSubmit={publish.go}>
-          {saving === 'failing' && <p>Your last changes aren’t saved yet, and publishing has to wait for them.</p>}
+          {unsaved}
           {uploading && <p>Files are still being added. What isn’t there yet won’t go live with this.</p>}
           <button type="submit" className={`${styles.button} ${styles.main}`} disabled={publish.busy || saving !== 'saved' || problems.length > 0}>
             <Icon name="send" />
