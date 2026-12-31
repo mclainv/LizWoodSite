@@ -16,8 +16,11 @@ export type Page = {
   image: string
 }
 
-/** `titlePicture` is its hand-lettered name, a file in the media bucket. */
-export type Project = Page & { slug: string; titlePicture: Picture }
+/**
+ * `titlePicture` is its hand-lettered name, a file in the media bucket. Only an
+ * Unfinished Project, seen in the preview, can be without: its name is typed there.
+ */
+export type Project = Page & { slug: string; titlePicture: Picture | null }
 
 /** A Category as the code knows it. Only the developer changes these. */
 export type FixedCategory = Page & {
@@ -49,26 +52,35 @@ export type PublicPage = Page & { path: string }
 
 export { about, categories, home }
 
-export function findCategory(slug: string): Category | undefined {
+/** Where the pages get what can differ between the site visitors see and the Draft in the preview. */
+export type Source = {
+  categories: Category[]
+  /** The Board at an address: `/`, `/about` or a Category's. */
+  loadBoard: (path: string) => Promise<Board>
+  /** The Gallery of the Project at an address. */
+  loadGallery: (path: string) => Promise<Entry[]>
+}
+
+export const published: Source = {
+  categories,
+  async loadBoard(path) {
+    const load = boards[path]
+    if (!load) throw new Error(`There is no Board at ${path}`)
+    return (await load()).default
+  },
+  async loadGallery(path) {
+    const load = galleries[path]
+    if (!load) throw new Error(`There is no Gallery at ${path}`)
+    return (await load()).default.entries
+  },
+}
+
+export function findCategory({ categories }: Source, slug: string): Category | undefined {
   return categories.find((c) => c.slug === slug)
 }
 
-export function findProject(category: string, project: string) {
-  const c = findCategory(category)
+export function findProject(source: Source, category: string, project: string) {
+  const c = findCategory(source, category)
   const p = c?.projects.find((x) => x.slug === project)
   return c && p ? { category: c, project: p } : undefined
-}
-
-/** The Board at an address: `/`, `/about` or a Category's. */
-export async function loadBoard(path: string): Promise<Board> {
-  const load = boards[path]
-  if (!load) throw new Error(`There is no Board at ${path}`)
-  return (await load()).default
-}
-
-/** The Gallery of the Project at an address. */
-export async function loadGallery(path: string): Promise<Entry[]> {
-  const load = galleries[path]
-  if (!load) throw new Error(`There is no Gallery at ${path}`)
-  return (await load()).default.entries
 }

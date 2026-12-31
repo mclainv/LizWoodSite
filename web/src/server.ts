@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers'
 import handler, { createServerEntry } from '@tanstack/react-start/server-entry'
+import { isPreview } from './preview/address'
 import { whoSent } from './server/access'
 import { dailyJob } from './server/daily-job'
 import { onBinding } from './server/database'
@@ -23,6 +24,9 @@ const entry = createServerEntry({
 
     if (url.pathname.startsWith('/media/')) return serveMedia(request, env.MEDIA)
     if (url.pathname.startsWith('/edit/files/')) return uploadFrom(request)
+
+    // In development every address gets its shell from Start, which has no route for the preview's. The Editor's is the same.
+    if (import.meta.env.DEV && isPreview(url.pathname)) return handler.fetch(new Request(new URL('/edit', url), request), opts)
 
     if (
       import.meta.env.DEV ||

@@ -6,7 +6,7 @@ import arrow from '../assets/arrow.webp'
 import explore from '../assets/explore.webp'
 import logo from '../assets/logo.webp'
 import { sized } from '../content/media-path.ts'
-import { about, categories, type Category } from '../content/site.ts'
+import { about, type Category } from '../content/site.ts'
 import { holdStill } from '../holdStill.ts'
 import { markMore } from './markMore.ts'
 import styles from './menu.module.css'
@@ -37,7 +37,7 @@ export function ExploreSign({ className = styles.corner, style }: { className?: 
  * Mounted once, above the pages: a chosen Board may take a while to arrive, and
  * a menu opened again meanwhile must not be taken away with the old one.
  */
-export function Menu() {
+export function Menu({ categories }: { categories: Category[] }) {
   const path = useRouterState({ select: (state) => state.location.pathname })
   const dialog = useRef<HTMLDialogElement>(null)
   /** The fold arrows pressed. Every page starts with its own Category open and the rest folded. */
@@ -142,13 +142,17 @@ function Fold({ category, open, onFold }: { category: Category; open: boolean; o
                 activeOptions={EXACT}
                 draggable={false}
               >
-                {/* Before the address, which starts the loading. */}
-                <img
-                  loading="lazy"
-                  {...sized(project.titlePicture, 'min(230px, 54vw)')}
-                  alt={project.title}
-                  draggable={false}
-                />
+                {project.titlePicture ? (
+                  // How to load it, before the address, which starts the loading.
+                  <img
+                    loading="lazy"
+                    {...sized(project.titlePicture, 'min(230px, 54vw)')}
+                    alt={project.title}
+                    draggable={false}
+                  />
+                ) : (
+                  project.title
+                )}
               </Link>
             </li>
           ))}

@@ -62,7 +62,7 @@ There are three kinds, told apart by file name:
 1. **Saving.** `saveCopy()` in `src/server/save-copy.ts` saves the whole Draft as a numbered published copy. Everything that publishes goes through it: the Editor, the tests and scripts.
 2. **Fetching.** Before a build, `build/fetch-copy.ts` writes the newest copy that isn't withdrawn to `.site/`. With no copy in the database, the build stops.
 3. **Reading.** `siteFrom()` in `src/content/published-copy.ts` turns the copy into the site, and stops the build if anything in it is missing or misplaced.
-4. **Showing.** Pages import `src/content/site.ts`. Each Board and each Project's Gallery is a file of its own, downloaded when it is opened. The build also writes the forwards (`_redirects`) and `published.json`, the number of the copy that is live.
+4. **Showing.** Pages get Projects, Boards and Galleries from the router's context, as a `Source` (`src/content/site.ts`). For visitors that is `published`, where each Board and each Project's Gallery is a file of its own, downloaded when it is opened. In the preview it is the Draft. The build also writes the forwards (`_redirects`) and `published.json`, the number of the copy that is live.
 
 Every write to the Draft goes through `changeDraft()` (`src/server/change-draft.ts`), which counts it and answers with the new version, so publishing and discarding can refuse a Draft that has changed since it was shown. `src/server/draft-tables.ts` holds the tables' column lists: a new column that a copy should hold goes there.
 
@@ -115,6 +115,7 @@ The Editor sends `Edits` (`src/editor/edits.ts`): new rows whole, and for rows a
 | Words that save themselves | `fields.tsx` |
 | The window about publishing, and following a publish until it is live | `PublishSheet.tsx`, `useProgress.ts` |
 | What publishing would change, and the words for it | `what-changed.ts`, `sentences.ts` |
+| The preview's window and its four screens | `Preview.tsx` |
 | What is said of something removed | `RemovedPage.tsx`, `removed.ts` |
 | Which page an address means, and where undo leads | `places.ts` |
 | One Arrangement, drawn with the site's own `BoardPiece`, and the handles over it | `Stage.tsx` |
@@ -151,7 +152,17 @@ A new picture is placed in the view Liz is working in and waits in the other, at
 - **Putting something back is one step of undo.** It keeps the removal's id, so the step that removed it can still be undone as well.
 - **A Gallery entry whose Project was removed** can only be put back after that Project, and the page says so.
 
-`e2e/desk.spec.ts`, `e2e/add.spec.ts`, `e2e/projects.spec.ts`, `e2e/publish.spec.ts` and `e2e/desk-touch.spec.ts` play the server themselves (`e2e/desk.ts`), so each test has a Draft of its own. `e2e/editor.spec.ts` uses the real one.
+### The preview
+
+`/edit/preview/…` is the public site showing the Draft, Unfinished Projects included. `/edit?…&preview=true` shows it over the Editor, in a frame the size of a laptop, a phone, a tablet or a phone held sideways. `src/preview/` holds it.
+
+- **The pages don't know.** `getRouter()` (`src/router.tsx`) gives them another `Source` and has the router put `/edit/preview` in front of every address, so a `<Link>` stays in the preview by itself. An address read from `window.location` or from a link's `href` has that in front too, and `location.pathname` of the router doesn't.
+- **The Draft comes from the Editor around the frame** (`window.draftToPreview`), so what isn't saved yet shows too. In a tab of its own the preview reads the saved Draft from the server.
+- **What an Unfinished Project lacks** is left out, and its name is typed where its lettering would be. `siteFromDraft()` ignores what would stop a build.
+- **Visitors download none of it** but the few lines of `src/preview/address.ts`.
+- **In the tests**, Playwright's own `click()` misses in a frame that is drawn smaller. `press()` in `e2e/preview.spec.ts` presses by where a thing is seen.
+
+`e2e/desk.spec.ts`, `e2e/add.spec.ts`, `e2e/projects.spec.ts`, `e2e/publish.spec.ts`, `e2e/preview.spec.ts` and `e2e/desk-touch.spec.ts` play the server themselves (`e2e/desk.ts`), so each test has a Draft of its own. `e2e/editor.spec.ts` uses the real one.
 
 ## Publishing and what surrounds it
 

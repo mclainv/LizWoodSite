@@ -1,3 +1,4 @@
+import type { DraftRows } from '../../build/draft-rows.ts'
 import type { ArrangementName, Board, Link, Picture, Piece, Spot } from './board.ts'
 import type { Entry, Gallery } from './gallery.ts'
 import { mediaPath } from './media-path.ts'
@@ -62,6 +63,18 @@ export function siteFrom(copy: PublishedCopy, fixed: FixedPages): Site {
   if (copy.shape !== COPY_SHAPE) {
     throw new Error(`The published copy has form ${copy.shape}, and this code reads form ${COPY_SHAPE}.`)
   }
+  const { site, problems } = read(copy, fixed)
+  if (problems.length > 0) throw new Error(`The published copy can't be built:\n- ${problems.join('\n- ')}`)
+  return site
+}
+
+/**
+ * The site as the Draft has it, for the preview: Unfinished Projects too, with
+ * holes where something is missing.
+ */
+export const siteFromDraft = (draft: DraftRows, fixed: FixedPages): Site => read(draft, fixed).site
+
+function read(copy: DraftRows, fixed: FixedPages): { site: Site; problems: string[] } {
   const problems: string[] = []
   const media = new Map(copy.media.map((m) => [m.id, m]))
   const boardPaths = new Map([['home', '/'], ['about', '/about'], ...fixed.categories.map((c) => [c.slug, `/${c.slug}`] as const)])
@@ -82,21 +95,22 @@ export function siteFrom(copy: PublishedCopy, fixed: FixedPages): Site {
   const galleryRows = (projectId: string) =>
     copy.gallery_entry.filter((e) => e.project_id === projectId).sort((a, b) => a.position - b.position)
 
-  const projectPage = (row: CopyTables['project'][number]): Project => {
+  const projectPage = (row: DraftRows['project'][number]): Project => {
     const gallery = galleryRows(row.id)
     if (gallery.length === 0) problems.push(`Project ${row.id} has nothing in its Gallery`)
+    if (row.title_media_id === null) problems.push(`Project ${row.id} has no title picture`)
     const firstImage = gallery.find((e) => media.get(e.media_id)?.kind === 'image')?.media_id ?? row.title_media_id
     return {
       slug: row.slug,
       title: row.name,
       description: opening(row.description_text),
-      image: mediaPath(picture(firstImage, `Project ${row.id}`).file),
-      titlePicture: picture(row.title_media_id, `Project ${row.id}`),
+      image: firstImage === null ? '' : mediaPath(picture(firstImage, `Project ${row.id}`).file),
+      titlePicture: row.title_media_id === null ? null : picture(row.title_media_id, `Project ${row.id}`),
     }
   }
 
   /** What a Project's page shows: the Gallery, with the Description always second. */
-  const galleryOf = (row: CopyTables['project'][number]): Gallery => {
+  const galleryOf = (row: DraftRows['project'][number]): Gallery => {
     const user = `Project ${row.id}`
     const entries = galleryRows(row.id).map(
       ({ media_id, alt }): Entry =>
@@ -105,7 +119,8 @@ export function siteFrom(copy: PublishedCopy, fixed: FixedPages): Site {
           : { kind: 'image', picture: picture(media_id, user), alt },
     )
     const words = row.description_text.trim()
-    entries.splice(1, 0, { kind: 'description', picture: picture(row.description_media_id, user), words })
+    if (row.description_media_id === null) problems.push(`${user} has no Description picture`)
+    else entries.splice(1, 0, { kind: 'description', picture: picture(row.description_media_id, user), words })
     return { path: projectPaths.get(row.id)!, entries }
   }
 
@@ -172,8 +187,7 @@ export function siteFrom(copy: PublishedCopy, fixed: FixedPages): Site {
       .map((f) => ({ from: `/${f.category}/${f.slug}`, to: projectPaths.get(f.project_id) ?? '' }))
       .filter(({ from, to }) => to !== '' && ![...projectPaths.values()].includes(from)),
   }
-  if (problems.length > 0) throw new Error(`The published copy can't be built:\n- ${problems.join('\n- ')}`)
-  return site
+  return { site, problems }
 }
 
 /** The start of a text, cut between words: link previews show about this much. */

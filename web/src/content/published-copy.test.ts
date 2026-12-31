@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
+import { draft } from '../../test-site/draft.ts'
 import { fixedPages } from '../../test-site/fixed-pages.ts'
-import { siteFrom, type CopyTables, type PublishedCopy } from './published-copy.ts'
+import { siteFrom, siteFromDraft, type CopyTables, type PublishedCopy } from './published-copy.ts'
 
 const image = (id: string, file = `${id}.png`) => ({ id, file, kind: 'image' as const, width: 90, height: 60 })
 const project = (id: string, change: Partial<CopyTables['project'][number]> = {}) => ({
@@ -151,4 +152,21 @@ test.each<[string, Partial<PublishedCopy>, RegExp]>([
   ['a video as a Description', { project: [project('moths', { description_media_id: 'film' })] }, /film\.mp4, which is not a picture/],
 ])('%s stops the build', (_, change, reason) => {
   expect(() => siteWith(change)).toThrow(reason)
+})
+
+test('the preview shows an Unfinished Project and what opens it, without what it still lacks', () => {
+  const site = siteFromDraft(draft, fixedPages)
+  expect(site.categories[0]!.projects.map((p) => [p.title, p.titlePicture?.file])).toEqual([
+    ['Glass Harbor', undefined],
+    ['Moth Parade', 'puppets/label-moth-parade.png'],
+    ["Night's Garden", "puppets/label-night's-garden.png"],
+    ['Paper Boats', 'puppets/label-paper-boats.png'],
+  ])
+  expect(gallery(site, '/puppets/glass-harbor').map(({ kind }) => kind)).toEqual(['image'])
+  expect(pieces(site, '/puppets').find(({ id }) => id === 'puppets-harbor')!.link).toEqual({ to: 'page', path: '/puppets/glass-harbor' })
+})
+
+test('the preview shows even a Project with nothing in it', () => {
+  const site = siteFromDraft({ ...draft, gallery_entry: [] }, fixedPages)
+  expect(gallery(site, '/puppets/glass-harbor')).toEqual([])
 })

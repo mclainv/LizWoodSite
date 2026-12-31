@@ -1,21 +1,16 @@
 /// <reference types="vite/client" />
 import type { ReactNode } from 'react'
-import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Link, Outlet, Scripts, createRootRouteWithContext, useHydrated } from '@tanstack/react-router'
+import { published, type Source } from '../content/site'
 import { ExploreSign, Menu } from '../menu/Menu'
 import { Unpinned } from '../unpinned/Unpinned'
 import styles from './root.module.css'
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{ source: Source }>()({
   head: () => ({
     meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1' }],
   }),
-  component: () => (
-    <RootDocument>
-      <Outlet />
-      <Menu />
-      <Unpinned />
-    </RootDocument>
-  ),
+  component: Root,
   notFoundComponent: () => (
     <main className={`${styles.page} ${styles.lost}`}>
       <ExploreSign />
@@ -26,6 +21,21 @@ export const Route = createRootRoute({
     </main>
   ),
 })
+
+function Root() {
+  const { source } = Route.useRouteContext()
+  // The preview starts from the empty page every address without one of its own is
+  // given. React takes up the menu in it as it is, with links to the public site,
+  // so the preview then gets a new one.
+  const isNew = useHydrated() && source !== published
+  return (
+    <RootDocument>
+      <Outlet />
+      <Menu key={isNew ? 'new' : 'first'} categories={isNew ? source.categories : published.categories} />
+      <Unpinned />
+    </RootDocument>
+  )
+}
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (

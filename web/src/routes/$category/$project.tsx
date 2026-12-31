@@ -1,13 +1,13 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
-import { findProject, loadGallery } from '../../content/site'
+import { findProject } from '../../content/site'
 import { pageHead } from '../../content/head'
 import { ProjectPage } from '../../project/ProjectPage'
 
 export const Route = createFileRoute('/$category/$project')({
-  loader: async ({ params }) => {
-    const found = findProject(params.category, params.project)
+  loader: async ({ params, context: { source } }) => {
+    const found = findProject(source, params.category, params.project)
     if (!found) throw notFound()
-    return { ...found, gallery: await loadGallery(`/${found.category.slug}/${found.project.slug}`) }
+    return { ...found, gallery: await source.loadGallery(`/${found.category.slug}/${found.project.slug}`) }
   },
   head: ({ loaderData }) =>
     loaderData

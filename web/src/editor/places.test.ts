@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { draft as rows } from '../../test-site/draft.ts'
-import { placeFrom, placeOf } from './places.ts'
+import { pageOf, placeFrom, placeOf } from './places.ts'
 
 const draft = { shape: 1, ...rows }
 
@@ -28,4 +28,12 @@ test('an address says one place, and nonsense in it says none', () => {
   expect(placeFrom({ page: 'projects', board: 'music' })).toEqual({ page: 'projects' })
   expect(placeFrom({ board: 'music' })).toEqual({ board: 'music' })
   expect(placeFrom({ page: 'nonsense', project: 3 })).toEqual({})
+  expect(placeFrom({ board: 'music', preview: true })).toEqual({ board: 'music', preview: true })
+  expect(placeFrom({ preview: 'nonsense' })).toEqual({})
+})
+
+test('the preview opens at the page of the place, and at Home where visitors have none', () => {
+  expect(pageOf({ board: 'puppets' }, draft)).toBe('/puppets')
+  expect(pageOf({ project: 'p-garden' }, draft)).toBe("/puppets/night's-garden")
+  for (const place of [{}, { board: 'home' }, { page: 'projects' as const }, { project: 'gone' }]) expect(pageOf(place, draft)).toBe('/')
 })

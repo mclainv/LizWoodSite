@@ -153,6 +153,11 @@
 
 .project {
   width: 84%;
+  /* For a name that is typed, which only the preview has. */
+  color: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
 }
 
 .about {

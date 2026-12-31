@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { BoardPage } from '../board/BoardPage'
 import { pageHead } from '../content/head'
-import { home, loadBoard } from '../content/site'
+import { home } from '../content/site'
 
 export const Route = createFileRoute('/')({
-  loader: () => loadBoard('/'),
+  loader: ({ context }) => context.source.loadBoard('/'),
   head: () => pageHead({ ...home, path: '/' }),
   component: HomeBoard,
 })

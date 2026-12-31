@@ -154,12 +154,21 @@ function Neighbours({ category, project }: { category: Category; project: Projec
 
 /** A Project's name as Liz lettered it, drawn this many px tall on a wide screen and on a phone. */
 function Lettering({ project, alt, heights: [wide, phone] }: { project: Project; alt: string; heights: [number, number] }) {
+  if (!project.titlePicture) {
+    // Unfinished, in the preview.
+    return (
+      <>
+        {alt && <span className={board.title}>{alt}</span>}
+        <span aria-hidden="true">{project.title}</span>
+      </>
+    )
+  }
   const { width, height } = project.titlePicture
   const drawn = (tall: number) => `${Math.ceil((tall * width) / height)}px`
   return <img {...sized(project.titlePicture, `(max-width: 759px) ${drawn(phone)}, ${drawn(wide)}`)} alt={alt} draggable={false} />
 }
 
 /** For `.lettering`, which works its width out from the height it is to have. */
-function proportions({ width, height }: { width: number; height: number }) {
-  return { '--ratio': width / height } as CSSProperties
+function proportions(picture: { width: number; height: number } | null) {
+  return picture ? ({ '--ratio': picture.width / picture.height } as CSSProperties) : undefined
 }
