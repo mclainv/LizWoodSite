@@ -167,6 +167,45 @@ test.describe('the pictures', () => {
     await expectBox(copy, await boxOf(first(page)))
   })
 
+  test('those of a Project come to rest without a swing, and an Item swings on its Pin', async ({ page }) => {
+    /** How many are turned one way and then the other on their way, of how many that move. */
+    const swinging = (sheets: string) =>
+      page.evaluate((sheets) => {
+        const elements = [...document.querySelectorAll(sheets)].filter((element) => element.getAnimations().length > 0)
+        const turns = elements.map(() => new Set<number>())
+        for (let ms = 0; ms <= 2000; ms += 20) {
+          for (const animation of document.getAnimations()) animation.currentTime = ms
+          elements.forEach((element, i) => {
+            const { a, b } = new DOMMatrix(getComputedStyle(element).transform)
+            const degrees = (Math.atan2(b, a) * 180) / Math.PI
+            if (Math.abs(degrees) > 0.1) turns[i]!.add(Math.sign(degrees))
+          })
+        }
+        return { swing: turns.filter(({ size }) => size === 2).length, move: elements.length }
+      }, sheets)
+
+    await open(page, '/puppets/paper-boats')
+    await hold(page)
+    await page.getByRole('link', { name: /^Previous/ }).click()
+    await expect(heading(page)).toHaveText("Night's Garden")
+    await expect(leaving(page)).not.toHaveCount(0)
+    const pinnedOn = await swinging('[data-entry]')
+    expect(pinnedOn.move).toBeGreaterThan(0)
+    expect(pinnedOn.swing).toBe(0)
+
+    await page.getByRole('main').getByRole('link', { name: 'Shadow puppets' }).first().click()
+    await expect(heading(page)).toHaveText('Shadow puppets')
+    await expect(leaving(page)).not.toHaveCount(0)
+    expect((await swinging('[data-kind="item"]')).swing).toBeGreaterThan(0)
+
+    await page.goBack()
+    await expect(heading(page)).toHaveText("Night's Garden")
+    await expect(leaving(page)).not.toHaveCount(0)
+    const risen = await swinging('[data-entry]')
+    expect(risen.move).toBeGreaterThan(0)
+    expect(risen.swing).toBe(0)
+  })
+
   test('going back, the first picture returns to its Item', async ({ page }) => {
     await open(page, '/puppets')
     // Scrolled now, where a phone has to be, and it is this scroll that going back restores.
