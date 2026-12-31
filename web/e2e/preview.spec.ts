@@ -90,6 +90,8 @@ test('each screen has its size and its Arrangement, and all of it fits', async (
   ] as const) {
     await screen(page, name).click()
     await expect.poll(() => windowSize(page)).toEqual([width, height])
+    // Only a laptop's scroll bar takes some of that. The browsers of these tests show none.
+    await expect(site(page).locator('html')).toHaveCSS('scrollbar-width', name === 'Laptop' ? 'auto' : 'none')
     await expect(site(page).locator(`[data-piece="home-star-${arrangement}"]`)).toBeVisible()
     await expect(site(page).locator(`[data-piece="home-star-${arrangement === 'phone' ? 'desktop' : 'phone'}"]`)).toBeHidden()
     const { width: across, height: down } = page.viewportSize()!

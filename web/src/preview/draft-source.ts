@@ -13,6 +13,7 @@ declare global {
 
 /** The Draft for the pages to show: the Editor's, or in a tab of its own the saved one. */
 export async function draftSource(): Promise<Source> {
+  if (window.parent.draftToPreview) hideScrollBars()
   const draft = window.parent.draftToPreview ?? (await savedDraft())
   const site = siteFromDraft(draft, { home, about, categories })
   return {
@@ -20,6 +21,13 @@ export async function draftSource(): Promise<Source> {
     loadBoard: async (path) => site.boards.find((board) => board.path === path)!,
     loadGallery: async (path) => site.galleries.find((gallery) => gallery.path === path)!.entries,
   }
+}
+
+/** On all of the preview's screens but the laptop: held in a hand, none has a scroll bar that takes up room. */
+function hideScrollBars() {
+  const rule = new CSSStyleSheet()
+  rule.replaceSync('@media (max-width: 1000px) { * { scrollbar-width: none } }')
+  document.adoptedStyleSheets.push(rule)
 }
 
 async function savedDraft(): Promise<Draft> {
