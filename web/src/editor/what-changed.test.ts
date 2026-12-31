@@ -105,6 +105,14 @@ test('warnings: Waiting, Unfinished, and missing text for screen readers but not
   })
 })
 
+test('Unfinished Projects are listed by name', () => {
+  const { warnings } = changes((d) => {
+    d.project.push({ ...project(d, 'p-harbor'), id: 'a-first-by-id', slug: 'tin-birds', name: 'Tin Birds' })
+    d.project.reverse()
+  })
+  expect(warnings.unfinished.map(({ name }) => name)).toEqual(['Glass Harbor', 'Tin Birds'])
+})
+
 test('what only the developer can fix is found', () => {
   const { problems } = changes((d) => {
     d.placement = d.placement.filter((p) => !(p.piece_id === 'home-moth' && p.arrangement === 'phone'))

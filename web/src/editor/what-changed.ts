@@ -62,7 +62,7 @@ export function whatChanged(draft: Draft, live: PublishedCopy | null, categories
   const inOrder = (a: string, b: string) => boards.indexOf(a) - boards.indexOf(b)
   return {
     boards: boardChanges(sent, live ?? EMPTY).sort((a, b) => inOrder(a.board, b.board)),
-    projects: projectChanges(sent, live).sort((a, b) => a.name.localeCompare(b.name, 'en')),
+    projects: projectChanges(sent, live).sort(byName),
     warnings: warnings(draft, sent, inOrder),
     problems: problems(sent, categories.map((c) => c.slug)),
   }
@@ -96,6 +96,7 @@ export function publishable(draft: Draft): PublishedCopy {
   }
 }
 
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'en')
 const byId = <Row extends { id: string }>(rows: Row[]) => new Map(rows.map((row) => [row.id, row]))
 const spotsOf = (copy: PublishedCopy) => new Map(copy.placement.map((p) => [`${p.piece_id} ${p.arrangement}`, p]))
 const differ = <Row>(a: Row, b: Row, fields: (keyof Row)[]) => fields.some((field) => a[field] !== b[field])
@@ -203,7 +204,8 @@ function warnings(draft: Draft, sent: PublishedCopy, inOrder: (a: string, b: str
       .sort((a, b) => inOrder(a.board, b.board)),
     unfinished: draft.project
       .map((p) => ({ id: p.id, name: p.name, lacks: lacking(p, draft.gallery_entry) }))
-      .filter((p) => p.lacks.length > 0),
+      .filter((p) => p.lacks.length > 0)
+      .sort(byName),
     noText: [
       ...together(
         sent.piece.filter((p) => p.kind !== 'decoration' && p.alt.trim() === ''),
