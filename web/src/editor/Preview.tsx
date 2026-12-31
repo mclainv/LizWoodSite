@@ -26,7 +26,7 @@ export function Preview({ draft, page, first, onClose }: {
   const [screen, setScreen] = useState<Screen>(() => SCREENS.find(({ name }) => name === first)!)
   const [room, setRoom] = useState<{ width: number; height: number }>()
   // From here on the frame goes where its links lead.
-  const [start] = useState(PREVIEW + page)
+  const [start] = useState(page === '/' ? PREVIEW : PREVIEW + page)
 
   // Before the frame's own script runs, which looks for it.
   useLayoutEffect(() => {

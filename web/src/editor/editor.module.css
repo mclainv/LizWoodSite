@@ -189,6 +189,10 @@
   color: var(--muted);
 }
 
+.status[data-short] {
+  min-width: 6.5em;
+}
+
 .status[data-bad] {
   color: var(--warn);
   font-weight: 550;

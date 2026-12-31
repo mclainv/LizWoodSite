@@ -269,7 +269,7 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
         )}
         <span className={styles.space} />
         {history}
-        <Status kept={kept} uploading={isUploading(true)} />
+        <Status kept={kept} uploading={isUploading(true)} short={!roomy} />
         {previewButton}
         <button type="button" className={`${styles.button} ${styles.main}`} onClick={() => setPublishing(true)}>
           <Icon name="send" />
@@ -381,7 +381,7 @@ function Status({ kept: { saving, tries, trouble }, uploading, short = false }: 
   if (saving === 'failing') words = short ? 'Not saved yet' : 'Not saved yet. Trying again…'
   else if (tries > 0) words = short ? 'No answer' : 'No answer from the site. Trying again…'
   return (
-    <span className={styles.status} data-bad={tries > 0 || undefined}>
+    <span className={styles.status} data-short={short || undefined} data-bad={tries > 0 || undefined}>
       <output aria-label="Saving">{words}</output>
       {(trouble || tries >= MANY) && (
         <span className={styles.trouble} role="alert">
