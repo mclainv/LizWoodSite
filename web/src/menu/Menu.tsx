@@ -142,13 +142,17 @@ function Fold({ category, open, onFold }: { category: Category; open: boolean; o
                 activeOptions={EXACT}
                 draggable={false}
               >
-                {/* Before the address, which starts the loading. */}
-                <img
-                  loading="lazy"
-                  {...sized(project.titlePicture, 'min(230px, 54vw)')}
-                  alt={project.title}
-                  draggable={false}
-                />
+                {project.titlePicture ? (
+                  // How to load it, before the address, which starts the loading.
+                  <img
+                    loading="lazy"
+                    {...sized(project.titlePicture, 'min(230px, 54vw)')}
+                    alt={project.title}
+                    draggable={false}
+                  />
+                ) : (
+                  project.title
+                )}
               </Link>
             </li>
           ))}

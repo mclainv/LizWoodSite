@@ -16,8 +16,11 @@ export type Page = {
   image: string
 }
 
-/** `titlePicture` is its hand-lettered name, a file in the media bucket. */
-export type Project = Page & { slug: string; titlePicture: Picture }
+/**
+ * `titlePicture` is its hand-lettered name, a file in the media bucket. Only an
+ * Unfinished Project, seen in the preview, can be without: its name is typed there.
+ */
+export type Project = Page & { slug: string; titlePicture: Picture | null }
 
 /** A Category as the code knows it. Only the developer changes these. */
 export type FixedCategory = Page & {
