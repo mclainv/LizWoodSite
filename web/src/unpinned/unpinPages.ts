@@ -2,7 +2,7 @@
 // the old page away in the same step that draws the new one, so the router is
 // asked for the moment before that: its pictures are copied then, and the copies
 // are laid over the new page, which is there and working from the start.
-import type { AnyRouter } from '@tanstack/react-router'
+import type { AnyRouter, ParsedLocation } from '@tanstack/react-router'
 import { copyOf } from './copies.ts'
 import { choreograph, pairOf, type Leaving, type Move } from './motion.ts'
 import { picturesIn, type Picture } from './pictures.ts'
@@ -180,11 +180,11 @@ export function unpinPages(router: AnyRouter, layer: HTMLElement) {
     router.subscribe('onBeforeRouteMount', ({ fromLocation, toLocation, pathChanged }) => {
       // Not the first page of a visit, and not a change within a page.
       if (!fromLocation || !pathChanged) return
-      leave(fromLocation.pathname, toLocation.state.__TSR_index < fromLocation.state.__TSR_index)
+      leave(addressOf(fromLocation), toLocation.state.__TSR_index < fromLocation.state.__TSR_index)
     }),
     // The next page is drawn and scrolled to its place, and nothing has been painted since.
     router.subscribe('onRendered', ({ toLocation }) => {
-      arrive(toLocation.pathname) // the router reports what this throws
+      arrive(addressOf(toLocation)) // the router reports what this throws
     }),
   ]
 
@@ -229,6 +229,9 @@ async function arrival({ content, pin }: Picture) {
     }),
   )
 }
+
+/** As links have it, which in the preview is more than the path of the page. */
+const addressOf = ({ publicHref }: ParsedLocation) => new URL(publicHref, window.location.href).pathname
 
 /** A Board or a Project's page: what has the paper. The Editor and the not-found page have none. */
 const publicPage = () => document.querySelector<HTMLElement>('[data-paper]')?.parentElement ?? undefined
