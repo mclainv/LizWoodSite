@@ -6,10 +6,14 @@ import { click, openDesk } from './desk.ts'
 import { signedIn } from './pass.ts'
 
 const isSmall = (page: Page) => page.viewportSize()!.width < 700
-const button = (page: Page) => page.getByRole('link', { name: 'Preview' })
 const preview = (page: Page) => page.getByRole('dialog', { name: 'Preview' })
 const site = (page: Page) => page.frameLocator('iframe[title="Your site"]')
 const heading = (page: Page) => site(page).getByRole('heading', { level: 1 })
+/** Opens the preview, and waits for the frame's page, which starts from nothing. */
+async function openPreview(page: Page) {
+  await page.getByRole('link', { name: 'Preview' }).click()
+  await heading(page).waitFor({ state: 'attached' })
+}
 const screen = (page: Page, name: string) => preview(page).getByRole('button', { name, exact: true })
 const address = (page: Page) => page.frames()[1]!.evaluate(() => window.location.pathname)
 /** A press by where a thing is seen: Playwright's own click misses in a frame drawn smaller. */
@@ -25,7 +29,7 @@ const windowSize = (page: Page) => page.frames()[1]!.evaluate(() => [window.inne
 
 test('the page being worked on is shown with its Unfinished Project', async ({ page }) => {
   await openDesk(page, '/edit?board=puppets', { live: true })
-  await button(page).click()
+  await openPreview(page)
   await expect(heading(page)).toHaveText('Shadow puppets')
   expect(await address(page)).toBe('/edit/preview/puppets')
   await expect(site(page).locator('[data-piece="puppets-harbor"]')).toHaveCount(1)
@@ -38,14 +42,14 @@ test('a change is there at once, even one that is not saved yet', async ({ page 
   const view = isSmall(page) ? 'phone' : 'desktop'
   await (isSmall(page) ? click(page, view, 130, 260) : click(page, view, 420, 400))
   await page.keyboard.press('Shift+ArrowRight')
-  await button(page).click()
+  await openPreview(page)
   const moved = isSmall(page) ? /--px: ?140/ : /--dx: ?430/
   await expect(site(page).locator('[data-piece="home-moth"]')).toHaveAttribute('style', moved)
 })
 
 test('its links stay in the preview, to a Project that lacks nearly everything and back', async ({ page }) => {
   await openDesk(page, '/edit?board=puppets')
-  await button(page).click()
+  await openPreview(page)
   await site(page).locator('[data-piece="puppets-harbor"] a').press('Enter')
   await expect(heading(page)).toHaveText(/Glass Harbor/)
   await expect(heading(page).getByText('Glass Harbor').last()).toBeVisible() // typed, for want of a title picture
@@ -73,9 +77,8 @@ test('its links stay in the preview, to a Project that lacks nearly everything a
 
 test('each screen has its size and its Arrangement, and all of it fits', async ({ page }) => {
   await openDesk(page)
-  await button(page).click()
+  await openPreview(page)
   await expect(screen(page, isSmall(page) ? 'Phone' : 'Laptop')).toHaveAttribute('aria-pressed', 'true')
-  await heading(page).waitFor()
   await page.frames()[1]!.evaluate(() => Object.assign(window, { sameVisit: true }))
   for (const [name, width, height, arrangement] of [
     ['Laptop', 1440, 860, 'desktop'],
@@ -100,7 +103,7 @@ test('each screen has its size and its Arrangement, and all of it fits', async (
 
 test('it is worked as a visitor works it: an Item is unpinned, and dragged by the mouse', async ({ page }) => {
   await openDesk(page)
-  await button(page).click()
+  await openPreview(page)
   const moon = site(page).locator('[data-piece="home-moon"]')
   if (!isSmall(page)) {
     const before = (await moon.boundingBox())!
@@ -119,7 +122,7 @@ test('it is worked as a visitor works it: an Item is unpinned, and dragged by th
 
 test('closing it leads back to the place it was opened from', async ({ page }) => {
   await openDesk(page, '/edit?project=p-boats')
-  await button(page).click()
+  await openPreview(page)
   await expect(heading(page)).toHaveText('Paper Boats')
   await preview(page).getByRole('button', { name: 'Close preview' }).click()
   await expect(preview(page)).toHaveCount(0)
