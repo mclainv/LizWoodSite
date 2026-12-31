@@ -19,6 +19,8 @@ type Props = {
   pieces: DeskPiece[]
   /** The piece picked, and in which Arrangement it is being worked. */
   picked?: { piece: DeskPiece; in: ArrangementName; part: Part }
+  /** What the piece was picked by, if not by a press here. */
+  brought?: object
   /** A gesture is on its way, in either Arrangement. */
   busy: boolean
   desk: Gestures
@@ -35,7 +37,7 @@ type Props = {
 
 const NOTE = 'The logo, the two signs and the credit are the same on every Board. Ask your developer to change them.'
 
-export function Stage({ arrangement, pieces, picked, busy, desk, pad, most = Infinity, zoom, onZoom, tools, opened }: Props) {
+export function Stage({ arrangement, pieces, picked, brought, busy, desk, pad, most = Infinity, zoom, onZoom, tools, opened }: Props) {
   const stage = useRef<HTMLElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const sheet = useRef<HTMLDivElement>(null)
@@ -67,12 +69,12 @@ export function Stage({ arrangement, pieces, picked, busy, desk, pad, most = Inf
     // Only when another is picked, not while it moves.
     // oxlint-disable-next-line react/exhaustive-deps
   }, [twinId])
-  // So is one that is picked already when the Board opens.
+  // So is one that was brought here picked, once the Board is drawn.
   const drawn = unit > 0
   useLayoutEffect(() => {
     if (mine && drawn) scroller.current!.scrollTo({ top: frameOf(mine, arrangement, 'piece').y * unit - scroller.current!.clientHeight / 2 })
     // oxlint-disable-next-line react/exhaustive-deps
-  }, [drawn])
+  }, [drawn, brought])
 
   const boxStyle = ({ left, top, right, bottom }: Box): CSSProperties => ({
     left: left * unit, top: top * unit, width: (right - left) * unit, height: (bottom - top) * unit,

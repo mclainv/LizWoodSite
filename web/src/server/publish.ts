@@ -1,3 +1,4 @@
+import type { Refused } from './change-draft.ts'
 import { stamp, type RunBatch } from './database.ts'
 import { NEWEST_NUMBER, saveCopy } from './save-copy.ts'
 
@@ -85,34 +86,14 @@ export async function publish(
     askForBuild: AskForBuild | undefined
     now: Date
   },
-): Promise<{ number: number; build: 'started' | 'no-hook' | 'failed' }> {
-  const { number } = await saveCopy(run, by, categories, { version, startedAt: askForBuild ? stamp(now) : null })
+): Promise<{ number: number; build: 'started' | 'no-hook' | 'failed' } | Refused> {
+  const saved = await saveCopy(run, by, categories, { version, startedAt: askForBuild ? stamp(now) : null })
+  if ('refused' in saved) return saved
+  const { number } = saved
   if (!askForBuild) return { number, build: 'no-hook' }
   if (await askForBuild()) return { number, build: 'started' }
   await markFailed(run, number, now)
   return { number, build: 'failed' }
-}
-
-/** Asks again for the newest copy to be built, if it isn't live or on its way. */
-export async function tryAgain(
-  run: RunBatch,
-  { askForBuild, live, now }: { askForBuild: AskForBuild | undefined; live: number | null; now: Date },
-): Promise<{ build: 'started' | 'no-hook' | 'failed' | 'not-needed' }> {
-  if (!askForBuild) return { build: 'no-hook' }
-  // Claimed in one statement, so two people pressing it ask once.
-  const [[claimed] = []] = await run([
-    {
-      sql: `UPDATE published SET started_at = ?1, failed_at = NULL
-        WHERE number = ${NEWEST_NUMBER} AND number > coalesce(?2, 0)
-          AND (failed_at IS NOT NULL OR started_at IS NULL OR started_at <= ?3)
-        RETURNING number`,
-      params: [stamp(now), live, patienceEnds(now)],
-    },
-  ])
-  if (!claimed) return { build: 'not-needed' }
-  if (await askForBuild()) return { build: 'started' }
-  await markFailed(run, Number(claimed.number), now)
-  return { build: 'failed' }
 }
 
 /**

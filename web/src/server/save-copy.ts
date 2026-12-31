@@ -1,4 +1,4 @@
-import { changeDraft, reasonOf } from './change-draft.ts'
+import { changeDraft, HAS_CHANGED, reasonOf, type Refused } from './change-draft.ts'
 import { copyJson } from './draft-tables.ts'
 import type { RunBatch } from './database.ts'
 
@@ -41,7 +41,7 @@ const PROBLEMS = `SELECT * FROM (
 ) WHERE problem IS NOT NULL`
 
 /** ?1 is the version of the Draft that was read, or NULL to take it as it is. */
-const CHANGED = `SELECT CASE WHEN ?1 <> (SELECT version FROM draft) THEN 'changed' END`
+const CHANGED = `SELECT CASE WHEN ?1 <> (SELECT version FROM draft) THEN '${HAS_CHANGED}' END`
 
 /**
  * Saves the Draft as the next published copy and answers with its number. The
@@ -49,16 +49,16 @@ const CHANGED = `SELECT CASE WHEN ?1 <> (SELECT version FROM draft) THEN 'change
  * out, with what opens them. From here, whatever the copy no longer holds has
  * its 30 days in Recently removed.
  *
- * Refuses, and changes nothing, if the site could not be built from the copy:
- * the error names each piece or Project at fault. Also refuses if the Draft is
- * no longer at `version`. `startedAt` is when its build is being asked for.
+ * Refuses, and changes nothing, if the site could not be built from the copy,
+ * naming each piece or Project at fault. Also refuses if the Draft is no longer
+ * at `version`. `startedAt` is when its build is being asked for.
  */
 export async function saveCopy(
   run: RunBatch,
   by: string,
   categories: { slug: string }[],
   { version = null, startedAt = null }: { version?: number | null; startedAt?: string | null } = {},
-): Promise<{ number: number }> {
+): Promise<{ number: number } | Refused> {
   const slugs = JSON.stringify(categories.map(({ slug }) => slug))
   try {
     const { rows } = await changeDraft(run, [
@@ -73,13 +73,12 @@ export async function saveCopy(
     ])
     return { number: Number(rows[0]?.[0]?.number) }
   } catch (reason) {
-    if (await reasonOf(run, CHANGED, [version])) {
-      throw new Error('Not saved: the Draft has changed since it was read.', { cause: reason })
-    }
+    const changed = await reasonOf(run, CHANGED, [version])
+    if (changed) return { refused: changed }
     const [problems = []] = await run([{ sql: PROBLEMS, params: [slugs] }])
     if (problems.length === 0) throw reason
     const list = problems.map(({ who, problem }) => `${String(who)} ${String(problem)}`).join('; ')
-    throw new Error(`Not saved: ${list}.`, { cause: reason })
+    return { refused: `Only your developer can fix this first: ${list}.` }
   }
 }
 

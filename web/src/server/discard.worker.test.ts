@@ -21,6 +21,7 @@ const by = 'liz@example.com'
 const save = () => saveCopy(run, by, fixedPages.categories)
 const version = async () => Number((await rows('SELECT version FROM draft'))[0]?.version)
 const back = async (live: number | null = 1) => discard(run, env.BACKUPS, { version: await version(), live, now: NOW })
+const refused = (why: string) => ({ refused: expect.stringContaining(why) as string })
 const sql = (...statements: string[]) => run(statements.map((one) => ({ sql: one })))
 async function take(kind: Removable, id: string) {
   const taken = await remove(run, { kind, id, by, live: 1 })
@@ -186,10 +187,10 @@ test.each([
 })
 
 test.each([
-  ['there is no copy', null, 'no published copy'],
-  ['the live copy is not in the database', 9, 'no published copy'],
-])('nothing is discarded when %s', async (_, live, why) => {
-  await expect(back(live)).rejects.toThrow(why)
+  ['there is no copy', null],
+  ['the live copy is not in the database', 9],
+])('nothing is discarded when %s', async (_, live) => {
+  expect(await back(live)).toEqual(refused('no published site to go back to'))
   expect(await column('SELECT count(*) FROM project')).toEqual(['4'])
   expect(await backups()).toEqual([])
 })
@@ -197,7 +198,7 @@ test.each([
 test('a Draft that has changed since it was read is left alone', async () => {
   await save()
   await sql(`UPDATE placement SET x = 999`)
-  await expect(discard(run, env.BACKUPS, { version: 0, live: 1, now: NOW })).rejects.toThrow('has changed')
+  expect(await discard(run, env.BACKUPS, { version: 0, live: 1, now: NOW })).toEqual(refused('has just changed'))
   expect(await column('SELECT DISTINCT x FROM placement')).toEqual(['999'])
   expect(await backups()).toEqual([])
 })
@@ -206,8 +207,9 @@ test('of two people discarding at once, one is turned away', async () => {
   await save()
   await take('piece', 'home-moon')
   const now = await version()
-  const both = await Promise.allSettled([1, 2].map(() => discard(run, env.BACKUPS, { version: now, live: 1, now: NOW })))
-  expect(both.map((one) => one.status).sort()).toEqual(['fulfilled', 'rejected'])
+  const both = await Promise.all([1, 2].map(() => discard(run, env.BACKUPS, { version: now, live: 1, now: NOW })))
+  expect(both).toContainEqual({ version: now + 1 })
+  expect(both).toContainEqual(refused('has just changed'))
   expect(await column(`SELECT count(*) FROM piece WHERE id = 'home-moon'`)).toEqual(['1'])
 })
 
@@ -217,7 +219,7 @@ test('nothing is discarded while a publish is on its way, and it can be once tha
   await publish(run, {
     by, version: await version(), categories: fixedPages.categories, askForBuild: () => Promise.resolve(true), now: NOW,
   })
-  await expect(back()).rejects.toThrow('still on its way')
+  expect(await back()).toEqual(refused('still on its way'))
 
   await discard(run, env.BACKUPS, { version: await version(), live: 1, now: new Date('2026-12-28T10:25:00Z') })
   expect(await column(`SELECT alt FROM piece WHERE id = 'home-moon'`)).toEqual(['A paper moon'])
@@ -302,7 +304,7 @@ test('nothing is discarded while an earlier build is still running, though the n
   await send(true, 'second') // 2, building
   await send(false, 'third') // 3, its hook did not answer
 
-  await expect(back()).rejects.toThrow('still on its way')
+  expect(await back()).toEqual(refused('still on its way'))
   expect(await column(`SELECT alt FROM piece WHERE id = 'home-moon'`)).toEqual(['third'])
   expect(await column('SELECT number FROM published WHERE withdrawn_at IS NOT NULL')).toEqual([])
   // The page is told the same, so that it doesn't offer what would be refused.

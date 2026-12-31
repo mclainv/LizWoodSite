@@ -1,12 +1,16 @@
+import type { ArrangementName } from '../content/board.ts'
 import type { Thing } from './rows.ts'
 import type { Draft } from './what-changed.ts'
 
 /** What the Editor's page shows, as its address says: a Board, a Project or a page of its own. */
-export type Place = { board?: string; project?: string; page?: 'projects' | 'publish' | 'removed' }
+export type Place = { board?: string; project?: string; page?: 'projects' | 'removed' }
+
+/** A piece to have picked when its Board opens, and perhaps the tool for its words. */
+export type FirstPick = { board: string; id: string; in: ArrangementName; tool?: 'words' }
 
 export function placeFrom({ board, project, page }: Record<string, unknown>): Place {
   if (typeof project === 'string') return { project }
-  if (page === 'projects' || page === 'publish' || page === 'removed') return { page }
+  if (page === 'projects' || page === 'removed') return { page }
   return typeof board === 'string' ? { board } : {}
 }
 

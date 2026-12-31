@@ -1,38 +1,55 @@
 // What the tests of the Editor's desk share. The page is the real one, but its
 // server is played here, so that each test has a Draft of its own.
 import type { Page } from '@playwright/test'
-import { COPY_SHAPE, type PublishedCopy } from '../src/content/published-copy.ts'
+import { COPY_SHAPE } from '../src/content/published-copy.ts'
+import { publishable, type Draft } from '../src/editor/what-changed.ts'
 import type { EditorData } from '../src/server/editor-data.ts'
+import type { Progress } from '../src/server/publish.ts'
 import { draft as rows } from '../test-site/draft.ts'
 
 const star = rows.media.find(({ id }) => id === 'star')!
 const pin = rows.media.find(({ id }) => id === 'pink-pin')!
 
+const live: Progress = { number: 1, state: 'live', onItsWay: false, live: 1 }
 const data: EditorData = {
-  email: 'liz@example.com',
   version: 1,
   draft: { shape: COPY_SHAPE, ...rows },
   live: null,
-  progress: { number: 1, state: 'live', onItsWay: false, live: 1 } as EditorData['progress'],
+  progress: live,
   removed: [],
   ready: [{ ...pin, ready: 'pin' }, { ...star, id: 'star-pin', ready: 'pin' }, { ...star, ready: 'star' }],
-  canBuild: false,
 }
 
-/** Opens the Editor. Answers with a server that can be made to fail, and that counts what it was sent. */
-export async function openDesk(page: Page, path = '/edit', { live = false } = {}) {
-  const site = { shape: COPY_SHAPE, ...rows, project: rows.project.filter((project) => project.title_media_id) } as PublishedCopy
-  const answer = { ...data, live: live ? { number: 1, site } : null }
-  const server = { fails: false, saves: 0, uploads: [] as URL[] }
+type Options = {
+  /** Whether the Draft, as it is before `change`, is what visitors see. */
+  live?: boolean
+  change?: (draft: Draft) => void
+}
+
+/**
+ * Opens the Editor. Answers with a server that can be made to fail, and that
+ * counts what it was sent. It keeps nothing: what it reads out is `data`.
+ */
+export async function openDesk(page: Page, path = '/edit', { live = false, change }: Options = {}) {
+  const draft = structuredClone(data.draft)
+  change?.(draft)
+  const server = {
+    fails: false,
+    saves: 0,
+    uploads: [] as URL[],
+    data: { ...data, draft, live: live ? { number: 1, site: publishable(data.draft) } : null } as EditorData,
+    /** Hears of each request to change something, and may answer it. */
+    onPost: undefined as (() => object | void) | undefined,
+  }
   let version = data.version
   await page.route('**/_serverFn/**', async (route) => {
     if (server.fails) return route.abort()
     // As TanStack Start marks a server function's own Response.
     const headers = { 'x-tss-raw': 'true' }
-    if (route.request().method() === 'GET') return route.fulfill({ json: { ...answer, version }, headers })
+    if (route.request().method() === 'GET') return route.fulfill({ json: { ...server.data, version }, headers })
     server.saves++
     version++
-    return route.fulfill({ json: { result: { version, gone: [] } } })
+    return route.fulfill({ json: { result: server.onPost?.() ?? { version, gone: [] } } })
   })
   // Whatever is sent, the paper moon is what arrives, or the film of the moths.
   await page.route('**/edit/files/**', async (route) => {

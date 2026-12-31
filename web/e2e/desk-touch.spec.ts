@@ -11,12 +11,12 @@ const picked = '[data-picked]'
 test('a phone shows the phone Board, and a tap brings up the tools', async ({ page }) => {
   await openDesk(page)
   await expect(stage(page, 'desktop')).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Publish' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible()
   const moth = await at(page, 'phone', 80, 250)
   await page.touchscreen.tap(moth.x, moth.y)
   await expect(page.locator(picked)).toHaveAttribute('data-picked', 'home-moth')
   await expect(page.getByRole('toolbar', { name: 'Paper moths' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Publish' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Publish' })).toHaveCount(0)
   const { width } = page.viewportSize()!
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
 })

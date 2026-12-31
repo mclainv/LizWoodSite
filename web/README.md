@@ -98,7 +98,7 @@ The Editor sends `Edits` (`src/editor/edits.ts`): new rows whole, and for rows a
 
 ## The Editor's page
 
-`/edit?board=music` is a Board on the desk, in both Arrangements. `/edit?page=projects` lists the Projects and `/edit?project=<id>` is one of them. `/edit?page=publish` and `/edit?page=removed` are still plain. All of it is in `src/editor/`.
+`/edit?board=music` is a Board on the desk, in both Arrangements. `/edit?page=projects` lists the Projects and `/edit?project=<id>` is one of them. `/edit?page=removed` is Recently removed. Publishing is a small window over any of these. All of it is in `src/editor/`.
 
 | Job | Module |
 | --- | --- |
@@ -113,6 +113,9 @@ The Editor sends `Edits` (`src/editor/edits.ts`): new rows whole, and for rows a
 | What a Project still needs, its state, a Gallery's order | `projects.ts`, `what-changed.ts` |
 | The Projects, one Project, dragging a Gallery into order | `Projects.tsx`, `OneProject.tsx`, `useOrder.ts` |
 | Words that save themselves | `fields.tsx` |
+| The window about publishing, and following a publish until it is live | `PublishSheet.tsx`, `useProgress.ts` |
+| What publishing would change, and the words for it | `what-changed.ts`, `sentences.ts` |
+| What is said of something removed | `RemovedPage.tsx`, `removed.ts` |
 | Which page an address means, and where undo leads | `places.ts` |
 | One Arrangement, drawn with the site's own `BoardPiece`, and the handles over it | `Stage.tsx` |
 
@@ -139,7 +142,16 @@ A new picture is placed in the view Liz is working in and waits in the other, at
 - **Dragging a Gallery** changes each thing's CSS `order` and never moves an element: Safari lets go of the finger when what it holds is moved in the page.
 - **The Description picture is always second**, so it belongs to the Project and is not a Gallery entry.
 
-`e2e/desk.spec.ts`, `e2e/add.spec.ts`, `e2e/projects.spec.ts` and `e2e/desk-touch.spec.ts` play the server themselves (`e2e/desk.ts`), so each test has a Draft of its own. `e2e/editor.spec.ts` uses the real one.
+### Publishing, discarding and putting back
+
+- **The window lists what will go live**, then what stays in the Draft because it is Unfinished, then what is worth a look first. Each line leads to its place, and picks the piece it is about.
+- **Publishing waits until everything is saved.** The server refuses it if the Draft has changed since it was read. The window then shows what is there now.
+- **A publish is followed from anywhere in the Editor.** The button in the bar says "Going live…" or "Didn’t go live". "Try again" publishes the Draft as it is by then.
+- **Discarding empties undo**, because the steps no longer fit the Draft. Getting back what was discarded by mistake is described below.
+- **Putting something back is one step of undo.** It keeps the removal's id, so the step that removed it can still be undone as well.
+- **A Gallery entry whose Project was removed** can only be put back after that Project, and the page says so.
+
+`e2e/desk.spec.ts`, `e2e/add.spec.ts`, `e2e/projects.spec.ts`, `e2e/publish.spec.ts` and `e2e/desk-touch.spec.ts` play the server themselves (`e2e/desk.ts`), so each test has a Draft of its own. `e2e/editor.spec.ts` uses the real one.
 
 ## Publishing and what surrounds it
 
@@ -147,15 +159,16 @@ The server functions in `src/server/draft.ts` are thin; each job has a module of
 
 | Job | Module |
 | --- | --- |
-| Publish, "Try again", how it is going, a failed build | `src/server/publish.ts` |
+| Publish, how it is going, a failed build | `src/server/publish.ts` |
 | Discard the changes, after saving the Draft to `BACKUPS` | `src/server/discard.ts` |
 | Remove and restore | `src/server/removal.ts` |
 | The address a Project gets | `src/server/address.ts` |
 | The daily job: the 30 days, unused files, and Monday's export of every table to `BACKUPS`. Production only: Previews can't run scheduled jobs | `src/server/daily-job.ts` |
-| What publishing would change, worked out in the browser | `src/editor/what-changed.ts`, `src/editor/sentences.ts` |
 
 - **The deploy hook** is a secret, `DEPLOY_HOOK`. Where it isn't set, publishing saves the copy, starts no build and says so.
 - **What is live** is the number in the deployment's own `published.json`.
+- **A refusal is an answer, not an error.** `publish()` and `discard()` answer `{ refused }`, worded for Liz. What they throw may be tried again.
+- **Something discarded by mistake** can be got back in two ways. For 7 days, D1's Time Travel can put the whole database back to just before, which also undoes everything done since. After that there is the Draft as JSON in `BACKUPS`, under `discard/`, with Recently removed in it. Nothing reads that file back in yet, so its rows are put in by hand.
 - **A failed build** is for now noticed after 25 minutes. `buildFailed()` is ready for the queue of build events and the email that are still to be built.
 
 ## Deploying

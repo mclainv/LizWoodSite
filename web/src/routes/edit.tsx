@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { Editor, load } from '../editor/Editor'
-import { messageOf } from '../editor/pages'
 import { placeFrom } from '../editor/places'
 import type { EditorData } from '../server/editor-data'
 import styles from './root.module.css'
@@ -17,7 +16,7 @@ function Edit() {
   const [data, setData] = useState<EditorData>()
   const [error, setError] = useState<string>()
   // Here and not in a loader, which would also run where the empty page is made.
-  useEffect(() => void load().then(setData, (e: unknown) => setError(messageOf(e))), [])
+  useEffect(() => void load().then(setData, (e: unknown) => setError(e instanceof Error ? e.message : String(e))), [])
 
   if (data) return <Editor data={data} place={place} />
   return (

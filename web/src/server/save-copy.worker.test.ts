@@ -15,14 +15,14 @@ async function newest(): Promise<{ number: number; site: PublishedCopy } | undef
 const ids = (rows: { id: string }[]) => rows.map((row) => row.id)
 
 test('a copy holds the Draft as it was when it was saved', async () => {
-  const { number } = await saveCopy(run, 'liz@example.com', fixedPages.categories)
+  expect(await saveCopy(run, 'liz@example.com', fixedPages.categories)).toEqual({ number: 1 })
   await run([
     { sql: `UPDATE placement SET x = 999 WHERE piece_id = 'home-moth'` },
     { sql: `DELETE FROM project WHERE id = 'p-boats'` },
   ])
 
   const copy = await newest()
-  expect(copy?.number).toBe(number)
+  expect(copy?.number).toBe(1)
   expect(copy?.site.placement).toContainEqual({
     piece_id: 'home-moth', arrangement: 'desktop', x: 420, y: 400, width: 300, rotation: -4, stack: 1, waiting: 0, media_id: null,
   })
@@ -82,7 +82,7 @@ test.each([
     { sql },
     { sql: `INSERT INTO removal (id, kind, name, removed_by, contents) VALUES ('r1', 'piece', 'A boat', 'liz', '{}')` },
   ])
-  await expect(saveCopy(run, 'liz@example.com', fixedPages.categories)).rejects.toThrow(named)
+  expect(await saveCopy(run, 'liz@example.com', fixedPages.categories)).toEqual({ refused: expect.stringContaining(named) as string })
   expect(await newest()).toBeUndefined()
   expect(await run([{ sql: 'SELECT off_site_at FROM removal' }])).toEqual([[{ off_site_at: null }]])
 })
@@ -109,11 +109,11 @@ test('the 30 days of a removal count from the first copy without it', async () =
 })
 
 test('a withdrawn copy is passed over for the one before it', async () => {
-  const first = await saveCopy(run, 'liz@example.com', fixedPages.categories)
-  const second = await saveCopy(run, 'liz@example.com', fixedPages.categories)
-  expect(second.number).toBeGreaterThan(first.number)
-  await run([{ sql: `UPDATE published SET withdrawn_at = datetime('now') WHERE number = ?`, params: [second.number] }])
-  expect((await newest())?.number).toBe(first.number)
+  for (const number of [1, 2]) {
+    expect(await saveCopy(run, 'liz@example.com', fixedPages.categories)).toEqual({ number })
+  }
+  await run([{ sql: `UPDATE published SET withdrawn_at = datetime('now') WHERE number = 2` }])
+  expect((await newest())?.number).toBe(1)
 })
 
 test.each([
@@ -134,16 +134,17 @@ test('saving a copy counts as a change to the Draft', async () => {
 })
 
 test('nothing is saved from a Draft that has changed since it was read', async () => {
-  await expect(saveCopy(run, 'liz@example.com', fixedPages.categories, { version: 3 })).rejects.toThrow('has changed')
+  expect(await saveCopy(run, 'liz@example.com', fixedPages.categories, { version: 3 }))
+    .toEqual({ refused: expect.stringContaining('has just changed') as string })
   expect(await newest()).toBeUndefined()
   await expect(saveCopy(run, 'liz@example.com', fixedPages.categories, { version: 0 })).resolves.toEqual({ number: 1 })
 })
 
 test('of two people saving what they read, one is turned away', async () => {
-  const both = await Promise.allSettled([
+  const both = await Promise.all([
     saveCopy(run, 'liz@example.com', fixedPages.categories, { version: 0 }),
     saveCopy(run, 'dev@example.com', fixedPages.categories, { version: 0 }),
   ])
-  expect(both.map((one) => one.status).sort()).toEqual(['fulfilled', 'rejected'])
+  expect(both.filter((one) => 'refused' in one)).toHaveLength(1)
   expect(await run([{ sql: 'SELECT count(*) AS n FROM published' }])).toEqual([[{ n: 1 }]])
 })

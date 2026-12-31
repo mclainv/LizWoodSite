@@ -1,3 +1,4 @@
+import type { Rows } from '../editor/rows.ts'
 import { changeDraft, reasonOf, refuseIf, type Refused } from './change-draft.ts'
 import type { Row, RunBatch, Statement } from './database.ts'
 import { insertFrom, jsonRows, type Table } from './draft-tables.ts'
@@ -13,14 +14,17 @@ export type Removable = (typeof REMOVABLE)[number]
 export type Removal = {
   id: string
   kind: Removable
-  name: string
-  removed_at: string
   /** Set by the publish that took it off the site: its 30 days count from here. */
   off_site_at: string | null
+  /** Everything it took, with the files that shows. */
+  rows: Rows
 }
 
-export const RECENTLY_REMOVED = `SELECT id, kind, name, removed_at, off_site_at FROM removal
-  ORDER BY removed_at DESC, rowid DESC`
+const ITS_FILES = `(SELECT * FROM media WHERE id IN (SELECT value FROM json_tree(contents) WHERE key LIKE '%media_id'))`
+/** The JSON of `Removal[]`, the newest first. */
+export const RECENTLY_REMOVED = `SELECT json_group_array(json_object('id', id, 'kind', kind, 'off_site_at', off_site_at,
+    'rows', json_patch(contents, json_object(${jsonRows({ media: ITS_FILES })})))) AS removed
+  FROM (SELECT * FROM removal ORDER BY removed_at DESC, rowid DESC)`
 
 /** True of an entry of `removal` whose thing is in the Draft again. */
 export const THING_IS_BACK = REMOVABLE.map(

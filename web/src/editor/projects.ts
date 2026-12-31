@@ -16,13 +16,13 @@ export const projectsIn = (draft: Draft, category: string): Project[] =>
   draft.project.filter((project) => project.category === category).sort(byName)
 
 /** In the order shown. The Description, which is always second, belongs to the Project and is not here. */
-export const galleryOf = (draft: Draft, project: string): Entry[] =>
+export const galleryOf = (draft: Pick<Draft, 'gallery_entry'>, project: string): Entry[] =>
   draft.gallery_entry
     .filter((entry) => entry.project_id === project)
     .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
 
 /** The picture to know a Project by, if it has any yet. */
-export function faceOf(draft: Draft, project: Project): Draft['media'][number] | undefined {
+export function faceOf(draft: Pick<Draft, 'gallery_entry' | 'media'>, project: Project): Draft['media'][number] | undefined {
   const files = new Map(draft.media.map((file) => [file.id, file]))
   const inGallery = galleryOf(draft, project.id).map((entry) => files.get(entry.media_id))
   return inGallery.find((file) => file?.kind === 'image') ?? files.get(project.title_media_id ?? '')

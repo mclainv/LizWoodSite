@@ -11,12 +11,12 @@ beforeEach(loadTestSite)
 
 const NOW = new Date('2026-12-28T10:00:00Z')
 const read = async (live: number | null) =>
-  JSON.parse(await editorData(run, { email: 'liz"@example.com', live, canBuild: false, now: NOW })) as EditorData
+  JSON.parse(await editorData(run, { live, now: NOW })) as EditorData
 const save = () => saveCopy(run, 'liz@example.com', fixedPages.categories)
 
 test('the Draft comes with its version and what the Unfinished Projects hold', async () => {
   const data = await read(null)
-  expect(data).toMatchObject({ email: 'liz"@example.com', version: 0, live: null, removed: [], canBuild: false })
+  expect(data).toMatchObject({ version: 0, live: null, removed: [] })
   expect(data.progress).toEqual({ state: 'live', number: null, live: null, onItsWay: false })
   expect(data.draft.project.map((p) => p.id)).toEqual(['p-boats', 'p-garden', 'p-harbor', 'p-moth'])
   expect(data.draft.piece.map((p) => p.id)).toContain('puppets-harbor')
@@ -52,14 +52,34 @@ test('the live copy comes with it, not just the newest, and how that one is doin
   expect(data.progress).toEqual({ state: 'waiting', number: 2, live: 1, onItsWay: false })
 })
 
-test('Recently removed lists the newest first', async () => {
-  await remove(run, { kind: 'piece', id: 'home-moon', by: 'liz', live: null })
-  await remove(run, { kind: 'project', id: 'p-boats', by: 'liz', live: null })
+test('Recently removed lists the newest first, each with all it took and the files that shows', async () => {
+  const { draft } = await read(null)
+  const its = <Row>(rows: Row[], is: (row: Row) => boolean) => rows.filter(is)
+  await remove(run, { kind: 'piece', id: 'home-moon', removal: 'r-1', by: 'liz', live: null })
+  await run([{ sql: `UPDATE removal SET off_site_at = '2026-12-01 09:00:00'` }])
+  await remove(run, { kind: 'project', id: 'p-boats', removal: 'r-2', by: 'liz', live: null })
   const { removed, version } = await read(null)
   expect(version).toBe(2)
-  expect(removed.map((r) => [r.kind, r.name, r.off_site_at])).toEqual([
-    ['project', 'Paper Boats', null],
-    ['piece', 'A paper moon, on the home Board', null],
+  expect(removed).toEqual([
+    {
+      id: 'r-2', kind: 'project', off_site_at: null,
+      rows: {
+        project: its(draft.project, ({ id }) => id === 'p-boats'),
+        gallery_entry: its(draft.gallery_entry, ({ project_id }) => project_id === 'p-boats'),
+        forward: [],
+        piece: its(draft.piece, ({ link_project_id }) => link_project_id === 'p-boats'),
+        placement: its(draft.placement, ({ piece_id }) => piece_id === 'puppets-boats'),
+        media: its(draft.media, ({ id }) => ['boats', 'label-boats', 'pink-pin', 'words-wide'].includes(id)),
+      },
+    },
+    {
+      id: 'r-1', kind: 'piece', off_site_at: '2026-12-01 09:00:00',
+      rows: {
+        piece: its(draft.piece, ({ id }) => id === 'home-moon'),
+        placement: its(draft.placement, ({ piece_id }) => piece_id === 'home-moon'),
+        media: its(draft.media, ({ id }) => ['moon', 'pink-pin'].includes(id)),
+      },
+    },
   ])
 })
 

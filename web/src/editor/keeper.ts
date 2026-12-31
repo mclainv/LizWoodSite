@@ -1,7 +1,7 @@
 import type { Refused } from '../server/change-draft.ts'
 import type { EditorData } from '../server/editor-data.ts'
 import type { Addressed } from '../server/project.ts'
-import type { Removable } from '../server/removal.ts'
+import type { Removable, Removal } from '../server/removal.ts'
 import type { Saved } from '../server/save-edits.ts'
 import { applyEdits, differing, joinEdits, undoOf } from './apply-edits.ts'
 import type { Edits } from './edits.ts'
@@ -23,7 +23,7 @@ export type Server = {
 }
 
 export type Kept = {
-  /** As last read from the server, but with the Draft as the page shows it. */
+  /** As last read from the server, but with the Draft and Recently removed as the page shows them. */
   data: EditorData
   saving: 'saved' | 'saving' | 'failing'
   /** How often the server could not be reached, since it last could. */
@@ -72,6 +72,20 @@ function apply(draft: Draft, job: Job): Draft {
   return job.do === 'remove' ? without(draft, job.kind, job.id) : withRows(draft, job.rows)
 }
 
+/** Recently removed after this job. `draft` is as it was before it. */
+function listed(removed: Removal[], job: Job, draft: Draft): Removal[] {
+  if (job.do === 'restore') return removed.filter(({ id }) => id !== job.removal)
+  // Already gone, it is in the list already.
+  if (job.do !== 'remove' || isDone(draft, job)) return removed
+  return [{ id: job.removal, kind: job.kind, off_site_at: null, rows: rowsOf(draft, job.kind, job.id) }, ...removed]
+}
+
+const after = (data: EditorData, job: Job): EditorData => ({
+  ...data,
+  draft: apply(data.draft, job),
+  removed: listed(data.removed, job, data.draft),
+})
+
 /** Whether the Draft is as this job would leave it, whoever did it. Not known of edits. */
 function isDone(draft: Draft, job: Job): boolean {
   if (job.do === 'save') return false
@@ -110,7 +124,7 @@ export function keepDraft(first: EditorData, server: Server) {
       last.edits = joinEdits(last.edits, job.edits)
       last.files = [...last.files, ...job.files]
     } else jobs.push(job)
-    show({ data: { ...kept.data, draft: apply(kept.data.draft, job) }, trouble: null })
+    show({ data: after(kept.data, job), trouble: null })
     void work()
   }
 
@@ -128,7 +142,7 @@ export function keepDraft(first: EditorData, server: Server) {
     stored = await server.load()
     readAgain = false
     // What is still to be sent stays on top.
-    show({ data: { ...stored, draft: jobs.reduce(apply, stored.draft) } })
+    show({ data: jobs.reduce(after, stored) })
     // An answer that got lost: the thing had been done after all.
     if (refusal && !isDone(stored.draft, refusal.job)) show({ trouble: refusal.why })
     refusal = undefined
@@ -150,7 +164,8 @@ export function keepDraft(first: EditorData, server: Server) {
     readAgain ||= answer.version !== stored.version + 1 || ('gone' in answer && answer.gone.length > 0)
     // A Project's address is the server's to give: until here it was a guess.
     const settled = (draft: Draft) => ('slug' in answer && 'id' in job ? withAddress(draft, job.id, { slug: answer.slug }) : draft)
-    stored = { ...stored, draft: settled(apply(stored.draft, job)), version: answer.version }
+    const now = after(stored, job)
+    stored = { ...now, draft: settled(now.draft), version: answer.version }
     show({ data: { ...kept.data, draft: settled(kept.data.draft), version: answer.version } })
   }
 
@@ -230,6 +245,15 @@ export function keepDraft(first: EditorData, server: Server) {
       past = [...past, run({ label: 'remove', about: { kind, id }, removal: crypto.randomUUID(), adds: false, rows: {} }, true)]
       future = []
       show()
+    },
+
+    /** Puts back something from Recently removed. */
+    putBack({ id: removal, kind, rows }: Removal) {
+      const { id } = rows[kind]![0]!
+      // Undoing it is a removal by the same id, so that a step before it which removed the thing still finds it.
+      past = [...past, { label: 'put back', about: { kind, id }, removal, rows, adds: true }]
+      future = []
+      add({ do: 'restore', kind, id, removal, rows })
     },
 
     /** Moves a Project to another Category. */

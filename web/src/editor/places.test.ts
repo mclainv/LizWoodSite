@@ -24,7 +24,7 @@ test('what is gone is seen where it was', () => {
 })
 
 test('an address says one place, and nonsense in it says none', () => {
-  expect(placeFrom({ project: 'p-moth', page: 'publish' })).toEqual({ project: 'p-moth' })
+  expect(placeFrom({ project: 'p-moth', page: 'removed' })).toEqual({ project: 'p-moth' })
   expect(placeFrom({ page: 'projects', board: 'music' })).toEqual({ page: 'projects' })
   expect(placeFrom({ board: 'music' })).toEqual({ board: 'music' })
   expect(placeFrom({ page: 'nonsense', project: 3 })).toEqual({})
