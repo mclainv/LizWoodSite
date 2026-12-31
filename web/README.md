@@ -80,9 +80,9 @@ One public page replaces another with "Unpinned" (`src/unpinned/`): the pictures
 
 - **How the old page outlives React.** At the router's `onBeforeRouteMount` it is still in the document, so the pictures in view are copied then, as bare new elements in a layer that can't be read out, focused or pressed. At `onRendered` the new page is drawn and scrolled into place under them. Both moments need checking when the router is upgraded.
 - **It never holds the visitor up.** The new page works from the start. A press, another change, a scroll or a new width ends the motion at once, and with reduced motion the page simply changes.
-- **Only what has a Pin swings.** An Item sways before it hangs still. On a Project's page the pictures and Descriptions stop where they belong.
+- **A Project's page is calm.** Its pictures and Descriptions fade in where they are, and the Item that was pressed fades out where it was. Only on the way back does the first picture travel, to its Item.
 - **It makes use of the wait.** What leaves falls at once, and each of the next page's pictures is pinned on when it has arrived, whatever the others do. One that takes over 5 seconds shows when it comes, without motion.
-- **Which Item becomes the first picture** (`pairOf`): the one pressed, else one showing the same file, else one of much the same shape, the same words deciding between several.
+- **Which Item and first picture are one** (`pairOf`): the one pressed, else one showing the same file, else one of much the same shape, the same words deciding between several.
 
 ## Saving to the Draft
 
