@@ -70,6 +70,8 @@ Every write to the Draft goes through `changeDraft()` (`src/server/change-draft.
 
 Home, About and the Categories are not in the database: they are in `src/content/fixed-pages.ts`, with their pictures in `public/`. A Category has two sorts of lettering: `titlePicture`, for the Project pages, and `menuPicture`, for the paper menu.
 
+**The icons** for browser tabs and phones' home screens are in `public/` too: the mark from Liz's logo, without her name, on a square of the site's paper. `favicon.ico` holds three sizes, with the strokes thickened so that they can be made out in a tab. The Android ones may be cropped to a circle, so their mark is smaller.
+
 **A video** of a Gallery is shown as `<video preload="metadata">` with `#t=0.001` on its address, so that phones draw a still frame. Nothing makes the still in advance: the browser fetches the start of the file and its index to draw it, which for the 92 MB video is a few MB. An MP4 with its index at the front would cost less.
 
 **To change what a copy holds**, raise `COPY_SHAPE` and turn older copies into the new form in `siteFrom()`. The newest copy may be older than the code.

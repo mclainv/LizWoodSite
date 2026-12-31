@@ -9,6 +9,11 @@ import styles from './root.module.css'
 export const Route = createRootRouteWithContext<{ source: Source }>()({
   head: () => ({
     meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1' }],
+    links: [
+      { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      { rel: 'manifest', href: '/site.webmanifest' }, // names Android's icons
+    ],
   }),
   component: Root,
   notFoundComponent: () => (
