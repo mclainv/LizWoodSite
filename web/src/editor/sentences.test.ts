@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { keptFor, sentences } from './sentences.ts'
+import { sentences } from './sentences.ts'
 import type { Changes } from './what-changed.ts'
 
 const categories = [{ slug: 'music', title: 'Music' }]
@@ -47,13 +47,4 @@ test('warnings and problems are told in the glossary’s words', () => {
     'Boats’s Gallery: 3 without text for screen readers',
   ])
   expect(problems).toEqual(['“x1” on Home is missing from an Arrangement.', 'Boats is in a Category that does not exist.'])
-})
-
-test.each([
-  [null, 'kept until 30 days after it is published'],
-  ['2026-12-28 10:00:00', '30 days left'],
-  ['2026-11-29 10:00:00', '1 day left'],
-  ['2026-11-28 10:00:00', 'goes today'],
-])('a removal off the site since %s: %s', (since, told) => {
-  expect(keptFor(since, new Date('2026-12-28T10:00:00Z'))).toBe(told)
 })

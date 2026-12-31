@@ -53,10 +53,11 @@ export function piecesOn(draft: Draft, ready: File[], board: string): DeskPiece[
     })
 }
 
-const KINDS: Record<Piece['kind'], string> = { item: 'Picture', label: 'Label', plain: 'Fixed picture', decoration: 'Star or arrow' }
+/** What Liz knows each kind of piece as. */
+export const KINDS: Record<Piece['kind'], string> = { item: 'Picture', label: 'Label', plain: 'Fixed picture', decoration: 'Star or arrow' }
 
 /** What to call a piece when speaking to Liz. */
-export function nameOf({ kind, alt }: Piece): string {
+export function nameOf({ kind, alt }: Pick<Piece, 'kind' | 'alt'>): string {
   if (kind === 'decoration') return KINDS.decoration
   return alt.trim() || `${KINDS[kind]} without a description`
 }

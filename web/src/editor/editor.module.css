@@ -877,6 +877,45 @@
   color: #b00020;
 }
 
+/* Recently removed */
+.gone {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gone li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--soft);
+}
+
+.gone .face {
+  flex: none;
+  width: 64px;
+}
+
+.gone li > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.gone b {
+  font-weight: 600;
+}
+
+.gone small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.page .gone + .hint {
+  margin-top: 20px;
+}
+
 /* The Projects, and one of them */
 .wide {
   padding-inline: max(28px, 50% - 430px);

@@ -52,14 +52,34 @@ test('the live copy comes with it, not just the newest, and how that one is doin
   expect(data.progress).toEqual({ state: 'waiting', number: 2, live: 1, onItsWay: false })
 })
 
-test('Recently removed lists the newest first', async () => {
-  await remove(run, { kind: 'piece', id: 'home-moon', by: 'liz', live: null })
-  await remove(run, { kind: 'project', id: 'p-boats', by: 'liz', live: null })
+test('Recently removed lists the newest first, each with all it took and the files that shows', async () => {
+  const { draft } = await read(null)
+  const its = <Row>(rows: Row[], is: (row: Row) => boolean) => rows.filter(is)
+  await remove(run, { kind: 'piece', id: 'home-moon', removal: 'r-1', by: 'liz', live: null })
+  await run([{ sql: `UPDATE removal SET off_site_at = '2026-12-01 09:00:00'` }])
+  await remove(run, { kind: 'project', id: 'p-boats', removal: 'r-2', by: 'liz', live: null })
   const { removed, version } = await read(null)
   expect(version).toBe(2)
-  expect(removed.map((r) => [r.kind, r.name, r.off_site_at])).toEqual([
-    ['project', 'Paper Boats', null],
-    ['piece', 'A paper moon, on the home Board', null],
+  expect(removed).toEqual([
+    {
+      id: 'r-2', kind: 'project', off_site_at: null,
+      rows: {
+        project: its(draft.project, ({ id }) => id === 'p-boats'),
+        gallery_entry: its(draft.gallery_entry, ({ project_id }) => project_id === 'p-boats'),
+        forward: [],
+        piece: its(draft.piece, ({ link_project_id }) => link_project_id === 'p-boats'),
+        placement: its(draft.placement, ({ piece_id }) => piece_id === 'puppets-boats'),
+        media: its(draft.media, ({ id }) => ['boats', 'label-boats', 'pink-pin', 'words-wide'].includes(id)),
+      },
+    },
+    {
+      id: 'r-1', kind: 'piece', off_site_at: '2026-12-01 09:00:00',
+      rows: {
+        piece: its(draft.piece, ({ id }) => id === 'home-moon'),
+        placement: its(draft.placement, ({ piece_id }) => piece_id === 'home-moon'),
+        media: its(draft.media, ({ id }) => ['moon', 'pink-pin'].includes(id)),
+      },
+    },
   ])
 })
 

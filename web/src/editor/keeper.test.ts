@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { draft as rows } from '../../test-site/draft.ts'
 import type { EditorData } from '../server/editor-data.ts'
+import type { Removal } from '../server/removal.ts'
 import { applyEdits } from './apply-edits.ts'
 import type { Edits } from './edits.ts'
 import { keepDraft, type Server } from './keeper.ts'
+import { rowsOf } from './rows.ts'
 import type { Draft } from './what-changed.ts'
 
 // The keeper against a server that holds a Draft of its own, answers when told
@@ -18,7 +20,8 @@ const xOf = (draft: Draft, id: string) => draft.placement.find((p) => p.piece_id
 const has = (draft: Draft, id: string) => draft.piece.some((p) => p.id === id)
 
 function setUp() {
-  const stored = { draft: start, version: 5, removed: new Map<string, Draft>() }
+  /** Of each removal, the Draft before it, and what Recently removed lists. */
+  const stored = { draft: start, version: 5, removed: new Map<string, { before: Draft; listed: Removal }>() }
   const saves: Edits[] = []
   /** Set to make the next call go wrong. `lost` does the work, but the answer never arrives. */
   let next: { error?: string; lost?: boolean; refused?: string; nonsense?: boolean } = {}
@@ -48,7 +51,8 @@ function setUp() {
       ...draft.piece.flatMap((p) => [p.media_id, p.pin_media_id]), ...draft.placement.map((p) => p.media_id),
       ...draft.project.flatMap((p) => [p.title_media_id, p.description_media_id]), ...draft.gallery_entry.map((e) => e.media_id),
     ])
-    return { version: stored.version, draft: { ...draft, media: draft.media.filter(({ id }) => used.has(id)) } } as EditorData
+    const removed = [...stored.removed.values()].map(({ listed }) => listed).reverse()
+    return { version: stored.version, draft: { ...draft, media: draft.media.filter(({ id }) => used.has(id)) }, removed } as EditorData
   }
   const server: Server = {
     save: (edits) => call(() => {
@@ -60,7 +64,7 @@ function setUp() {
     remove: ({ kind, id, removal }) => call(() => {
       const { draft } = stored
       if (!draft[kind].some((row) => row.id === id)) return { refused: 'That is not in the Draft any more.' }
-      stored.removed.set(removal, draft)
+      stored.removed.set(removal, { before: draft, listed: { id: removal, kind, off_site_at: null, rows: rowsOf(draft, kind, id) } })
       const goes = (p: Draft['piece'][number]) => p.id === id || p.link_project_id === id
       const pieces = new Set(draft.piece.filter(goes).map((p) => p.id))
       return { removal, version: change({
@@ -85,10 +89,10 @@ function setUp() {
       return { slug, version: change({ ...stored.draft, project: stored.draft.project.map((p) => (p === now ? { ...p, category, slug } : p)) }) }
     }),
     restore: (removal) => call(() => {
-      const before = stored.removed.get(removal)
-      if (!before) return { refused: 'That is no longer in Recently removed.' }
+      const its = stored.removed.get(removal)
+      if (!its) return { refused: 'That is no longer in Recently removed.' }
       stored.removed.delete(removal)
-      return { version: change(before) }
+      return { version: change(its.before) }
     }),
     load: vi.fn(async () => {
       const answer = await call(data)
@@ -260,6 +264,60 @@ test('an added piece shows at once with its picture, and undo and redo take it o
 const boat = { id: 'boat', file: 'boat-1.png', kind: 'image' as const, width: 300, height: 200 }
 const project = (draft: Draft, id: string) => draft.project.find((p) => p.id === id)
 const files = (draft: Draft) => draft.media.map(({ id }) => id)
+
+test('what is removed is listed at once, with all it took, until it is back', async () => {
+  const { keeper, now, settle } = setUp()
+  const listed = () => now().data.removed.map(({ kind, off_site_at, rows }) => ({ kind, off_site_at, pieces: rows.piece?.map((p) => p.id) }))
+  const both = [
+    { kind: 'project', off_site_at: null, pieces: ['puppets-boats'] },
+    { kind: 'piece', off_site_at: null, pieces: ['home-moon'] },
+  ]
+  keeper.remove('piece', 'home-moon')
+  keeper.remove('project', 'p-boats')
+  expect(listed()).toEqual(both)
+  await settle()
+  void keeper.reread()
+  await settle()
+  expect(listed()).toEqual(both)
+  keeper.undo()
+  expect(listed()).toEqual(both.slice(1))
+  await settle()
+  expect(listed()).toEqual(both.slice(1))
+})
+
+test('what was removed long ago can be put back, as one step of undo', async () => {
+  const { keeper, now, draft, settle, stored } = setUp()
+  const where = () => [has(draft(), 'home-moon'), has(stored.draft, 'home-moon'), now().data.removed.length]
+  keeper.remove('piece', 'home-moon')
+  const read = keeper.reread({ forget: true })
+  await settle()
+  await read
+  expect([...where(), now().undo]).toEqual([false, false, 1, null])
+
+  keeper.putBack(now().data.removed[0]!)
+  expect(where()).toEqual([true, false, 0])
+  expect(files(draft())).toContain('moon')
+  await settle()
+  expect([...where(), now().undo]).toEqual([true, true, 0, 'put back'])
+
+  expect(keeper.undo()).toEqual({ kind: 'piece', id: 'home-moon' })
+  await settle()
+  expect(where()).toEqual([false, false, 1])
+  keeper.redo()
+  await settle()
+  expect(where()).toEqual([true, true, 0])
+})
+
+test('a removal that was put back can still be undone after the putting back is', async () => {
+  const { keeper, now, settle, stored } = setUp()
+  keeper.remove('piece', 'home-moon')
+  keeper.putBack(now().data.removed[0]!)
+  keeper.undo()
+  keeper.undo()
+  await settle()
+  expect(has(stored.draft, 'home-moon')).toBe(true)
+  expect(now()).toMatchObject({ saving: 'saved', trouble: null, undo: null })
+})
 
 test('something added to a Gallery is one step, and comes and goes with its picture', async () => {
   const { keeper, draft, settle, stored } = setUp()

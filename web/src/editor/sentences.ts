@@ -67,13 +67,3 @@ export function sentences({ boards, projects, warnings, problems }: Changes, cat
     }),
   }
 }
-
-const DAY = 24 * 60 * 60 * 1000
-
-/** How long a removal can still be restored. `off_site_at` is as the database writes it: UTC. */
-export function keptFor(off_site_at: string | null, now: Date): string {
-  if (off_site_at === null) return 'kept until 30 days after it is published'
-  const left = Math.ceil((Date.parse(`${off_site_at.replace(' ', 'T')}Z`) + 30 * DAY - now.getTime()) / DAY)
-  if (left <= 0) return 'goes today'
-  return left === 1 ? '1 day left' : `${left} days left`
-}

@@ -1,11 +1,11 @@
-// What publishing will change, and what was removed: plain pages for now.
+// What publishing will change: a plain page for now.
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useServerFn } from '@tanstack/react-start'
 import { categories } from '../content/site.ts'
-import { buildAgain, discardChanges, loadProgress, publishDraft, restoreRemoved } from '../server/draft.ts'
+import { buildAgain, discardChanges, loadProgress, publishDraft } from '../server/draft.ts'
 import type { Progress } from '../server/publish.ts'
 import type { Keeper, Kept } from './keeper.ts'
-import { keptFor, sentences } from './sentences.ts'
+import { sentences } from './sentences.ts'
 import { whatChanged } from './what-changed.ts'
 import styles from './editor.module.css'
 
@@ -101,32 +101,6 @@ export function PublishPage({ keeper, kept: { data, saving } }: PageProps) {
     </>
   )
 }
-
-export function RemovedPage({ keeper, kept: { data: { removed } } }: PageProps) {
-  const restore = useServerFn(restoreRemoved)
-  // What was removed since the last reading is not in the list yet.
-  const [fresh, setFresh] = useState(false)
-  useEffect(() => void keeper.reread().then(() => setFresh(true)), [keeper])
-
-  return (
-    <>
-      <h1>Recently removed</h1>
-      {!fresh ? null : removed.length === 0 ? (
-        <p>Nothing.</p>
-      ) : (
-        <ul>
-          {removed.map((removal) => (
-            <li key={removal.id}>
-              {removal.name} ({keptFor(removal.off_site_at, new Date())})
-              <Action label="Restore" busy="Restoring…" run={() => restore({ data: { removal: removal.id } })} reload={() => keeper.reread()} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  )
-}
-
 
 /** `progress` as it was read, watched while a publish is on its way: any change to it reloads the page. */
 function useProgress(progress: Progress, reload: () => Promise<void>): Progress {
