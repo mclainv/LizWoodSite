@@ -140,10 +140,11 @@ async function load(run: RunBatch) {
     await run(statements.slice(from, to))
     from = to
   }
-  const { number } = await saveCopy(run, SAVED_BY, fixedPages.categories)
+  const saved = await saveCopy(run, SAVED_BY, fixedPages.categories)
+  if ('refused' in saved) throw new Error(saved.refused)
 
   const [[newest] = []] = await run([{ sql: NEWEST_COPY }])
   const [before, after] = [count(draft), count(JSON.parse(String(newest?.site)) as CopyTables)].map((counts) => JSON.stringify(counts))
   if (before !== after) throw new Error(`Loaded ${before}, and the copy holds ${after}.`)
-  return number
+  return saved.number
 }

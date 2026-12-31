@@ -1,6 +1,6 @@
 import { COPY_SHAPE } from '../content/published-copy.ts'
 import { freeAddress } from './address.ts'
-import { changeDraft, reasonOf, refuseIf } from './change-draft.ts'
+import { changeDraft, HAS_CHANGED, reasonOf, refuseIf, type Refused } from './change-draft.ts'
 import { stamp, type RunBatch, type Statement } from './database.ts'
 import { DRAFT_JSON, insertFrom, jsonRows } from './draft-tables.ts'
 import { onItsWay, patienceEnds } from './publish.ts'
@@ -9,13 +9,13 @@ import { THING_IS_BACK } from './removal.ts'
 // Why the Draft can't go back: ?1 the version that was read, ?2 the live copy,
 // ?3 the moment a build asked for has been waited for long enough.
 const CANNOT_DISCARD = `SELECT CASE
-  WHEN ?1 <> (SELECT version FROM draft) THEN 'Not discarded: the Draft has changed since it was read.'
+  WHEN ?1 <> (SELECT version FROM draft) THEN '${HAS_CHANGED}'
   WHEN NOT EXISTS (SELECT 1 FROM published WHERE number = ?2)
-    THEN 'Not discarded: there is no published copy to go back to.'
+    THEN 'There is no published site to go back to.'
   WHEN (SELECT json_extract(site, '$.shape') FROM published WHERE number = ?2) <> ${COPY_SHAPE}
-    THEN 'Not discarded: the live copy is in an older form. Ask the developer.'
+    THEN 'The live site was saved in an older form. Ask your developer.'
   WHEN ${onItsWay(2, 3)}
-    THEN 'Not discarded: a publish is still on its way. Wait for it to finish.'
+    THEN 'A publish is still on its way. Wait for it to finish.'
 END`
 
 // What is saved first: the Draft, and what discarding it can also lose, which
@@ -50,10 +50,10 @@ export async function discard(
   run: RunBatch,
   backups: R2Bucket,
   { version, live, now }: { version: number; live: number | null; now: Date },
-): Promise<void> {
+): Promise<{ version: number } | Refused> {
   const why = [version, live, patienceEnds(now)]
-  const refusal = await reasonOf(run, CANNOT_DISCARD, why)
-  if (refusal) throw new Error(refusal)
+  const refused = await reasonOf(run, CANNOT_DISCARD, why)
+  if (refused) return { refused }
 
   const [before = [], blocking = []] = await run([
     { sql: `SELECT ${BACKUP} AS draft` },
@@ -81,7 +81,7 @@ export async function discard(
   })
   const onCopy = (sql: string) => ({ sql, params: [live] })
   try {
-    await changeDraft(run, [
+    const done = await changeDraft(run, [
       refuseIf(CANNOT_DISCARD, why),
       onCopy(`DELETE FROM piece WHERE id IN (${inCopy('piece', 'id')})
         OR link_project_id IS NULL OR link_project_id IN (${GOING})`),
@@ -105,8 +105,10 @@ export async function discard(
         params: [live, stamp(now)],
       },
     ])
+    return { version: done.version }
   } catch (reason) {
-    const refusal = await reasonOf(run, CANNOT_DISCARD, why)
-    throw refusal ? new Error(refusal, { cause: reason }) : reason
+    const refused = await reasonOf(run, CANNOT_DISCARD, why)
+    if (refused) return { refused }
+    throw reason
   }
 }

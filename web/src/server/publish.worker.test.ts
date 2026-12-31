@@ -59,15 +59,15 @@ test('a withdrawn copy does not count', async () => {
 
 test('publishing something other than what was shown is refused, and no build is asked for', async () => {
   const askForBuild = taken()
-  await expect(send(askForBuild, 7)).rejects.toThrow('has changed')
+  expect(await send(askForBuild, 7)).toEqual({ refused: expect.stringContaining('has just changed') as string })
   expect(askForBuild).not.toHaveBeenCalled()
   expect(await copies()).toBe(0)
 })
 
 test('two people pressing Publish at once make one copy and one build', async () => {
   const askForBuild = taken()
-  const both = await Promise.allSettled([send(askForBuild), send(askForBuild)])
-  expect(both.map((one) => one.status).sort()).toEqual(['fulfilled', 'rejected'])
+  const both = await Promise.all([send(askForBuild), send(askForBuild)])
+  expect(both.filter((one) => 'refused' in one)).toHaveLength(1)
   expect(askForBuild).toHaveBeenCalledTimes(1)
   expect(await copies()).toBe(1)
 })

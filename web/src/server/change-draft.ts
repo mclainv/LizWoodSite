@@ -6,6 +6,9 @@ import type { Row, RunBatch, Statement } from './database.ts'
 /** Why something can't be done, for Liz to read. Trying again won't help; after an error it may. */
 export type Refused = { refused: string }
 
+/** Someone who acts on a list of the Draft's changes has to have seen the Draft as it is. */
+export const HAS_CHANGED = 'The Draft has just changed. Look through it again first.'
+
 /**
  * Runs statements that change the Draft, and counts the change. All of it
  * happens, or none. Answers with each statement's rows and the Draft's new

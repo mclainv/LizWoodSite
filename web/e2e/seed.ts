@@ -51,7 +51,8 @@ try {
   const migrations = await readD1Migrations(join(web, 'migrations'))
   for (const { queries } of migrations) await run(queries.map((sql) => ({ sql })))
   await run(insertRows(draft))
-  await saveCopy(run, 'the tests', fixedPages.categories)
+  const saved = await saveCopy(run, 'the tests', fixedPages.categories)
+  if ('refused' in saved) throw new Error(saved.refused)
   const number = await fetchCopy(run, join(web, COPY_FILES.test))
   // Changes since that copy, for the Editor's page to show (e2e/editor.spec.ts).
   for (const id of ['home-moon', 'puppets-garden']) {

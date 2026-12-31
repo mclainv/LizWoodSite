@@ -1,3 +1,4 @@
+import type { Refused } from './change-draft.ts'
 import { stamp, type RunBatch } from './database.ts'
 import { NEWEST_NUMBER, saveCopy } from './save-copy.ts'
 
@@ -85,8 +86,10 @@ export async function publish(
     askForBuild: AskForBuild | undefined
     now: Date
   },
-): Promise<{ number: number; build: 'started' | 'no-hook' | 'failed' }> {
-  const { number } = await saveCopy(run, by, categories, { version, startedAt: askForBuild ? stamp(now) : null })
+): Promise<{ number: number; build: 'started' | 'no-hook' | 'failed' } | Refused> {
+  const saved = await saveCopy(run, by, categories, { version, startedAt: askForBuild ? stamp(now) : null })
+  if ('refused' in saved) return saved
+  const { number } = saved
   if (!askForBuild) return { number, build: 'no-hook' }
   if (await askForBuild()) return { number, build: 'started' }
   await markFailed(run, number, now)
