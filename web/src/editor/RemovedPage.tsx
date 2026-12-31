@@ -30,10 +30,9 @@ export function RemovedPage({ keeper, kept: { data } }: { keeper: Keeper; kept: 
                   <b>{name}</b>
                   <small>{what}</small>
                   <small>{when}</small>
+                  {first && <small>{first}</small>}
                 </div>
-                {first ? (
-                  <small>{first}</small>
-                ) : (
+                {!first && (
                   <button type="button" className={styles.button} aria-label={`Put back ${name}`} onClick={() => keeper.putBack(removal)}>
                     <Icon name="undo" />
                     Put it back

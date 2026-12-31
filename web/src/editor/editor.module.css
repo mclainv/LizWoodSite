@@ -112,7 +112,7 @@
 }
 
 /* Something else she could do, said quietly. */
-.quiet {
+.editor .quiet {
   border-color: transparent;
   background: none;
   color: var(--muted);
@@ -1376,4 +1376,16 @@
 
 .small .gallery {
   gap: 18px 12px;
+}
+
+/* Its button goes below, so that the words have the width. */
+.small .gone li {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 10px 14px;
+}
+
+.small .gone .button {
+  grid-column: 2;
+  justify-self: start;
 }
