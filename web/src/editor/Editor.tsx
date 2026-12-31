@@ -13,7 +13,8 @@ import { keepDraft, type Kept, type Server } from './keeper.ts'
 import { OneProject } from './OneProject.tsx'
 import { press, shown, startingPanes, type Panes } from './panes.ts'
 import { lookAt } from './picture.ts'
-import { placeOf, type FirstPick, type Place } from './places.ts'
+import { pageOf, placeOf, type FirstPick, type Place } from './places.ts'
+import { Preview } from './Preview.tsx'
 import { ProjectsPage } from './Projects.tsx'
 import { PublishSheet } from './PublishSheet.tsx'
 import { RemovedPage } from './RemovedPage.tsx'
@@ -86,7 +87,8 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
   const redo = () => step('redo')
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (!(event.ctrlKey || event.metaKey) || isTyping(event)) return
+    // In the preview it couldn't be seen.
+    if (!(event.ctrlKey || event.metaKey) || isTyping(event) || place.preview) return
     const key = event.key.toLowerCase()
     if (key !== 'z' && key !== 'y') return
     event.preventDefault()
@@ -174,6 +176,23 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
   )
   const { state } = kept.data.progress
   const publish = state === 'publishing' ? 'Going live…' : state === 'failed' ? 'Didn’t go live' : 'Publish'
+  // The button and the window belong to an address of their own, so that Back closes the preview.
+  const { preview: previewing, ...under } = place
+  const roomy = width >= 1000
+  const previewButton = (
+    <Link to="/edit" search={{ ...under, preview: true }} className={`${styles.button} ${roomy ? '' : styles.bare}`} aria-label="Preview" title="Preview">
+      <Icon name="eye" />
+      {roomy && 'Preview'}
+    </Link>
+  )
+  const preview = previewing && (
+    <Preview
+      draft={draft}
+      page={pageOf(under, draft)}
+      first={small ? 'Phone' : 'Laptop'}
+      onClose={() => void navigate({ to: '/edit', search: under })}
+    />
+  )
   const publishSheet = publishing && (
     <PublishSheet
       keeper={keeper}
@@ -216,6 +235,7 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
           <span className={styles.space} />
           <Status kept={kept} uploading={isUploading(true)} short />
           {history}
+          {previewButton}
         </header>
         {page ? (
           <>
@@ -229,6 +249,7 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
         )}
         {list}
         {publishSheet}
+        {preview}
       </div>
     )
   }
@@ -249,6 +270,7 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
         <span className={styles.space} />
         {history}
         <Status kept={kept} uploading={isUploading(true)} />
+        {previewButton}
         <button type="button" className={`${styles.button} ${styles.main}`} onClick={() => setPublishing(true)}>
           <Icon name="send" />
           {publish}
@@ -280,6 +302,7 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
       </div>
       {list}
       {publishSheet}
+      {preview}
     </div>
   )
 }

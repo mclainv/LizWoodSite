@@ -6,6 +6,7 @@ const PATHS = {
   redo: 'm15 4 5 5-5 5M20 9H10a6 6 0 0 0 0 12',
   phone: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2',
   send: 'M12 19V5M6 11l6-6 6 6',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   layers: 'm12 3 9 5-9 5-9-5zM3 13l9 5 9-5',
   forward: 'M4 4h11v11H4zM19 9v10H9',
   backward: 'M9 9h11v11H9zM15 5H4v11',

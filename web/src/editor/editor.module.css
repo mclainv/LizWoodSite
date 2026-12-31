@@ -934,6 +934,95 @@
   margin-right: auto;
 }
 
+/* The preview, over everything */
+.preview {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--desk);
+  color: inherit;
+}
+
+.preview[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.preview header {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 10px;
+  align-self: stretch;
+  padding: 10px 16px;
+}
+
+.preview fieldset {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: var(--line);
+  border-radius: var(--round);
+  background: #fff;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.preview fieldset button {
+  flex: none;
+  min-height: 35px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.preview fieldset button:focus-visible {
+  outline-offset: -3px;
+}
+
+.preview fieldset button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* Takes the room there is, whatever the size of the frame in it. */
+.desk {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  align-self: stretch;
+  min-height: 0;
+  margin: 2px 16px;
+  contain: size;
+}
+
+.frame {
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f4efe4;
+  box-shadow: 0 0 0 1px rgb(20 20 20 / 0.25), var(--lifted);
+}
+
+.frame iframe {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+}
+
+.preview .hint {
+  flex: none;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
 /* Everything but the Boards */
 .page {
   flex: 1;
@@ -1356,6 +1445,29 @@
   top: calc(100% + 32px);
   width: 36px;
   height: 36px;
+}
+
+.small .preview header {
+  gap: 6px;
+  padding: 8px;
+}
+
+.small .preview fieldset button {
+  min-height: 41px;
+  padding: 0 8px;
+}
+
+.small .preview header .button {
+  width: 44px;
+  padding: 0;
+}
+
+.small .preview header .button span {
+  display: none;
+}
+
+.small .desk {
+  margin: 0 8px;
 }
 
 .small .page {
