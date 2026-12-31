@@ -62,6 +62,52 @@ async function withhold(page: Page, file: string) {
   return letGo
 }
 
+/**
+ * Makes the main picture of a Project late: until it is let go, or until this
+ * many ms into the change. It is make-believe, because the test site's pictures
+ * are so small that the Item's and the Gallery's are one file.
+ */
+async function withholdMain(page: Page, after?: number) {
+  await page.addInitScript((after) => {
+    const late = (img: Element) => !(window as { arrived?: boolean }).arrived && !!img.closest('[data-entry="0"]')
+    const complete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete')!
+    Object.defineProperty(HTMLImageElement.prototype, 'complete', {
+      get(this: HTMLImageElement) {
+        return !late(this) && (complete.get!.call(this) as boolean)
+      },
+    })
+    const decode = Reflect.get(HTMLImageElement.prototype, 'decode') as (this: HTMLImageElement) => Promise<void>
+    HTMLImageElement.prototype.decode = function () {
+      return late(this) ? new Promise<void>(() => {}) : decode.call(this)
+    }
+    Object.assign(window, {
+      arrive() {
+        Object.assign(window, { arrived: true, arrivedAt: performance.now() })
+        document.querySelector('[data-entry="0"] img')!.dispatchEvent(new Event('load'))
+      },
+    })
+    // When the first motion was made, and when it was begun.
+    const animate = Reflect.get(Element.prototype, 'animate') as (this: Element, ...given: unknown[]) => Animation
+    Element.prototype.animate = function (...given) {
+      if (!('madeAt' in window)) {
+        Object.assign(window, { madeAt: performance.now() })
+        if (after !== undefined) setTimeout(() => (window as unknown as { arrive: () => void }).arrive(), after)
+      }
+      return animate.apply(this, given)
+    }
+    const play = Reflect.get(Animation.prototype, 'play') as (this: Animation) => void
+    Animation.prototype.play = function () {
+      if (!('begunAt' in window)) Object.assign(window, { begunAt: performance.now() })
+      play.call(this)
+    }
+  }, after)
+  return () => page.evaluate(() => (window as unknown as { arrive: () => void }).arrive())
+}
+
+/** What `withholdMain` noted, in ms. */
+const times = (page: Page, ...names: string[]) =>
+  page.evaluate((names) => names.map((name) => (window as unknown as Record<string, number | undefined>)[name]), names)
+
 async function press(page: Page, { x, y }: { x: number; y: number }, isMobile: boolean) {
   if (isMobile) await page.touchscreen.tap(x, y)
   else await page.mouse.click(x, y)
@@ -440,22 +486,29 @@ test.describe('pictures that are slow to arrive', () => {
     expect(await moving(page)).toBe(0)
   })
 
+  test('the Board stays up until the main picture of a Project has come', async ({ page }) => {
+    await withholdMain(page, 300)
+    await open(page, '/puppets')
+    await page.getByRole('link', { name: 'A garden at night' }).click()
+    await expect.poll(() => motions(page)).toBe(1)
+    await settled(page)
+    const [arrivedAt, begunAt] = await times(page, 'arrivedAt', 'begunAt')
+    expect(begunAt).toBeGreaterThanOrEqual(arrivedAt!)
+  })
+
+  test('but not for long', async ({ page }) => {
+    const letGo = await withholdMain(page)
+    await open(page, '/puppets')
+    await page.getByRole('link', { name: 'A garden at night' }).click()
+    await expect.poll(async () => (await times(page, 'begunAt'))[0]).toBeDefined()
+    const [madeAt, begunAt] = await times(page, 'madeAt', 'begunAt')
+    expect(begunAt! - madeAt!).toBeGreaterThan(1100)
+    await letGo()
+    await settled(page)
+  })
+
   test('a pressed picture waits, solid, for the first picture of its Project', async ({ page }) => {
-    // The test site's pictures are so small that the Item's and the Gallery's
-    // are one file, so the lateness is make-believe.
-    await page.addInitScript(() => {
-      const late = (img: Element) => !(window as { arrived?: boolean }).arrived && !!img.closest('[data-entry="0"]')
-      const complete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete')!
-      Object.defineProperty(HTMLImageElement.prototype, 'complete', {
-        get(this: HTMLImageElement) {
-          return !late(this) && (complete.get!.call(this) as boolean)
-        },
-      })
-      const decode = Reflect.get(HTMLImageElement.prototype, 'decode') as (this: HTMLImageElement) => Promise<void>
-      HTMLImageElement.prototype.decode = function () {
-        return late(this) ? new Promise<void>(() => {}) : decode.call(this)
-      }
-    })
+    const letGo = await withholdMain(page)
     await open(page, '/puppets')
     const link = page.getByRole('link', { name: 'A garden at night' })
     await link.scrollIntoViewIfNeeded()
@@ -464,14 +517,11 @@ test.describe('pictures that are slow to arrive', () => {
     const copy = leavingPicture(page, 'puppets/night')
     await expect(leaving(page)).not.toHaveCount(0)
     // Everything else has finished, and it is still there, where it was pressed.
-    await page.waitForTimeout(2000)
+    await page.waitForTimeout(3000)
     await expect(copy).toHaveCSS('opacity', '1')
     await expectBox(copy, item)
 
-    await first(page).evaluate((img) => {
-      Object.assign(window, { arrived: true })
-      img.dispatchEvent(new Event('load'))
-    })
+    await letGo()
     await settled(page)
   })
 })

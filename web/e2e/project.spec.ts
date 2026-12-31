@@ -235,3 +235,33 @@ test('Gallery pictures and the play button show the pointing hand', async ({ pag
   await expect(page.getByRole('button', { name: 'Paper moths' })).toHaveCSS('cursor', /10 0, pointer/)
   await expect(play(page)).toHaveCSS('cursor', /10 0, pointer/)
 })
+
+test('its main picture is fetched as an Item that opens it comes into view on a Board', async ({ page, isMobile }) => {
+  await page.addInitScript(() => {
+    const made: HTMLImageElement[] = []
+    Object.assign(window, {
+      made,
+      Image: class extends Image {
+        constructor() {
+          super()
+          made.push(this)
+        }
+      },
+    })
+  })
+  const fetched = () =>
+    page.evaluate(() =>
+      (window as unknown as { made: HTMLImageElement[] }).made.map((image) => image.complete && decodeURI(image.currentSrc)),
+    )
+  const garden = expect.stringContaining("/puppets/night's-garden.PNG")
+  const boats = expect.stringContaining('/puppets/paper-boats.png')
+
+  await open(page, '/puppets')
+  // Moth Parade begins with a video, which is not fetched ahead.
+  if (isMobile) {
+    await expect.poll(fetched).toEqual([garden])
+    await page.locator('[data-piece="puppets-boats"]').scrollIntoViewIfNeeded()
+  }
+  await expect.poll(fetched).toHaveLength(2)
+  expect(await fetched()).toEqual(expect.arrayContaining([garden, boats]))
+})

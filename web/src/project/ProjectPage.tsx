@@ -10,12 +10,10 @@ import type { Entry } from '../content/gallery.ts'
 import { sized } from '../content/media-path.ts'
 import type { Category, Project } from '../content/site.ts'
 import { ExploreSign } from '../menu/Menu.tsx'
+import { COLUMN } from './fetch-ahead.ts'
 import { Video } from './Video.tsx'
 import { Viewer, type ViewerPicture } from './Viewer.tsx'
 import styles from './project.module.css'
-
-/** How wide the Gallery's column is drawn (project.module.css). */
-const COLUMN = '(max-width: 759px) 100vw, min(920px, 62vw)'
 
 type Props = { category: Category; project: Project; gallery: Entry[] }
 

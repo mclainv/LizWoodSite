@@ -9,6 +9,8 @@ import { picturesIn, type Picture } from './pictures.ts'
 
 /** How long a picture that is still on its way is waited for. After that it shows when it comes, without motion. */
 const PATIENCE = 5000
+/** How long the page being left stays up for a Project's main picture, rather than give way to bare paper. */
+const STAY = 1200
 /** Longer than any of the motion lasts, for an animation that never says it is done. */
 const LONGEST = 4000
 
@@ -135,11 +137,17 @@ export function unpinPages(router: AnyRouter, layer: HTMLElement) {
     on(window, 'resize', () => window.innerWidth !== innerWidth && finish())
 
     /**
-     * What leaves goes at once, which gives the next page's pictures the time to
-     * arrive. Each is pinned on when it has: none waits for another.
+     * On the way to a Board, what leaves goes at once, which gives the next page's
+     * pictures the time to arrive. A Project has one that matters most, so there it
+     * goes when that has come. Each is shown when it has arrived: none waits for another.
      */
     async function play(givesWay: ReturnType<typeof setUp>) {
-      after(PATIENCE + LONGEST, finish)
+      after(STAY + PATIENCE + LONGEST, finish)
+      const main = toProject && news.find(({ first }) => first)
+      if (main) {
+        await Promise.race([arrival(main), new Promise<void>((done) => after(STAY, done))])
+        if (over || held) return
+      }
       const began = performance.now()
       const patience = new Promise<void>((done) => after(PATIENCE, done))
       const awaited = new Set(moves.map((move) => move.awaits))

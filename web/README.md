@@ -83,7 +83,8 @@ One public page replaces another with "Unpinned" (`src/unpinned/`): the pictures
 - **How the old page outlives React.** At the router's `onBeforeRouteMount` it is still in the document, so the pictures in view are copied then, as bare new elements in a layer that can't be read out, focused or pressed. At `onRendered` the new page is drawn and scrolled into place under them. Both moments need checking when the router is upgraded.
 - **It never holds the visitor up.** The new page works from the start. A press, another change, a scroll or a new width ends the motion at once, and with reduced motion the page simply changes.
 - **A Project's page is calm.** Its pictures and Descriptions fade in where they are, and the Item that was pressed fades out where it was. Only on the way back does the first picture travel, to its Item.
-- **It makes use of the wait.** What leaves falls at once, and each of the next page's pictures is pinned on when it has arrived, whatever the others do. One that takes over 5 seconds shows when it comes, without motion.
+- **It makes use of the wait.** On the way to a Board, what leaves falls at once, and each of the next page's pictures is pinned on when it has arrived, whatever the others do. One that takes over 5 seconds shows when it comes, without motion.
+- **A Project's main picture is there in time.** A Board fetches it when an Item that opens the Project comes into view (`src/project/fetch-ahead.ts`), after its own pictures, and not for a visitor who saves data. If it is late all the same, the page being left stays up for it, for 1.2 seconds at most.
 - **Which Item and first picture are one** (`pairOf`): the one pressed, else one showing the same file, else one of much the same shape, the same words deciding between several.
 
 ## Saving to the Draft

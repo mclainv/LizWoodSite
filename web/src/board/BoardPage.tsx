@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import type { Board } from '../content/board.ts'
+import { useFetchAhead } from '../project/fetch-ahead.ts'
 import { BoardPiece } from './BoardPiece.tsx'
 import { Credit, Header } from './Header.tsx'
 import { DESKTOP_BOARD, PHONE_WIDTH, phoneHeight } from './coordinates.ts'
@@ -27,6 +28,7 @@ export function BoardPage({ title, board }: { title: string; board: Board }) {
 function Corkboard({ board, onLogo }: { board: Board; onLogo?: () => void }) {
   const element = useRef<HTMLDivElement>(null)
   const visit = useVisit(board, element)
+  useFetchAhead(board, element)
   const height = phoneHeight(board.pieces)
   const sizes = {
     '--desktop-width': DESKTOP_BOARD.width,
