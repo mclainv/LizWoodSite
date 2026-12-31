@@ -13,7 +13,7 @@ test('changes are told by Board and by Project', () => {
         { board: 'music', moved: { count: 3, on: 'both' }, changed: 0, added: 1, removed: 0 },
         { board: 'home', moved: { count: 1, on: 'phone' }, changed: 2, added: 0, removed: 4 },
       ],
-      projects: [{ name: 'Tin Boats', what: ['renamed', 'address', 'gallery'], address: '/music/tin-boats', was: 'Boats' }],
+      projects: [{ id: 'p-boats', name: 'Tin Boats', what: ['renamed', 'address', 'gallery'], address: '/music/tin-boats', was: 'Boats' }],
     },
     categories,
   )

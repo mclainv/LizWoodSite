@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Editor, load, type Place } from '../editor/Editor'
+import { Editor, load } from '../editor/Editor'
 import { messageOf } from '../editor/pages'
+import { placeFrom } from '../editor/places'
 import type { EditorData } from '../server/editor-data'
 import styles from './root.module.css'
 
 export const Route = createFileRoute('/edit')({
   head: () => ({ meta: [{ title: 'Editor · Liz Wood' }, { name: 'robots', content: 'noindex' }] }),
-  validateSearch: ({ board, page }: Record<string, unknown>): Place => ({
-    ...(typeof board === 'string' && { board }),
-    ...((page === 'publish' || page === 'removed') && { page }),
-  }),
+  validateSearch: placeFrom,
   component: Edit,
 })
 

@@ -62,7 +62,7 @@ test('a star is added at a press, to the view she is working in only', async ({ 
 })
 
 for (const [what, file, reason] of [
-  ['a film', { ...moon, name: 'clip.mov', mimeType: 'video/quicktime' }, 'Only JPEG, PNG and WebP pictures can go on a Board.'],
+  ['a film', { ...moon, name: 'clip.mov', mimeType: 'video/quicktime' }, 'Only JPEG, PNG and WebP pictures can go here.'],
   ['an iPhone photo that is still HEIC', { ...moon, name: 'IMG_1.HEIC', mimeType: '' }, /iPhone photo \(HEIC\)/],
   ['a file that only says it is a picture', { ...moon, buffer: Buffer.from('nothing') }, 'That file could not be opened as a picture.'],
 ] as const) {

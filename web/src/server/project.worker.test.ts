@@ -104,6 +104,7 @@ test('what can’t be done is refused and changes nothing', async () => {
   await expect(create('p-new', 'Tin Birds', 'sculpture')).rejects.toThrow('no Category sculpture')
   await expect(move('p-boats', 'sculpture')).rejects.toThrow('no Category sculpture')
   await remove(run, { kind: 'project', id: 'p-boats', by: 'liz', live: null })
-  await expect(move('p-boats', 'music')).rejects.toThrow('has been removed')
+  // In words: trying again would never help.
+  expect(await move('p-boats', 'music')).toEqual({ refused: 'That Project has been removed.' })
   expect(await version()).toBe(1)
 })

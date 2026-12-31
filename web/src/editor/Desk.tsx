@@ -22,7 +22,7 @@ const STEPS: Record<string, [number, number]> = {
 const MOST = { desktop: 1.35, phone: 1 }
 
 /** `children` take the place of the tools on a phone, while nothing is picked. */
-export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded, children }: {
+export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded, first, onOpened, children }: {
   keeper: Keeper
   kept: Kept
   board: string
@@ -33,10 +33,15 @@ export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded
   /** Whether what can be added is being shown. */
   adding: boolean
   onAdded: () => void
+  /** A piece to have picked when the Board opens. */
+  first?: { id: string; in: ArrangementName }
+  onOpened: () => void
   children: ReactNode
 }) {
   const { draft, ready } = kept.data
-  const [choice, setChoice] = useState<Picked>()
+  const [choice, setChoice] = useState<Picked | undefined>(() => first && { ...first, part: 'piece', under: [first.id] })
+  const sayOpened = useEffectEvent(onOpened)
+  useEffect(() => sayOpened(), [])
   const [tool, setTool] = useState<Tool | null>(null)
   const [move, setMove] = useState<Move>()
   const [zoom, setZoom] = useState({ desktop: 1, phone: 1 })
@@ -60,7 +65,7 @@ export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded
     // With the Pin's tool open, the Pin is what the handles work.
     if (choice) setChoice({ ...choice, part: next === 'pin' ? 'pin' : 'piece' })
   }
-  const change = (label: string, id: string, edits: Edits, join = false) => keeper.change(label, id, edits, { join })
+  const change = (label: string, id: string, edits: Edits, join = false) => keeper.change(label, { kind: 'piece', id }, edits, { join })
 
   const gestures = (arrangement: ArrangementName): Gestures => ({
     pick(id, under) {
@@ -81,7 +86,7 @@ export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded
 
   function remove(id: string) {
     letGo()
-    keeper.remove(id)
+    keeper.remove('piece', id)
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -168,7 +173,7 @@ export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded
         const at = into === 'phone' || zoom[into] > 1 ? middleOf(into) : undefined
         const rows = newPiece(draft, ready, { board, kind, file, view: into, at })
         const { id } = rows.piece[0]!
-        keeper.add(rows)
+        keeper.add('piece', rows)
         setChoice({ id, in: into, part: 'piece', under: [id] })
         setTool(null)
         onAdded()

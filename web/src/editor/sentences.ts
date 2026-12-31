@@ -12,7 +12,7 @@ const PROJECT: Record<ProjectChange['what'][number], (change: ProjectChange) => 
   description: () => 'Description changed',
 }
 
-const LACKS: Record<Lack, string> = {
+export const LACKS: Record<Lack, string> = {
   title: 'a title picture',
   'description picture': 'a Description picture',
   'description words': 'the words of its Description',

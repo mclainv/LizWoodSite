@@ -1,9 +1,9 @@
 // What can be done to the picked piece, besides moving it.
-import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { sized } from '../content/media-path.ts'
 import type { ReadyFile } from '../server/editor-data.ts'
 import { boards, categories } from './boards.ts'
 import { nameOf, type DeskPiece, type Restack } from './desk.ts'
+import { Field, Typed } from './fields.tsx'
 import { Icon, type IconName } from './Icon.tsx'
 import type { Draft } from './what-changed.ts'
 import styles from './editor.module.css'
@@ -136,48 +136,19 @@ export function OpensChoice({ opens, projects, onChoose }: { opens: Opens; proje
   )
 }
 
-/** Saves after a pause and when it is left, whatever way that happens. */
 export function Words({ value, onSave }: { value: string; onSave: (words: string) => void }) {
-  const [typed, setTyped] = useState<string>()
-  const save = useEffectEvent((tidy: boolean) => {
-    if (typed !== undefined) onSave(tidy ? typed.trim() : typed)
-  })
-  useEffect(() => {
-    if (typed === undefined) return
-    const timer = setTimeout(() => save(false), 800)
-    return () => clearTimeout(timer)
-  }, [typed])
-  // A press on the Board takes the box away before it can say that it lost the cursor.
-  useEffect(() => () => save(true), [])
-
   return (
-    <Field label="What is in the picture?" hint="Read aloud to visitors who can’t see it. Never shown on the page.">
-      <textarea
-        // It opens with a press on Describe, to be typed in.
-        // oxlint-disable-next-line jsx-a11y/no-autofocus
-        autoFocus
-        rows={2}
-        maxLength={2000}
-        value={typed ?? value}
-        placeholder="For example: singer in a checked dress on stage"
-        onChange={(event) => setTyped(event.target.value)}
-        onBlur={() => {
-          if (typed !== undefined) onSave(typed.trim())
-          setTyped(undefined)
-        }}
-      />
-    </Field>
-  )
-}
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    // The control is `children`.
-    // oxlint-disable-next-line jsx-a11y/label-has-associated-control
-    <label className={styles.field}>
-      <span>{label}</span>
-      {children}
-      {hint && <small>{hint}</small>}
-    </label>
+    <Typed
+      label="What is in the picture?"
+      hint="Read aloud to visitors who can’t see it. Never shown on the page."
+      placeholder="For example: singer in a checked dress on stage"
+      rows={2}
+      maxLength={2000}
+      // It opens with a press on Describe, to be typed in.
+      // oxlint-disable-next-line jsx-a11y/no-autofocus
+      autoFocus
+      value={value}
+      onSave={onSave}
+    />
   )
 }

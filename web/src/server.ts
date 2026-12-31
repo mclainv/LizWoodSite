@@ -5,7 +5,7 @@ import { dailyJob } from './server/daily-job'
 import { onBinding } from './server/database'
 import { serveMedia } from './server/media'
 import { liveNumber } from './server/publish'
-import { takePicture } from './server/upload'
+import { takeFile } from './server/upload'
 
 // Not exported: every export of a Worker entry must be a handler.
 const PRERENDER_HEADER = 'x-lizwood-prerender'
@@ -42,7 +42,7 @@ const entry = createServerEntry({
 })
 
 /**
- * A picture from the Editor. Not a server function, because those read all they
+ * A picture or a video from the Editor. Not a server function, because those read all they
  * are sent before they start. No other site can send one: a PUT needs its leave.
  */
 async function uploadFrom(request: Request): Promise<Response> {
@@ -51,7 +51,7 @@ async function uploadFrom(request: Request): Promise<Response> {
   } catch (reason) {
     return new Response(String(reason), { status: 403 })
   }
-  return takePicture(request, { run: onBinding(env.DB), media: env.MEDIA })
+  return takeFile(request, { run: onBinding(env.DB), media: env.MEDIA })
 }
 
 export default {

@@ -23,6 +23,7 @@ export type BoardChange = {
 }
 
 export type ProjectChange = {
+  id: string
   name: string
   what: ('new' | 'removed' | 'renamed' | 'address' | 'title' | 'gallery' | 'description')[]
   /** Its address in the Draft, or for a removed one in the live copy. */
@@ -58,7 +59,7 @@ export function whatChanged(draft: Draft, live: PublishedCopy | null, categories
   const inOrder = (a: string, b: string) => boards.indexOf(a) - boards.indexOf(b)
   return {
     boards: boardChanges(sent, live ?? EMPTY).sort((a, b) => inOrder(a.board, b.board)),
-    projects: projectChanges(sent, live ?? EMPTY).sort((a, b) => a.name.localeCompare(b.name, 'en')),
+    projects: projectChanges(sent, live).sort((a, b) => a.name.localeCompare(b.name, 'en')),
     warnings: warnings(draft, sent, inOrder),
     problems: problems(sent, categories.map((c) => c.slug)),
   }
@@ -66,8 +67,8 @@ export function whatChanged(draft: Draft, live: PublishedCopy | null, categories
 
 const EMPTY: PublishedCopy = { shape: 0, media: [], project: [], gallery_entry: [], forward: [], piece: [], placement: [] }
 
-// The same rules as the `finished_project` view.
-function lacking(project: Project, gallery: Draft['gallery_entry']): Lack[] {
+/** What it needs before it can be published: the same rules as the `finished_project` view. */
+export function lacking(project: Project, gallery: Draft['gallery_entry']): Lack[] {
   const lacks: Lack[] = []
   if (project.title_media_id === null) lacks.push('title')
   if (project.description_media_id === null) lacks.push('description picture')
@@ -77,7 +78,7 @@ function lacking(project: Project, gallery: Draft['gallery_entry']): Lack[] {
 }
 
 /** The part of the Draft a publish would send out. */
-function publishable(draft: Draft): PublishedCopy {
+export function publishable(draft: Draft): PublishedCopy {
   const project = draft.project.filter((p) => lacking(p, draft.gallery_entry).length === 0) as PublishedCopy['project']
   const finished = new Set(project.map((p) => p.id))
   const piece = draft.piece.filter((p) => p.link_project_id === null || finished.has(p.link_project_id))
@@ -142,7 +143,8 @@ function boardChanges(sent: PublishedCopy, live: PublishedCopy): BoardChange[] {
   }))
 }
 
-function projectChanges(sent: PublishedCopy, live: PublishedCopy): ProjectChange[] {
+export function projectChanges(sent: PublishedCopy, copy: PublishedCopy | null): ProjectChange[] {
+  const live = copy ?? EMPTY
   const before = byId(live.project)
   const after = byId(sent.project)
   const address = (p: CopyTables['project'][number]) => `/${p.category}/${p.slug}`
@@ -157,10 +159,10 @@ function projectChanges(sent: PublishedCopy, live: PublishedCopy): ProjectChange
 
   const removed = live.project
     .filter((p) => !after.has(p.id))
-    .map((p): ProjectChange => ({ name: p.name, what: ['removed'], address: address(p), was: null }))
+    .map((p): ProjectChange => ({ id: p.id, name: p.name, what: ['removed'], address: address(p), was: null }))
   const others = sent.project.flatMap((project): ProjectChange[] => {
     const old = before.get(project.id)
-    const at = { name: project.name, address: address(project) }
+    const at = { id: project.id, name: project.name, address: address(project) }
     if (!old) return [{ ...at, what: ['new'], was: null }]
     const what: ProjectChange['what'] = []
     if (old.name !== project.name) what.push('renamed')

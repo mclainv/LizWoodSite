@@ -30,7 +30,7 @@
   box-sizing: border-box;
 }
 
-.editor :is(button, select, textarea) {
+.editor :is(button, select, textarea, input) {
   font: inherit;
   color: inherit;
 }
@@ -103,8 +103,8 @@
   background: none;
 }
 
-.main,
-.main:hover:not(:disabled) {
+.editor .main,
+.editor .main:hover:not(:disabled) {
   border-color: var(--accent);
   background: var(--accent);
   color: #fff;
@@ -580,7 +580,7 @@
   background: var(--soft);
 }
 
-.tool[aria-expanded='true'] {
+.tool:is([aria-expanded='true'], [aria-current]) {
   background: var(--ink);
   color: #fff;
 }
@@ -692,7 +692,7 @@
   font-size: 13px;
 }
 
-.field :is(select, textarea) {
+.field :is(select, textarea, input) {
   width: 100%;
   min-height: 40px;
   padding: 8px 11px;
@@ -724,6 +724,11 @@
   display: grid;
   gap: 12px;
   padding: 14px 18px 20px;
+}
+
+.add form {
+  display: grid;
+  gap: 14px;
 }
 
 .add header {
@@ -767,9 +772,12 @@
 }
 
 .choose {
-  min-height: 46px;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
+}
+
+.add .choose {
+  min-height: 46px;
 }
 
 .choose[data-busy] {
@@ -778,12 +786,20 @@
 }
 
 /* Over the whole button, unseen, so that a press and the keyboard both reach it. */
-.choose input {
+.editor .choose input {
   position: absolute;
   inset: 0;
   width: 100%;
   opacity: 0;
   cursor: inherit;
+  /* Any smaller, and an iPhone zooms the page in. */
+  font-size: 16px;
+}
+
+.choose span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .choose:has(:focus-visible) {
@@ -791,16 +807,34 @@
   outline-offset: 2px;
 }
 
+.upload {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.add .upload {
+  justify-items: stretch;
+}
+
 .refused {
   margin: 0;
   color: #b00020;
+}
+
+.refused p {
+  margin: 0;
+}
+
+.refused .button {
+  color: var(--ink);
 }
 
 .small .add {
   margin-top: 12px;
 }
 
-/* Publish and Recently removed */
+/* Everything but the Boards */
 .page {
   flex: 1;
   min-width: 0;
@@ -841,6 +875,287 @@
 
 .action [role='alert'] {
   color: #b00020;
+}
+
+/* The Projects, and one of them */
+.wide {
+  padding-inline: max(28px, 50% - 430px);
+}
+
+.wide :is(ul, h2) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wide section + section {
+  margin-top: 34px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 14px;
+  margin-bottom: 22px;
+}
+
+.head h1 {
+  margin: 0;
+}
+
+.head:has(.tag) {
+  justify-content: start;
+}
+
+.head .upload {
+  justify-items: end;
+}
+
+.tag {
+  width: max-content;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--soft);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.tag[data-state='unfinished'] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.wide h2 .lettering {
+  height: 34px;
+  max-width: 220px;
+}
+
+.wide .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 18px 16px;
+  margin-top: 14px;
+}
+
+.cards a {
+  display: grid;
+  gap: 6px;
+  color: inherit;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.cards b {
+  font-weight: 600;
+}
+
+/* A square of a picture. */
+.face,
+.shot {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: var(--round);
+  overflow: hidden;
+  background: var(--soft);
+}
+
+.face :is(img, video),
+.shot :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cards a:hover .face {
+  box-shadow: 0 0 0 2.5px var(--accent);
+}
+
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  margin: 0 0 12px -5px;
+  color: var(--muted);
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.crumb:hover {
+  color: var(--ink);
+}
+
+.needs {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-bottom: 26px;
+  padding: 14px 16px;
+  border-radius: var(--round);
+  background: var(--soft);
+}
+
+.needs p {
+  margin: 0;
+}
+
+.needs[data-state='unfinished'] {
+  background: var(--warn-soft);
+}
+
+.needs[data-state='unfinished'] ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.needs[data-state='unfinished'] li {
+  padding: 3px 10px;
+  border: 1.5px dashed var(--warn);
+  border-radius: 99px;
+  color: var(--warn);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.halves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 26px 22px;
+  align-items: start;
+  margin-bottom: 34px;
+}
+
+.half {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.half .field {
+  margin-top: 10px;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Lettering is black on nothing: it needs the site's paper behind it. */
+.paper {
+  display: grid;
+  place-items: center;
+  height: 128px;
+  padding: 14px;
+  border: var(--line);
+  border-radius: var(--round);
+  background: #f4f1ea url('../assets/paper.jpg') center / cover;
+  color: #5d574e;
+}
+
+.paper img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 98px;
+}
+
+.wide .gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(186px, 1fr));
+  gap: 20px 16px;
+}
+
+.gallery li {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+/* As tall as its words, where the browser can. */
+.gallery textarea {
+  field-sizing: content;
+  min-height: calc(2lh + 20px);
+  resize: none;
+}
+
+.gallery li[data-held] .shot {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  opacity: 0.6;
+}
+
+.shot button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--round);
+  background: rgb(255 255 255 / 0.93);
+  color: var(--ink);
+}
+
+.editor .grip {
+  right: auto;
+  left: 8px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.gallery:has([data-held]),
+.gallery:has([data-held]) .grip {
+  cursor: grabbing;
+}
+
+.grip .icon {
+  stroke-width: 3;
+}
+
+.shot em {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-style: normal;
+}
+
+.fixed .shot {
+  padding: 12px;
+  background: #f4f1ea url('../assets/paper.jpg') center / cover;
+}
+
+.fixed .shot img {
+  object-fit: contain;
+}
+
+.end {
+  margin-top: 40px;
 }
 
 /* On a phone: one Arrangement, and everything within a thumb's reach. */
@@ -900,7 +1215,7 @@
   overflow: auto;
 }
 
-.dock :is(select, textarea) {
+.small :is(select, textarea, input) {
   /* Any smaller, and an iPhone zooms the page in. */
   font-size: 16px;
 }
@@ -919,4 +1234,24 @@
   top: calc(100% + 32px);
   width: 36px;
   height: 36px;
+}
+
+.small .page {
+  padding: 20px 16px 40px;
+}
+
+.small .page h1 {
+  font-size: 28px;
+}
+
+.small .halves {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.small :is(.cards, .gallery) {
+  grid-template-columns: 1fr 1fr;
+}
+
+.small .gallery {
+  gap: 18px 12px;
 }

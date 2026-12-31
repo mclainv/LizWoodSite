@@ -42,6 +42,26 @@ test('changes are saved, a removal is restored, the rest published, and then dis
   await expect(page.getByText('A garden at night')).toHaveCount(0)
   await expect(page.getByText('A paper moon')).toBeVisible()
 
+  // A Project with nothing but a Gallery, which the publish leaves behind.
+  await page.getByRole('link', { name: 'Projects and Galleries' }).click()
+  await page.getByRole('button', { name: 'New Project' }).click()
+  await page.keyboard.type('Tin Birds')
+  await page.keyboard.press('Enter')
+  const gallery = page.getByRole('region', { name: 'Gallery' })
+  await gallery
+    .getByLabel('Add pictures or MP4 video')
+    .setInputFiles(['test-site/media/puppets/moth-parade.mp4', 'test-site/media/home/cut-out-moon.png'])
+  await gallery.getByLabel('Describe it').nth(1).fill('A moon')
+  answer = saved()
+  await gallery.getByRole('button', { name: 'Move A moon', exact: true }).press('ArrowLeft')
+  await answer
+  await expect(page.getByLabel('Saving')).toHaveText('Saved to your Draft')
+  await page.reload()
+  await expect(gallery.getByRole('button', { name: /^Move/ })).toHaveCount(2)
+  await expect(gallery.getByRole('button', { name: 'Move video 1', exact: true })).toHaveCount(0)
+  await expect(gallery.getByRole('button', { name: 'Move video 2', exact: true })).toBeVisible()
+  await expect(gallery.locator('video')).toHaveJSProperty('videoWidth', 64)
+
   await page.getByRole('link', { name: 'Publish' }).click()
   const status = page.getByRole('main').getByRole('status')
   await expect(page.getByRole('listitem').filter({ hasText: /^(Home|Shadow puppets): .*removed$/ })).toHaveText([

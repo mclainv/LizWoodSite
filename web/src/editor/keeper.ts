@@ -1,8 +1,11 @@
 import type { Refused } from '../server/change-draft.ts'
 import type { EditorData } from '../server/editor-data.ts'
+import type { Addressed } from '../server/project.ts'
+import type { Removable } from '../server/removal.ts'
 import type { Saved } from '../server/save-edits.ts'
 import { applyEdits, differing, joinEdits, undoOf } from './apply-edits.ts'
 import type { Edits } from './edits.ts'
+import { filesOf, rowsOf, withRows, without, type Rows, type Thing } from './rows.ts'
 import type { Draft } from './what-changed.ts'
 
 // Keeps the Draft for the Editor's page. A change shows at once and is one step
@@ -11,8 +14,11 @@ import type { Draft } from './what-changed.ts'
 
 export type Server = {
   save: (edits: Edits) => Promise<Saved | Refused>
-  remove: (what: { kind: 'piece'; id: string; removal: string }) => Promise<{ version: number } | Refused>
+  remove: (what: { kind: Removable; id: string; removal: string }) => Promise<{ version: number } | Refused>
   restore: (removal: string) => Promise<{ version: number } | Refused>
+  /** Makes a Project, and moves one. The server gives each its address. */
+  make: (project: { id: string; category: string; name: string }) => Promise<Addressed | Refused>
+  move: (to: { id: string; category: string }) => Promise<Addressed | Refused>
   load: () => Promise<EditorData>
 }
 
@@ -31,19 +37,23 @@ export type Kept = {
 
 export type Keeper = ReturnType<typeof keepDraft>
 
-/** A piece with its places, and the files they show: the server lists only files in use. */
-type Rows = Pick<Draft, 'media' | 'piece' | 'placement'>
 /** One request to the server. A removal goes by an id made here, so that it can be undone before its answer comes. */
 type Job =
-  | { do: 'save'; edits: Edits }
-  | { do: 'add'; id: string; rows: Rows }
-  | { do: 'remove'; id: string; removal: string }
-  | { do: 'restore'; id: string; removal: string; rows: Rows }
+  /** `files` are those the edits name, which the Draft may not list yet. */
+  | { do: 'save'; edits: Edits; files: Draft['media'] }
+  | { do: 'add'; kind: Removable; id: string; rows: Rows }
+  | { do: 'remove'; kind: Removable; id: string; removal: string }
+  | { do: 'restore'; kind: Removable; id: string; removal: string; rows: Rows }
+  /** Of a Project, to another Category. */
+  | { do: 'move'; id: string; category: string }
 
-type Step = { label: string; piece: string } & (
-  | { undo: Edits; redo: Edits; joinable: number }
-  /** A piece put on or taken off, whole. `adds`: the step put it on, and undoing it is the removal. */
+/** `about` is what it was done to. */
+type Step = { label: string; about: Thing } & (
+  | { undo: Edits; redo: Edits; files: Draft['media']; joinable: number }
+  /** Something put on or taken off, whole. `adds`: the step put it on, and undoing it is the removal. */
   | { removal: string; rows: Rows; adds: boolean }
+  /** A Project moved between Categories. */
+  | { from: string; to: string }
 )
 
 /** Nudges of one piece this close together are one step, in ms. */
@@ -51,33 +61,23 @@ const JOIN_WITHIN = 1000
 const FIRST_WAIT = 2000
 const LONGEST_WAIT = 30_000
 
-const without = (draft: Draft, id: string): Draft => ({
+const withAddress = (draft: Draft, id: string, address: { category?: string; slug?: string }): Draft => ({
   ...draft,
-  piece: draft.piece.filter((piece) => piece.id !== id),
-  placement: draft.placement.filter((place) => place.piece_id !== id),
+  project: draft.project.map((project) => (project.id === id ? { ...project, ...address } : project)),
 })
 
-function rowsOf(draft: Draft, id: string): Rows {
-  const piece = draft.piece.filter((p) => p.id === id)
-  const placement = draft.placement.filter((p) => p.piece_id === id)
-  const files = new Set([...piece.flatMap((p) => [p.media_id, p.pin_media_id]), ...placement.map((p) => p.media_id)])
-  return { piece, placement, media: draft.media.filter((file) => files.has(file.id)) }
-}
-
-function withRows(draft: Draft, { media, piece, placement }: Rows): Draft {
-  const known = new Set(draft.media.map(({ id }) => id))
-  const files = [...draft.media, ...media.filter(({ id }) => !known.has(id))]
-  return applyEdits({ ...draft, media: files }, { add: { piece, placement } })
-}
-
 function apply(draft: Draft, job: Job): Draft {
-  if (job.do === 'save') return applyEdits(draft, job.edits)
-  return job.do === 'remove' ? without(draft, job.id) : withRows(draft, job.rows)
+  if (job.do === 'save') return applyEdits(withRows(draft, { media: job.files }), job.edits)
+  if (job.do === 'move') return withAddress(draft, job.id, { category: job.category })
+  return job.do === 'remove' ? without(draft, job.kind, job.id) : withRows(draft, job.rows)
 }
 
-/** Whether the Draft is as this job would leave it, whoever did it. Only for a piece that comes or goes. */
-const isDone = (draft: Draft, job: Job) =>
-  job.do !== 'save' && draft.piece.some((piece) => piece.id === job.id) === (job.do !== 'remove')
+/** Whether the Draft is as this job would leave it, whoever did it. Not known of edits. */
+function isDone(draft: Draft, job: Job): boolean {
+  if (job.do === 'save') return false
+  if (job.do === 'move') return draft.project.some(({ id, category }) => id === job.id && category === job.category)
+  return draft[job.kind].some(({ id }) => id === job.id) === (job.do !== 'remove')
+}
 
 export function keepDraft(first: EditorData, server: Server) {
   /** What the server has, as far as is known here. */
@@ -106,16 +106,22 @@ export function keepDraft(first: EditorData, server: Server) {
   function add(job: Job) {
     const last = jobs.at(-1)
     // The first job may be on its way already, and has to stay as it was sent.
-    if (job.do === 'save' && last?.do === 'save' && !(running && jobs.length === 1)) last.edits = joinEdits(last.edits, job.edits)
-    else jobs.push(job)
+    if (job.do === 'save' && last?.do === 'save' && !(running && jobs.length === 1)) {
+      last.edits = joinEdits(last.edits, job.edits)
+      last.files = [...last.files, ...job.files]
+    } else jobs.push(job)
     show({ data: { ...kept.data, draft: apply(kept.data.draft, job) }, trouble: null })
     void work()
   }
 
-  const send = (job: Job): Promise<Saved | { version: number } | Refused> => {
+  const send = (job: Job): Promise<Saved | Addressed | { version: number } | Refused> => {
     if (job.do === 'save') return server.save(job.edits)
-    if (job.do === 'add') return server.save({ add: { piece: job.rows.piece, placement: job.rows.placement } })
-    return job.do === 'remove' ? server.remove({ kind: 'piece', id: job.id, removal: job.removal }) : server.restore(job.removal)
+    if (job.do === 'move') return server.move({ id: job.id, category: job.category })
+    if (job.do === 'remove') return server.remove({ kind: job.kind, id: job.id, removal: job.removal })
+    if (job.do === 'restore') return server.restore(job.removal)
+    const { project, piece, placement, gallery_entry } = job.rows
+    if (project?.[0]) return server.make({ id: job.id, category: project[0].category, name: project[0].name })
+    return server.save({ add: { ...(piece && { piece, placement }), ...(gallery_entry && { gallery_entry }) } })
   }
 
   async function read() {
@@ -142,8 +148,10 @@ export function keepDraft(first: EditorData, server: Server) {
     }
     // More than one ahead means that someone else changed something too.
     readAgain ||= answer.version !== stored.version + 1 || ('gone' in answer && answer.gone.length > 0)
-    stored = { ...stored, draft: apply(stored.draft, job), version: answer.version }
-    show({ data: { ...kept.data, version: answer.version } })
+    // A Project's address is the server's to give: until here it was a guess.
+    const settled = (draft: Draft) => ('slug' in answer && 'id' in job ? withAddress(draft, job.id, { slug: answer.slug }) : draft)
+    stored = { ...stored, draft: settled(apply(stored.draft, job)), version: answer.version }
+    show({ data: { ...kept.data, draft: settled(kept.data.draft), version: answer.version } })
   }
 
   async function work() {
@@ -170,13 +178,17 @@ export function keepDraft(first: EditorData, server: Server) {
   /** Does a step again, or takes it back. Answers with the step as it is now. */
   function run(step: Step, forwards: boolean): Step {
     if ('undo' in step) {
-      add({ do: 'save', edits: forwards ? step.redo : step.undo })
+      add({ do: 'save', edits: forwards ? step.redo : step.undo, files: step.files })
       return { ...step, joinable: 0 }
     }
-    const { piece: id, removal } = step
+    if ('to' in step) {
+      add({ do: 'move', id: step.about.id, category: forwards ? step.to : step.from })
+      return step
+    }
+    const { about: { id, kind }, removal } = step
     const takesOff = forwards !== step.adds
-    const rows = takesOff ? rowsOf(kept.data.draft, id) : step.rows
-    add(takesOff ? { do: 'remove', id, removal } : { do: 'restore', id, removal, rows })
+    const rows = takesOff ? rowsOf(kept.data.draft, kind, id) : step.rows
+    add(takesOff ? { do: 'remove', kind, id, removal } : { do: 'restore', kind, id, removal, rows })
     return { ...step, rows }
   }
 
@@ -187,51 +199,65 @@ export function keepDraft(first: EditorData, server: Server) {
       return () => void listeners.delete(listener)
     },
 
-    /** One step of undo. `label` says what it was, for "Undo: …", and `piece` whose it was. */
-    change(label: string, piece: string, edits: Edits, { join = false } = {}) {
+    /**
+     * One step of undo. `label` says what it was, for "Undo: …", and `about` is
+     * what was changed. `files` are new ones the edits name, already in the bucket.
+     */
+    change(label: string, about: Thing, edits: Edits, { join = false, files = [] }: { join?: boolean; files?: Draft['media'] } = {}) {
       const { draft } = kept.data
       const redo = differing(draft, edits)
       if (!redo) return
       const undo = undoOf(draft, redo)
       const last = past.at(-1)
-      const joins = join && last && 'undo' in last && last.label === label && last.piece === piece && last.joinable > Date.now()
+      const joins = join && last && 'undo' in last && last.label === label && last.about.kind === about.kind && last.about.id === about.id && last.joinable > Date.now()
       const step = joins ? { undo: joinEdits(undo, last.undo), redo: joinEdits(last.redo, redo) } : { undo, redo }
-      past = [...(joins ? past.slice(0, -1) : past), { label, piece, ...step, joinable: join ? Date.now() + JOIN_WITHIN : 0 }]
+      // With those it no longer names, for when it is undone.
+      const its = [...(joins ? last.files : []), ...files, ...filesOf(draft, undo.change ?? {})]
+      past = [...(joins ? past.slice(0, -1) : past), { label, about, ...step, files: its, joinable: join ? Date.now() + JOIN_WITHIN : 0 }]
       future = []
-      add({ do: 'save', edits: redo })
+      add({ do: 'save', edits: redo, files: its })
     },
 
-    /** Puts a new piece on its Board, with its places and the files it shows, which are in the bucket already. */
-    add(rows: Rows) {
-      const { id } = rows.piece[0]!
-      past = [...past, { label: 'add', piece: id, removal: crypto.randomUUID(), rows, adds: true }]
+    /** Adds something new, with all that belongs to it and the files it shows, which are in the bucket already. */
+    add(kind: Removable, rows: Rows) {
+      const { id } = rows[kind]![0]!
+      past = [...past, { label: 'add', about: { kind, id }, removal: crypto.randomUUID(), rows, adds: true }]
       future = []
-      add({ do: 'add', id, rows })
+      add({ do: 'add', kind, id, rows })
     },
 
-    remove(id: string) {
-      past = [...past, run({ label: 'remove', piece: id, removal: crypto.randomUUID(), adds: false, rows: { media: [], piece: [], placement: [] } }, true)]
+    remove(kind: Removable, id: string) {
+      past = [...past, run({ label: 'remove', about: { kind, id }, removal: crypto.randomUUID(), adds: false, rows: {} }, true)]
       future = []
       show()
     },
 
-    /** Answers with the piece it was about. */
-    undo(): string | undefined {
+    /** Moves a Project to another Category. */
+    move(id: string, category: string) {
+      const from = kept.data.draft.project.find((project) => project.id === id)?.category
+      if (from === undefined || from === category) return
+      past = [...past, run({ label: 'move to another Board', about: { kind: 'project', id }, from, to: category }, true)]
+      future = []
+      show()
+    },
+
+    /** Answers with what it was about. */
+    undo(): Thing | undefined {
       const step = past.at(-1)
       if (!step) return undefined
       past = past.slice(0, -1)
       future = [...future, run(step, false)]
       show()
-      return step.piece
+      return step.about
     },
 
-    redo(): string | undefined {
+    redo(): Thing | undefined {
       const step = future.at(-1)
       if (!step) return undefined
       future = future.slice(0, -1)
       past = [...past, run(step, true)]
       show()
-      return step.piece
+      return step.about
     },
 
     /** Reads the Draft again, once all is saved. `forget` clears undo, for when the Draft went back to the live site. */

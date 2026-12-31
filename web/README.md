@@ -98,7 +98,7 @@ The Editor sends `Edits` (`src/editor/edits.ts`): new rows whole, and for rows a
 
 ## The Editor's page
 
-`/edit?board=music` is a Board on the desk, in both Arrangements. `/edit?page=publish` and `/edit?page=removed` are the other two pages, still plain. All of it is in `src/editor/`.
+`/edit?board=music` is a Board on the desk, in both Arrangements. `/edit?page=projects` lists the Projects and `/edit?project=<id>` is one of them. `/edit?page=publish` and `/edit?page=removed` are still plain. All of it is in `src/editor/`.
 
 | Job | Module |
 | --- | --- |
@@ -109,7 +109,11 @@ The Editor sends `Edits` (`src/editor/edits.ts`): new rows whole, and for rows a
 | Mouse, trackpad and fingers | `useHands.ts`, `useZoom.ts` |
 | What can be added, and the rows of a new piece | `AddSheet.tsx`, `add.ts` |
 | Where a new piece waits | `waiting.ts` |
-| Looks at a picture and sends it | `picture.ts` |
+| Looks at a file, sends it, and keeps count of those on their way | `picture.ts`, `send.ts`, `uploads.ts` |
+| What a Project still needs, its state, a Gallery's order | `projects.ts`, `what-changed.ts` |
+| The Projects, one Project, dragging a Gallery into order | `Projects.tsx`, `OneProject.tsx`, `useOrder.ts` |
+| Words that save themselves | `fields.tsx` |
+| Which page an address means, and where undo leads | `places.ts` |
 | One Arrangement, drawn with the site's own `BoardPiece`, and the handles over it | `Stage.tsx` |
 
 - **Nothing changed is lost quietly.** A change stays queued until the site answers for it, and is tried again until then. The words beside Publish say so, and closing the tab asks first.
@@ -124,10 +128,18 @@ A new picture is placed in the view Liz is working in and waits in the other, at
 - **The upload** is `PUT /edit/files/<id>` (`src/server/upload.ts`), behind the same login. It isn't a server function, because those read all they are sent first, and a Worker has 10 ms. The file goes to the bucket unread, and the browser says how large the picture is and where it is see-through.
 - **The browser makes the id**, so sending a picture again is harmless.
 - **The row goes in before the file.** A picture that never arrived, or was never used, is cleared out by the daily job after 30 days.
-- **What is taken** is in `accepted.ts`: JPEG, PNG and WebP up to 30 MB. An iPhone turns its own photos into JPEGs, because the button asks for those by name. A HEIC file from a computer is refused with a reason.
+- **What is taken** is in `accepted.ts`: JPEG, PNG and WebP up to 30 MB, and in a Gallery MP4 up to 100 MB. An iPhone turns its own photos into JPEGs, because the button asks for those by name. A HEIC file from a computer is refused with a reason.
 - **Undoing an addition is a removal**, so the piece is then in Recently removed.
 
-`e2e/desk.spec.ts`, `e2e/add.spec.ts` and `e2e/desk-touch.spec.ts` play the server themselves (`e2e/desk.ts`), so each test has a Draft of its own. `e2e/editor.spec.ts` uses the real one.
+### Projects and Galleries
+
+- **A new Project** is added at once and gets its address with the server's answer. It is Unfinished, and stays out of what is published, until it has all it needs.
+- **A video goes up in parts** of 10 MB, because Cloudflare takes no request over 100 MB. After a break, "Try again" goes on from the last part that arrived. R2 drops the parts of an upload that is never finished after 7 days.
+- **Files keep going up while Liz is on another page**, because the Editor holds them and not the page (`uploads.ts`). The bar says so, and closing the tab asks first. What arrives for a Project that has been removed meanwhile is not added.
+- **Dragging a Gallery** changes each thing's CSS `order` and never moves an element: Safari lets go of the finger when what it holds is moved in the page.
+- **The Description picture is always second**, so it belongs to the Project and is not a Gallery entry.
+
+`e2e/desk.spec.ts`, `e2e/add.spec.ts`, `e2e/projects.spec.ts` and `e2e/desk-touch.spec.ts` play the server themselves (`e2e/desk.ts`), so each test has a Draft of its own. `e2e/editor.spec.ts` uses the real one.
 
 ## Publishing and what surrounds it
 
