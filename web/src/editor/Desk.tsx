@@ -7,6 +7,7 @@ import { AddSheet } from './AddSheet.tsx'
 import { frameOf, moveTo, piecesOn, restack, withMove, type DeskPiece, type Move, type Part, type Restack } from './desk.ts'
 import type { Edits } from './edits.ts'
 import type { Keeper, Kept } from './keeper.ts'
+import type { FirstPick } from './places.ts'
 import { Stage } from './Stage.tsx'
 import { OpensChoice, Order, PinChoice, Tools, Under, Words, type Tool } from './Tools.tsx'
 import type { Gestures } from './useHands.ts'
@@ -22,7 +23,7 @@ const STEPS: Record<string, [number, number]> = {
 const MOST = { desktop: 1.35, phone: 1 }
 
 /** `children` take the place of the tools on a phone, while nothing is picked. */
-export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded, first, onOpened, children }: {
+export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded, first, onFirst, children }: {
   keeper: Keeper
   kept: Kept
   board: string
@@ -33,16 +34,24 @@ export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded
   /** Whether what can be added is being shown. */
   adding: boolean
   onAdded: () => void
-  /** A piece to have picked when the Board opens. */
-  first?: { id: string; in: ArrangementName }
-  onOpened: () => void
+  /** A piece of this Board to pick and bring into sight, as whoever led here asks. */
+  first: FirstPick | undefined
+  onFirst: () => void
   children: ReactNode
 }) {
   const { draft, ready } = kept.data
-  const [choice, setChoice] = useState<Picked | undefined>(() => first && { ...first, part: 'piece', under: [first.id] })
-  const sayOpened = useEffectEvent(onOpened)
-  useEffect(() => sayOpened(), [])
+  const [choice, setChoice] = useState<Picked>()
   const [tool, setTool] = useState<Tool | null>(null)
+  const [brought, setBrought] = useState<FirstPick>()
+  if (first && first !== brought) {
+    setBrought(first)
+    setChoice({ id: first.id, in: first.in, part: 'piece', under: [first.id] })
+    setTool(first.tool ?? null)
+  }
+  const sayFirst = useEffectEvent(onFirst)
+  useEffect(() => {
+    if (first) sayFirst()
+  }, [first])
   const [move, setMove] = useState<Move>()
   const [zoom, setZoom] = useState({ desktop: 1, phone: 1 })
 
@@ -186,6 +195,7 @@ export function Desk({ keeper, kept, board, title, phone, small, adding, onAdded
       arrangement={arrangement}
       pieces={pieces}
       picked={picked}
+      brought={brought}
       busy={move !== undefined}
       desk={gestures(arrangement)}
       zoom={zoom[arrangement]}

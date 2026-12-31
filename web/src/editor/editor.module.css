@@ -110,6 +110,13 @@
   color: #fff;
 }
 
+/* Something else she could do, said quietly. */
+.quiet {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+
 .pane[aria-pressed='true'] {
   background: var(--soft);
   box-shadow: inset 0 -3px var(--accent);
@@ -749,6 +756,94 @@
   font-weight: 600;
 }
 
+/* It has the cursor only once the window shows something else. */
+.add h2:focus {
+  outline: none;
+}
+
+.add :is(p, ul) {
+  margin: 0;
+}
+
+/* Publishing: at the right, below the bar's own button. */
+.side {
+  margin-right: 16px;
+}
+
+.side h3 {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.side section ul:not(.lines) {
+  padding-left: 18px;
+}
+
+.side form {
+  gap: 8px;
+}
+
+.side form .button {
+  min-height: 46px;
+}
+
+/* Each leads to the place it speaks of. */
+.lines {
+  padding: 0;
+  list-style: none;
+}
+
+.lines a {
+  display: grid;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--soft);
+  color: inherit;
+  text-decoration: none;
+}
+
+.lines b {
+  font-weight: 600;
+}
+
+.lines a:hover b {
+  text-decoration: underline;
+}
+
+.lines span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* A rebuild doesn't say how far it is, so neither does this. */
+.going {
+  height: 6px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--soft);
+}
+
+.going::before {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  content: '';
+  animation: going 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes going {
+  to {
+    translate: 150%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .going::before {
+    animation: none;
+  }
+}
+
 .kinds {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -834,6 +929,10 @@
   margin-top: 12px;
 }
 
+.small .side {
+  margin-right: auto;
+}
+
 /* Everything but the Boards */
 .page {
   flex: 1;
@@ -856,25 +955,8 @@
   font-weight: 650;
 }
 
-.page h3 {
-  margin: 18px 0 4px;
-  font-size: 15px;
-}
-
 .page p {
   margin: 8px 0;
-}
-
-.action {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin: 12px 0;
-}
-
-.action [role='alert'] {
-  color: #b00020;
 }
 
 /* Recently removed */

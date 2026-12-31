@@ -1,26 +1,27 @@
 // The Editor's page: one bar, the menu at the left, and in the middle a Board,
-// the Projects or one of them, what publishing will change, or what was recently
-// removed.
+// the Projects or one of them, or what was recently removed. Publishing is a
+// small window over any of them.
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import '@fontsource-variable/instrument-sans/wght.css'
 import { loadEditor, makeProject, moveToCategory, removeFromDraft, restoreRemoved, saveToDraft } from '../server/draft.ts'
-import type { ArrangementName } from '../content/board.ts'
 import type { EditorData } from '../server/editor-data.ts'
 import { boards } from './boards.ts'
 import { Desk, isTyping } from './Desk.tsx'
 import { Icon, type IconName } from './Icon.tsx'
 import { keepDraft, type Kept, type Server } from './keeper.ts'
 import { OneProject } from './OneProject.tsx'
-import { PublishPage } from './pages.tsx'
 import { press, shown, startingPanes, type Panes } from './panes.ts'
 import { lookAt } from './picture.ts'
-import { placeOf, type Place } from './places.ts'
+import { placeOf, type FirstPick, type Place } from './places.ts'
 import { ProjectsPage } from './Projects.tsx'
+import { PublishSheet } from './PublishSheet.tsx'
 import { RemovedPage } from './RemovedPage.tsx'
 import { send } from './send.ts'
+import type { Line } from './sentences.ts'
 import { useGoing } from './Upload.tsx'
 import { keepUploads } from './uploads.ts'
+import { useProgress } from './useProgress.ts'
 import { useIsSmall, useWindowWidth } from './useWindow.ts'
 import styles from './editor.module.css'
 
@@ -52,7 +53,9 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
   const [adding, setAdding] = useState(false)
   const [uploads] = useState(() => keepUploads({ lookAt, send }))
   const going = useGoing(uploads)
-  const [first, setFirst] = useState<{ id: string; in: ArrangementName }>()
+  const [first, setFirst] = useState<FirstPick>()
+  const [publishing, setPublishing] = useState(false)
+  const wentLive = useProgress(keeper, kept.data.progress)
   const navigate = useNavigate()
 
   function toggle(which: keyof Panes) {
@@ -63,6 +66,13 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
     } catch {
       // Not remembered, then.
     }
+  }
+
+  /** From the window about publishing, to where a line of it can be seen. */
+  function follow({ pick }: Line) {
+    setPublishing(false)
+    setFirst(pick)
+    if (pick?.in === 'phone' && !small && !panes.phone) toggle('phone')
   }
 
   /** Undoes or redoes, and goes to where that can be seen. */
@@ -125,14 +135,13 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
       <IconButton icon="redo" label="Redo" title={kept.redo ? `Redo: ${kept.redo}` : 'Redo'} disabled={!kept.redo} onClick={redo} />
     </span>
   )
-  const desk = { keeper, kept, board: board.slug, title: board.title, adding, onAdded: () => setAdding(false), first, onOpened: () => setFirst(undefined) }
+  const desk = { keeper, kept, board: board.slug, title: board.title, adding, onAdded: () => setAdding(false) }
+  const brought = { first: first?.board === board.slug ? first : undefined, onFirst: () => setFirst(undefined) }
   const project = draft.project.find(({ id }) => id === place.project)
   const page = !onBoard && (
     // Each starts at its top.
-    <main key={place.project ?? place.page} className={`${styles.page} ${place.page === 'publish' || place.page === 'removed' ? '' : styles.wide}`}>
-      {place.page === 'publish' ? (
-        <PublishPage keeper={keeper} kept={kept} />
-      ) : place.page === 'removed' ? (
+    <main key={place.project ?? place.page} className={`${styles.page} ${place.page === 'removed' ? '' : styles.wide}`}>
+      {place.page === 'removed' ? (
         <RemovedPage keeper={keeper} kept={kept} />
       ) : project ? (
         <OneProject
@@ -141,7 +150,7 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
           project={project}
           uploads={uploads}
           view={small ? 'phone' : 'desktop'}
-          onPinned={(id) => setFirst({ id, in: small ? 'phone' : 'desktop' })}
+          onPinned={(id) => setFirst({ board: project.category, id, in: small ? 'phone' : 'desktop' })}
         />
       ) : (
         <ProjectsPage keeper={keeper} kept={kept} />
@@ -163,8 +172,20 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
       <Places place={place} board={board.slug} />
     </dialog>
   )
+  const { state } = kept.data.progress
+  const publish = state === 'publishing' ? 'Going live…' : state === 'failed' ? 'Didn’t go live' : 'Publish'
+  const publishSheet = publishing && (
+    <PublishSheet
+      keeper={keeper}
+      kept={kept}
+      uploading={isUploading(false)}
+      wentLive={wentLive}
+      onGo={follow}
+      onClose={() => setPublishing(false)}
+    />
+  )
 
-  const aProject = !onBoard && place.page !== 'publish' && place.page !== 'removed'
+  const aProject = !onBoard && place.page !== 'removed'
   if (small) {
     const dock = (
       <div className={styles.tools}>
@@ -182,10 +203,10 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
           <Icon name="picture" />
           <span>Projects</span>
         </Link>
-        <Link to="/edit" search={{ page: 'publish' }} className={styles.tool} aria-current={place.page === 'publish' ? 'page' : undefined}>
+        <button type="button" className={styles.tool} onClick={() => setPublishing(true)}>
           <Icon name="send" />
-          <span>Publish</span>
-        </Link>
+          <span>{publish}</span>
+        </button>
       </div>
     )
     return (
@@ -202,11 +223,12 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
             <footer className={styles.dock}>{dock}</footer>
           </>
         ) : (
-          <Desk key={board.slug} {...desk} phone small>
+          <Desk key={board.slug} {...desk} {...brought} phone small>
             {dock}
           </Desk>
         )}
         {list}
+        {publishSheet}
       </div>
     )
   }
@@ -227,9 +249,10 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
         <span className={styles.space} />
         {history}
         <Status kept={kept} uploading={isUploading(true)} />
-        <Link to="/edit" search={{ page: 'publish' }} className={`${styles.button} ${styles.main}`}>
-          Publish
-        </Link>
+        <button type="button" className={`${styles.button} ${styles.main}`} onClick={() => setPublishing(true)}>
+          <Icon name="send" />
+          {publish}
+        </button>
         <button
           type="button"
           className={`${styles.button} ${styles.pane}`}
@@ -250,12 +273,13 @@ export function Editor({ data, place }: { data: EditorData; place: Place }) {
           </div>
         )}
         {page || (
-          <Desk key={board.slug} {...desk} phone={panes.phone} small={false}>
+          <Desk key={board.slug} {...desk} {...brought} phone={panes.phone} small={false}>
             {null}
           </Desk>
         )}
       </div>
       {list}
+      {publishSheet}
     </div>
   )
 }
@@ -269,7 +293,7 @@ function rememberedPanes(): string | null {
   }
 }
 
-const TITLES = { projects: 'Projects', publish: 'Publish', removed: 'Recently removed' }
+const TITLES = { projects: 'Projects', removed: 'Recently removed' }
 
 function Places({ place, board }: { place: Place; board: string }) {
   const current = (on: boolean) => ({ 'data-on': on || undefined, 'aria-current': on ? ('page' as const) : undefined })

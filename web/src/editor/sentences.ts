@@ -1,3 +1,6 @@
+import type { ArrangementName } from '../content/board.ts'
+import { KINDS, nameOf } from './desk.ts'
+import type { FirstPick, Place } from './places.ts'
 import type { BoardChange, Changes, Lack, Problem, ProjectChange } from './what-changed.ts'
 
 // The words for what-changed.ts's data, in the glossary's terms (GLOSSARY.md).
@@ -28,39 +31,70 @@ const PROBLEMS: Record<Problem['what'], string> = {
   category: 'is in a Category that does not exist',
 }
 
-const listed = (items: string[]) =>
+/** One thing to know, and where to see it. */
+export type Line = { title: string; text: string; to: Place; pick?: FirstPick }
+
+const VIEWS: Record<ArrangementName, string> = { desktop: 'computer view', phone: 'phone view' }
+
+export const listed = (items: string[]) =>
   items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
 
 export function sentences({ boards, projects, warnings, problems }: Changes, categories: { slug: string; title: string }[]) {
   const titles = new Map([['home', 'Home'], ['about', 'About'], ...categories.map((c) => [c.slug, c.title] as const)])
   const title = (board: string) => titles.get(board) ?? board
 
-  const boardLine = ({ board, moved, changed, added, removed }: BoardChange) => {
-    const where = moved.on === 'both' ? '' : ` on the ${moved.on}`
+  const boardLine = ({ board, moved, changed, added, removed }: BoardChange): Line => {
     const counts = [
-      moved.count > 0 && `${moved.count} moved${where}`,
+      moved.count > 0 && `${moved.count} moved${moved.on === 'both' ? '' : ` in the ${VIEWS[moved.on]}`}`,
       changed > 0 && `${changed} changed`,
       added > 0 && `${added} added`,
       removed > 0 && `${removed} removed`,
     ]
-    return `${title(board)}: ${counts.filter(Boolean).join(', ')}`
+    return { title: `${title(board)} Board`, text: counts.filter(Boolean).join(', '), to: { board } }
+  }
+  const projectLine = (change: ProjectChange): Line => ({
+    title: change.name,
+    text: ['Project', ...change.what.map((what) => PROJECT[what](change))].join(', '),
+    to: change.what.includes('removed') ? { page: 'removed' } : { project: change.id },
+  })
+
+  const waiting = ({ board, arrangement, pieces }: Changes['warnings']['waiting'][number]): Line => {
+    const where = `placed in the ${VIEWS[arrangement]} of ${title(board)}`
+    const until = `Until you move ${pieces.length === 1 ? 'it' : 'them'}${arrangement === 'desktop' ? ' on a computer' : ''}`
+    return {
+      ...(pieces.length === 1
+        ? { title: `Not ${where}`, text: `${nameOf(pieces[0]!)}. ${until}, visitors see it where the site put it.` }
+        : { title: `${pieces.length} not ${where}`, text: `${until}, visitors see them where the site put them.` }),
+      to: { board },
+      pick: { board, id: pieces[0]!.id, in: arrangement },
+    }
+  }
+  const noText = (missing: Changes['warnings']['noText'][number]): Line => {
+    const [count, where, to]: [number, string, Place] =
+      'board' in missing
+        ? [missing.pieces.length, `on ${title(missing.board)}`, { board: missing.board }]
+        : [missing.count, `in the Gallery of ${missing.name}`, { project: missing.project }]
+    const which = 'board' in missing && count === 1 ? `${KINDS[missing.pieces[0]!.kind]} ${where}` : `${where[0]!.toUpperCase()}${where.slice(1)}`
+    return {
+      title: count === 1 ? 'No description' : `${count} without a description`,
+      text: `${which}. Screen readers will skip ${count === 1 ? 'it' : 'them'}.`,
+      to,
+      ...('board' in missing && { pick: { board: missing.board, id: missing.pieces[0]!.id, in: 'desktop', tool: 'words' } }),
+    }
   }
 
   return {
-    changes: [
-      ...boards.map(boardLine),
-      ...projects.map((change) => `Project ${change.name}: ${change.what.map((what) => PROJECT[what](change)).join(', ')}`),
-    ],
-    warnings: [
-      ...warnings.waiting.map((w) => `${title(w.board)}: ${w.count} Waiting on the ${w.arrangement}`),
-      ...warnings.unfinished.map(
-        (p) => `${p.name} is Unfinished and stays in the Draft. It needs ${listed(p.lacks.map((lack) => LACKS[lack]))}.`,
-      ),
-      ...warnings.noText.map((missing) => {
-        const where = 'board' in missing ? title(missing.board) : `${missing.project}’s Gallery`
-        return `${where}: ${missing.count} without text for screen readers`
+    changes: [...boards.map(boardLine), ...projects.map(projectLine)],
+    /** Unfinished Projects. */
+    staying: warnings.unfinished.map(
+      ({ id, name, lacks }): Line => ({
+        title: name,
+        text: `Still needs ${listed(lacks.map((lack) => LACKS[lack]))}`,
+        to: { project: id },
       }),
-    ],
+    ),
+    /** Worth a look before publishing, though nothing has to be done about it. */
+    look: [...warnings.waiting.map(waiting), ...warnings.noText.map(noText)],
     problems: problems.map(({ who, what }) => {
       const name = 'project' in who ? who.project : `“${who.alt || who.piece}” on ${title(who.board)}`
       return `${name} ${PROBLEMS[what]}.`

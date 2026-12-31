@@ -40,14 +40,17 @@ export type Problem = {
   what: 'missing' | 'decoration' | 'board' | 'link' | 'video' | 'category'
 }
 
+/** Enough of a piece to name it, and to find it on its Board. */
+export type Which = Pick<Piece, 'id' | 'kind' | 'alt'>
+
 export type Changes = {
   boards: BoardChange[]
   projects: ProjectChange[]
   warnings: {
-    waiting: { board: string; arrangement: ArrangementName; count: number }[]
-    unfinished: { name: string; lacks: Lack[] }[]
-    /** Pictures with no text for screen readers, on a Board or in a Project's Gallery. */
-    noText: (({ board: string } | { project: string }) & { count: number })[]
+    waiting: { board: string; arrangement: ArrangementName; pieces: Which[] }[]
+    unfinished: { id: string; name: string; lacks: Lack[] }[]
+    /** Pictures with no text for screen readers, on a Board or in the Gallery of the Project with this id. */
+    noText: ({ board: string; pieces: Which[] } | { project: string; name: string; count: number })[]
   }
   /** What would stop `saveCopy` (src/server/save-copy.ts), which only the developer can fix. */
   problems: Problem[]
@@ -175,37 +178,43 @@ export function projectChanges(sent: PublishedCopy, copy: PublishedCopy | null):
   return [...removed, ...others]
 }
 
-/** How many rows there are of each key, as a list. */
-function tally<Row>(rows: Row[], key: (row: Row) => string): [Row, number][] {
-  const found = new Map<string, [Row, number]>()
-  for (const row of rows) found.set(key(row), [row, (found.get(key(row))?.[1] ?? 0) + 1])
+/** The rows of each key together, by the first of each. */
+function together<Row>(rows: Row[], key: (row: Row) => string): [Row, ...Row[]][] {
+  const found = new Map<string, [Row, ...Row[]]>()
+  for (const row of rows) {
+    const its = found.get(key(row))
+    if (its) its.push(row)
+    else found.set(key(row), [row])
+  }
   return [...found.values()]
 }
+
+const which = ({ id, kind, alt }: Piece): Which => ({ id, kind, alt })
 
 function warnings(draft: Draft, sent: PublishedCopy, inOrder: (a: string, b: string) => number): Changes['warnings'] {
   const pieces = byId(sent.piece)
   const waiting = sent.placement
     .filter((p) => p.waiting === 1)
-    .map((p) => ({ board: pieces.get(p.piece_id)!.board, arrangement: p.arrangement }))
+    .map(({ piece_id, arrangement }) => ({ piece: pieces.get(piece_id)!, arrangement }))
   const projects = byId(sent.project)
   return {
-    waiting: tally(waiting, (w) => `${w.board} ${w.arrangement}`)
-      .map(([w, count]) => ({ ...w, count }))
+    waiting: together(waiting, ({ piece, arrangement }) => `${piece.board} ${arrangement}`)
+      .map((its) => ({ board: its[0].piece.board, arrangement: its[0].arrangement, pieces: its.map(({ piece }) => which(piece)) }))
       .sort((a, b) => inOrder(a.board, b.board)),
     unfinished: draft.project
-      .map((p) => ({ name: p.name, lacks: lacking(p, draft.gallery_entry) }))
+      .map((p) => ({ id: p.id, name: p.name, lacks: lacking(p, draft.gallery_entry) }))
       .filter((p) => p.lacks.length > 0),
     noText: [
-      ...tally(
+      ...together(
         sent.piece.filter((p) => p.kind !== 'decoration' && p.alt.trim() === ''),
         (p) => p.board,
       )
-        .sort(([a], [b]) => inOrder(a.board, b.board))
-        .map(([p, count]) => ({ board: p.board, count })),
-      ...tally(
+        .map((its) => ({ board: its[0].board, pieces: its.map(which) }))
+        .sort((a, b) => inOrder(a.board, b.board)),
+      ...together(
         sent.gallery_entry.filter((e) => e.alt.trim() === ''),
         (e) => e.project_id,
-      ).map(([e, count]) => ({ project: projects.get(e.project_id)!.name, count })),
+      ).map(({ 0: { project_id }, length }) => ({ project: project_id, name: projects.get(project_id)!.name, count: length })),
     ],
   }
 }

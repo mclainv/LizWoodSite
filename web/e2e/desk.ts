@@ -9,14 +9,12 @@ const star = rows.media.find(({ id }) => id === 'star')!
 const pin = rows.media.find(({ id }) => id === 'pink-pin')!
 
 const data: EditorData = {
-  email: 'liz@example.com',
   version: 1,
   draft: { shape: COPY_SHAPE, ...rows },
   live: null,
   progress: { number: 1, state: 'live', onItsWay: false, live: 1 } as EditorData['progress'],
   removed: [],
   ready: [{ ...pin, ready: 'pin' }, { ...star, id: 'star-pin', ready: 'pin' }, { ...star, ready: 'star' }],
-  canBuild: false,
 }
 
 /** Opens the Editor. Answers with a server that can be made to fail, and that counts what it was sent. */

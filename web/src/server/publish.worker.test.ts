@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { loadTestSite, migrate, rows, run } from '../../test-site/database.ts'
 import { fixedPages } from '../../test-site/fixed-pages.ts'
-import { buildFailed, buildHook, liveNumber, progressOf, publish, tryAgain } from './publish.ts'
+import { buildFailed, buildHook, liveNumber, progressOf, publish } from './publish.ts'
 
 beforeAll(migrate)
 beforeEach(loadTestSite)
@@ -40,6 +40,12 @@ test('the copy is live once the site shows its number', async () => {
   expect(await progressOf(run, 1, after(90))).toEqual({ state: 'live', number: 1, live: 1, onItsWay: false })
 })
 
+test('publishing again after a failure sends the Draft as it is now', async () => {
+  await send(refused())
+  expect(await send(taken(), 1)).toEqual({ number: 2, build: 'started' })
+  expect(await progressOf(run, null, after(1))).toEqual({ state: 'publishing', number: 2, live: null, onItsWay: true })
+})
+
 test('a build not heard from in 25 minutes has failed', async () => {
   await send(taken())
   expect(await progressOf(run, null, after(24, 59))).toMatchObject({ state: 'publishing' })
@@ -70,48 +76,6 @@ test('two people pressing Publish at once make one copy and one build', async ()
   expect(both.filter((one) => 'refused' in one)).toHaveLength(1)
   expect(askForBuild).toHaveBeenCalledTimes(1)
   expect(await copies()).toBe(1)
-})
-
-const again = (askForBuild: (() => Promise<boolean>) | undefined, now = after(30), live: number | null = null) =>
-  tryAgain(run, { askForBuild, live, now })
-
-test('trying again asks for the build without making a new copy', async () => {
-  await send(refused())
-  const askForBuild = taken()
-  expect(await again(askForBuild, after(1))).toEqual({ build: 'started' })
-  expect(askForBuild).toHaveBeenCalledTimes(1)
-  expect(await copies()).toBe(1)
-  expect(await progressOf(run, null, after(2))).toMatchObject({ state: 'publishing', number: 1 })
-})
-
-test.each([
-  ['that timed out', taken(), 30],
-  ['that waited with no hook', undefined, 1],
-])('a copy %s can be tried again', async (_, first, minutes) => {
-  await send(first)
-  expect(await again(taken(), after(minutes))).toEqual({ build: 'started' })
-})
-
-test('nothing is asked for while a build is on its way, or once it is live', async () => {
-  await send(taken())
-  const askForBuild = taken()
-  expect(await again(askForBuild, after(1))).toEqual({ build: 'not-needed' })
-  expect(await again(askForBuild, after(30), 1)).toEqual({ build: 'not-needed' })
-  expect(askForBuild).not.toHaveBeenCalled()
-})
-
-test('two people trying again at once ask once', async () => {
-  await send(refused())
-  const askForBuild = taken()
-  await Promise.all([again(askForBuild), again(askForBuild)])
-  expect(askForBuild).toHaveBeenCalledTimes(1)
-})
-
-test('trying again with no hook says so, and one that fails again stays failed', async () => {
-  await send(refused())
-  expect(await again(undefined)).toEqual({ build: 'no-hook' })
-  expect(await again(refused())).toEqual({ build: 'failed' })
-  expect(await progressOf(run, null, after(31))).toMatchObject({ state: 'failed' })
 })
 
 test('a failed build is worth telling about once, and only when a copy was waiting', async () => {

@@ -9,7 +9,6 @@ import { RECENTLY_REMOVED, type Removal } from './removal.ts'
 export type ReadyFile = CopyTables['media'][number] & { ready: Ready }
 
 export type EditorData = {
-  email: string
   /** Of `draft`. Publishing or discarding names it. */
   version: number
   draft: Draft
@@ -19,8 +18,6 @@ export type EditorData = {
   removed: Removal[]
   /** The ready-made files the Editor offers, used or not. */
   ready: ReadyFile[]
-  /** Whether this deployment can ask for a build. */
-  canBuild: boolean
 }
 
 /**
@@ -30,7 +27,7 @@ export type EditorData = {
  */
 export async function editorData(
   run: RunBatch,
-  { email, live, canBuild, now }: { email: string; live: number | null; canBuild: boolean; now: Date },
+  { live, now }: { live: number | null; now: Date },
 ): Promise<string> {
   const [draft = [], copy = [], newest = [], removed = [], ready = []] = await run([
     { sql: `SELECT (SELECT version FROM draft) AS version, ${DRAFT_JSON} AS draft` },
@@ -41,10 +38,8 @@ export async function editorData(
   ])
   const site = copy[0]?.live as string | undefined
   const rest: Omit<EditorData, 'version' | 'draft' | 'live' | 'removed'> = {
-    email,
     progress: progressFrom(newest[0], live),
     ready: ready as ReadyFile[],
-    canBuild,
   }
   const version = Number(draft[0]?.version)
   const known = `"version":${version},"draft":${String(draft[0]?.draft)},"live":${site ?? 'null'},"removed":${String(removed[0]?.removed)}`

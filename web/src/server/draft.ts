@@ -7,7 +7,7 @@ import { editorData } from './editor-data'
 import { editorOnly } from './editor-only'
 import { editsInput, moveProjectInput, newProjectInput, removeInput, restoreInput, versionInput } from './input'
 import { createProject, moveProject } from './project'
-import { buildHook, liveNumber, progressOf, publish, tryAgain } from './publish'
+import { buildHook, liveNumber, progressOf, publish } from './publish'
 import { remove, restore } from './removal'
 import { saveEdits } from './save-edits'
 
@@ -23,11 +23,9 @@ const askForBuild = () => buildHook(env.DEPLOY_HOOK)
 /** Answers with `EditorData` (editor-data.ts) as a Response, already written out. */
 export const loadEditor = createServerFn()
   .middleware([editorOnly])
-  .handler(async ({ context }) => {
+  .handler(async () => {
     const data = await editorData(run(), {
-      email: context.editor.email,
       live: await live(),
-      canBuild: askForBuild() !== undefined,
       now: new Date(),
     })
     return new Response(data, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
@@ -49,10 +47,6 @@ export const publishDraft = createServerFn({ method: 'POST' })
       now: new Date(),
     }),
   )
-
-export const buildAgain = createServerFn({ method: 'POST' })
-  .middleware([editorOnly])
-  .handler(async () => tryAgain(run(), { askForBuild: askForBuild(), live: await live(), now: new Date() }))
 
 export const discardChanges = createServerFn({ method: 'POST' })
   .middleware([editorOnly])

@@ -96,28 +96,6 @@ export async function publish(
   return { number, build: 'failed' }
 }
 
-/** Asks again for the newest copy to be built, if it isn't live or on its way. */
-export async function tryAgain(
-  run: RunBatch,
-  { askForBuild, live, now }: { askForBuild: AskForBuild | undefined; live: number | null; now: Date },
-): Promise<{ build: 'started' | 'no-hook' | 'failed' | 'not-needed' }> {
-  if (!askForBuild) return { build: 'no-hook' }
-  // Claimed in one statement, so two people pressing it ask once.
-  const [[claimed] = []] = await run([
-    {
-      sql: `UPDATE published SET started_at = ?1, failed_at = NULL
-        WHERE number = ${NEWEST_NUMBER} AND number > coalesce(?2, 0)
-          AND (failed_at IS NOT NULL OR started_at IS NULL OR started_at <= ?3)
-        RETURNING number`,
-      params: [stamp(now), live, patienceEnds(now)],
-    },
-  ])
-  if (!claimed) return { build: 'not-needed' }
-  if (await askForBuild()) return { build: 'started' }
-  await markFailed(run, Number(claimed.number), now)
-  return { build: 'failed' }
-}
-
 /**
  * Records that a build failed, and answers whether anyone should be told: only
  * when a copy was waiting to go live. Nothing calls it yet. It is for the

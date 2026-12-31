@@ -11,12 +11,12 @@ beforeEach(loadTestSite)
 
 const NOW = new Date('2026-12-28T10:00:00Z')
 const read = async (live: number | null) =>
-  JSON.parse(await editorData(run, { email: 'liz"@example.com', live, canBuild: false, now: NOW })) as EditorData
+  JSON.parse(await editorData(run, { live, now: NOW })) as EditorData
 const save = () => saveCopy(run, 'liz@example.com', fixedPages.categories)
 
 test('the Draft comes with its version and what the Unfinished Projects hold', async () => {
   const data = await read(null)
-  expect(data).toMatchObject({ email: 'liz"@example.com', version: 0, live: null, removed: [], canBuild: false })
+  expect(data).toMatchObject({ version: 0, live: null, removed: [] })
   expect(data.progress).toEqual({ state: 'live', number: null, live: null, onItsWay: false })
   expect(data.draft.project.map((p) => p.id)).toEqual(['p-boats', 'p-garden', 'p-harbor', 'p-moth'])
   expect(data.draft.piece.map((p) => p.id)).toContain('puppets-harbor')

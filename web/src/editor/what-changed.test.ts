@@ -96,9 +96,12 @@ test('warnings: Waiting, Unfinished, and missing text for screen readers but not
     d.gallery_entry.find((e) => e.id === 'g-moth-2')!.alt = '  '
   })
   expect(warnings).toEqual({
-    waiting: [{ board: 'puppets', arrangement: 'phone', count: 1 }],
-    unfinished: [{ name: 'Glass Harbor', lacks: ['title', 'description picture', 'description words'] }],
-    noText: [{ board: 'home', count: 1 }, { project: 'Moth Parade', count: 1 }],
+    waiting: [{ board: 'puppets', arrangement: 'phone', pieces: [{ id: 'puppets-boats', kind: 'item', alt: 'Paper boats' }] }],
+    unfinished: [{ id: 'p-harbor', name: 'Glass Harbor', lacks: ['title', 'description picture', 'description words'] }],
+    noText: [
+      { board: 'home', pieces: [{ id: 'home-moon', kind: 'item', alt: '' }] },
+      { project: 'p-moth', name: 'Moth Parade', count: 1 },
+    ],
   })
 })
 
