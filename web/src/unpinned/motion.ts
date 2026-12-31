@@ -1,6 +1,7 @@
 // The look and timing of "Unpinned". The pictures of the page being left come
 // off their Pins and fall, and its lettering fades like ink; the next page's are
-// pinned on, or going back rise from below. What both show slides from its old
+// pinned on, or going back rise from below. A Project's have no Pin to swing
+// from, and come to rest at once. What both show slides from its old
 // place to its new one, and the picture that leads to a Project glides across to
 // become its first, or back to its Item. Only `transform` and `opacity` move.
 import type { Copy } from './copies.ts'
@@ -170,6 +171,7 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
   }
 
   // And up go the new ones: pinned on from close by, or risen from below when going back.
+  // On a Board they swing on their Pins before they hang still.
   const start = olds.some(({ picture }) => picture.paper) ? 250 : 80
   for (const picture of news) {
     if (taken.has(picture)) continue
@@ -183,25 +185,25 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
     const side = either()
     const angle = side * between(3, 6)
     const to = (transform: string) => seen(picture, transform)
-    const settle: Keyframe[] = [
+    const rest: Keyframe = { transform: to(hang(picture, 0)) }
+    const swing: Keyframe[] = [
       { transform: to(hang(picture, -angle * 0.55)), offset: 0.66, easing: 'ease-in-out' },
       { transform: to(hang(picture, angle * 0.25)), offset: 0.84, easing: 'ease-in-out' },
-      { transform: to(hang(picture, 0)) },
+      rest,
     ]
     if (back) {
       const below = window.innerHeight - picture.box.top + picture.box.height * 0.3 + 30
       const wait = { awaits: picture, still: Math.max(0, delay - 130) }
+      const risen = {
+        transform: to(hang(picture, angle * 4, between(-20, 20), below)),
+        easing: 'cubic-bezier(.12, .62, .3, 1)',
+      }
       go(
         element,
-        [
-          {
-            transform: to(hang(picture, angle * 4, between(-20, 20), below)),
-            easing: 'cubic-bezier(.12, .62, .3, 1)',
-          },
-          { transform: to(hang(picture, angle, 0, -10)), offset: 0.52, easing: 'ease-in-out' },
-          ...settle,
-        ],
-        { duration: 760, delay: wait.still, fill: 'backwards' },
+        toProject
+          ? [risen, rest]
+          : [risen, { transform: to(hang(picture, angle, 0, -10)), offset: 0.52, easing: 'ease-in-out' }, ...swing],
+        { duration: toProject ? 560 : 760, delay: wait.still, fill: 'backwards' },
         wait,
       )
       continue
@@ -209,12 +211,14 @@ export function choreograph({ olds, news, pair, toProject, back, press }: Change
     const wait = { awaits: picture, still: delay }
     go(
       element,
-      [
-        { transform: to(hang(picture, angle, 0, -16, 1.16)), easing: 'cubic-bezier(.3, 0, .5, 1)' },
-        { transform: to(hang(picture, angle)), offset: 0.36, easing: 'ease-in-out' },
-        ...settle,
-      ],
-      { duration: 640, delay, fill: 'backwards' },
+      toProject
+        ? [{ transform: to(hang(picture, 0, 0, -16, 1.06)), easing: 'cubic-bezier(.2, .7, .3, 1)' }, rest]
+        : [
+            { transform: to(hang(picture, angle, 0, -16, 1.16)), easing: 'cubic-bezier(.3, 0, .5, 1)' },
+            { transform: to(hang(picture, angle)), offset: 0.36, easing: 'ease-in-out' },
+            ...swing,
+          ],
+      { duration: toProject ? 420 : 640, delay, fill: 'backwards' },
       wait,
     )
     go(element, [{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay, fill: 'backwards' }, wait)
