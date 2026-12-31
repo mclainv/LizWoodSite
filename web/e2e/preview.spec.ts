@@ -55,6 +55,8 @@ test('its links stay in the preview, to a Project that lacks nearly everything a
   await expect(heading(page).getByText('Glass Harbor').last()).toBeVisible() // typed, for want of a title picture
   expect(await address(page)).toBe('/edit/preview/puppets/glass-harbor')
   await expect(site(page).locator('[data-entry]')).toHaveCount(1)
+  // The link took the focus, for which WebKit scrolls whatever around the frame it can.
+  await expect(preview(page).locator('iframe')).toBeInViewport({ ratio: 1 })
 
   await press(page, site(page).getByRole('button', { name: 'Explore' }))
   const menu = site(page).getByRole('dialog', { name: 'Menu' })
