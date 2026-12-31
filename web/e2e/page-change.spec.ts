@@ -154,17 +154,56 @@ test.describe('which changes are given the motion', () => {
 })
 
 test.describe('the pictures', () => {
-  test('the pressed one stays solid and lands exactly on the first of its Project', async ({ page }) => {
+  test('the pressed one stays where it is, and fades as the first of its Project comes', async ({ page }) => {
     await open(page, '/puppets')
+    const link = page.getByRole('link', { name: 'A garden at night' })
+    await link.scrollIntoViewIfNeeded() // which the click would do
+    const item = await boxOf(piece(page, 'puppets-garden'))
     await hold(page)
-    await page.getByRole('link', { name: 'A garden at night' }).click()
+    await link.click()
     const copy = leavingPicture(page, 'puppets/night')
     await expect(copy).toHaveCount(1)
 
-    await wind(page, 500)
+    await wind(page, 300)
     await expect(copy).toHaveCSS('opacity', '1')
-    await wind(page, 660) // where the glide ends
-    await expectBox(copy, await boxOf(first(page)))
+    await expectBox(copy, item)
+    await wind(page, 1000)
+    await expect(copy).toHaveCSS('opacity', '0')
+    await expectBox(copy, item)
+  })
+
+  test('those of a Project fade in where they are, and do not travel', async ({ page }) => {
+    /** How many are on their way, how many of those ever stand anywhere but in their place, and how solid they are at the start and the end. */
+    const arriving = () =>
+      page.evaluate(() => {
+        const entries = [...document.querySelectorAll('[data-entry]')].filter((entry) => entry.getAnimations().length > 0)
+        const travelled = new Set<Element>()
+        const solid: string[] = []
+        for (let ms = 0; ms <= 2000; ms += 20) {
+          for (const animation of document.getAnimations()) animation.currentTime = ms
+          for (const entry of entries) if (getComputedStyle(entry).transform !== 'none') travelled.add(entry)
+          if (ms === 0 || ms === 2000) solid.push(...new Set(entries.map((entry) => getComputedStyle(entry).opacity)))
+        }
+        return { some: entries.length > 0, travelled: travelled.size, solid }
+      })
+    const faded = { some: true, travelled: 0, solid: ['0', '1'] }
+
+    await open(page, '/puppets')
+    await hold(page)
+    await page.getByRole('link', { name: 'A garden at night' }).click()
+    await expect(heading(page)).toHaveText("Night's Garden")
+    await expect(leaving(page)).not.toHaveCount(0)
+    expect(await arriving()).toEqual(faded)
+
+    await page.getByRole('link', { name: /^Next/ }).click()
+    await expect(heading(page)).toHaveText('Paper Boats')
+    await expect(leaving(page)).not.toHaveCount(0)
+    expect(await arriving()).toEqual(faded)
+
+    await page.goBack()
+    await expect(heading(page)).toHaveText("Night's Garden")
+    await expect(leaving(page)).not.toHaveCount(0)
+    expect(await arriving()).toEqual(faded)
   })
 
   test('going back, the first picture returns to its Item', async ({ page }) => {
@@ -418,13 +457,16 @@ test.describe('pictures that are slow to arrive', () => {
       }
     })
     await open(page, '/puppets')
-    await page.getByRole('link', { name: 'A garden at night' }).click()
+    const link = page.getByRole('link', { name: 'A garden at night' })
+    await link.scrollIntoViewIfNeeded()
+    const item = await boxOf(piece(page, 'puppets-garden'))
+    await link.click()
     const copy = leavingPicture(page, 'puppets/night')
     await expect(leaving(page)).not.toHaveCount(0)
-    // Everything else has finished, and it is still there, on the first picture's place.
+    // Everything else has finished, and it is still there, where it was pressed.
     await page.waitForTimeout(2000)
     await expect(copy).toHaveCSS('opacity', '1')
-    await expectBox(copy, await boxOf(first(page)))
+    await expectBox(copy, item)
 
     await first(page).evaluate((img) => {
       Object.assign(window, { arrived: true })
