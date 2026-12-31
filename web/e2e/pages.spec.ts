@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { open, sameVisit } from './visit.ts'
 
 // The test site's public pages. Glass Harbor is missing because it is Unfinished.
@@ -77,3 +77,32 @@ test('a video can be fetched in parts, as phones do', async ({ request }) => {
   expect(part.headers()['content-type']).toBe('video/mp4')
   expect((await part.body()).length).toBe(100)
 })
+
+// The last two are drawn in the browser, from the empty page.
+for (const address of ['/', '/puppets/paper-boats', '/nothing-here', '/edit']) {
+  test(`${address} names the site's icons, and each is there`, async ({ page, request }) => {
+    await page.goto(address)
+    const named = (rel: string) => page.locator(`head link[rel="${rel}"]`)
+
+    await expect(named('icon')).toHaveAttribute('href', '/favicon.ico')
+    expect((await request.get('/favicon.ico')).headers()['content-type']).toMatch(/^image\//)
+
+    await expect(named('apple-touch-icon')).toHaveAttribute('href', '/apple-touch-icon.png')
+    expect(await sizeOf(page, '/apple-touch-icon.png')).toBe('180x180')
+
+    await expect(named('manifest')).toHaveAttribute('href', '/site.webmanifest')
+    const manifest = await (await request.get('/site.webmanifest')).json()
+    expect(manifest.name).toBe('Liz Wood')
+    for (const icon of manifest.icons) expect(await sizeOf(page, icon.src)).toBe(icon.sizes)
+  })
+}
+
+/** The size of a picture as the browser reads it, which fails if it isn't one. */
+function sizeOf(page: Page, address: string): Promise<string> {
+  return page.evaluate(async (src) => {
+    const picture = new Image()
+    picture.src = src
+    await picture.decode()
+    return `${picture.naturalWidth}x${picture.naturalHeight}`
+  }, address)
+}
