@@ -252,6 +252,50 @@ test.describe('the pictures', () => {
     expect(await arriving()).toEqual(faded)
   })
 
+  test('an Item turns once into its place on a Board, and does not swing', async ({ page }) => {
+    /** For each Item on its way, how far it is turned from where it ends, all along. */
+    const turns = () =>
+      page.evaluate(() => {
+        const items = [...document.querySelectorAll('[data-kind="item"]')].filter((item) => item.getAnimations().length > 0)
+        const turns = items.map((): number[] => [])
+        for (let ms = 0; ms <= 2000; ms += 20) {
+          for (const animation of document.getAnimations()) animation.currentTime = ms
+          items.forEach((item, i) => {
+            const { a, b } = new DOMMatrix(getComputedStyle(item).transform)
+            turns[i]!.push((Math.atan2(b, a) * 180) / Math.PI)
+          })
+        }
+        return turns
+      })
+    async function expectOneTurn() {
+      const all = await turns()
+      expect(all.length).toBeGreaterThan(0)
+      for (const degrees of all) {
+        const side = Math.sign(degrees[0]!)
+        const left = degrees.map((one) => one * side)
+        expect(left[0]).toBeGreaterThan(2)
+        expect(left.at(-1)).toBeCloseTo(0, 1)
+        // It only ever comes nearer to hanging straight.
+        for (const [i, now] of left.entries()) expect(now).toBeLessThanOrEqual((left[i - 1] ?? Infinity) + 0.05)
+      }
+    }
+
+    await open(page, '/about')
+    await hold(page)
+    await page.getByRole('link', { name: 'Liz Wood' }).first().click()
+    await expect(heading(page)).toHaveText('Liz Wood')
+    await expect(leaving(page)).not.toHaveCount(0)
+    await expectOneTurn()
+
+    await page.getByRole('main').getByRole('link', { name: 'Shadow puppets' }).click()
+    await expect(heading(page)).toHaveText('Shadow puppets')
+    await expect(leaving(page)).not.toHaveCount(0)
+    await page.goBack()
+    await expect(heading(page)).toHaveText('Liz Wood')
+    await expect(leaving(page)).not.toHaveCount(0)
+    await expectOneTurn()
+  })
+
   test('going back, the first picture returns to its Item', async ({ page }) => {
     await open(page, '/puppets')
     // Scrolled now, where a phone has to be, and it is this scroll that going back restores.
