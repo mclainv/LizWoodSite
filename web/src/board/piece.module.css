@@ -64,6 +64,39 @@
   height: auto;
 }
 
+/* Under a finger, once it has been there a moment: a swipe only passes over. */
+.piece[data-pressed='piece'] > :not(.pin),
+.piece[data-pressed='pin'] > .pin {
+  filter: brightness(0.86);
+  transition: filter 0.1s 0.05s;
+}
+
+/* A finger hides what it holds, so a lifted Item is larger and has a shadow. */
+.piece[data-held='lifted'] {
+  scale: 1.06;
+  filter: drop-shadow(0 10px 12px rgb(0 0 0 / 0.4));
+}
+
+.piece[data-kind='item'] {
+  transition:
+    scale 0.12s,
+    filter 0.12s;
+}
+
+.piece[data-held='sliding back'] {
+  transition:
+    scale 0.12s,
+    filter 0.12s,
+    left 0.18s ease-out,
+    top 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece[data-kind='item'] {
+    transition: none;
+  }
+}
+
 .piece[data-kind='item'],
 .piece[data-kind='item'] .link {
   cursor: url('../assets/grabbing.png') 15 15, grab;

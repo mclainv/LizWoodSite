@@ -36,6 +36,9 @@
   position: relative;
   width: calc(var(--desktop-width) * var(--u));
   height: calc(var(--desktop-height) * var(--u));
+  touch-action: pinch-zoom; /* a finger moves the Items: nothing scrolls */
+  -webkit-tap-highlight-color: transparent; /* it would show the box in front, not what is pressed */
+  -webkit-touch-callout: none; /* an iPhone's preview of a link, which would end the hold */
 }
 
 /* Upright: the phone Board at the window's width, up to 600 px, scrolling down.
@@ -54,6 +57,7 @@
     width: calc(var(--phone-width) * var(--u));
     height: calc(var(--phone-height) * var(--u));
     margin: 0 auto;
+    touch-action: pan-y pinch-zoom;
   }
 }
 

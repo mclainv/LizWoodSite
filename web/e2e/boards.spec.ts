@@ -173,6 +173,41 @@ test.describe('dragging', () => {
   })
 })
 
+test.describe('the see-through parts of a picture', () => {
+  // Home's moon is a cut-out. Both points are in its box but outside the moon:
+  // the moths are behind the one, and nothing is behind the other.
+  const OVER_MOTH = { x: 471, y: 389 }
+  const OVER_PAPER = { x: 648, y: 586 }
+
+  test('a press goes to what can be seen there', async ({ page }) => {
+    await open(page, '/')
+    expect(await pieceAt(page, OVER_MOTH.x, OVER_MOTH.y)).toBe('home-moon')
+    await page.mouse.click(OVER_MOTH.x, OVER_MOTH.y)
+    await expect(page).toHaveURL('/puppets/moth-parade')
+    expect(await sameVisit(page)).toBe(true)
+  })
+
+  test('and so does one that opens a new tab', async ({ page, context }) => {
+    await open(page, '/')
+    const tab = context.waitForEvent('page')
+    await page.keyboard.down('ControlOrMeta')
+    await page.mouse.click(OVER_MOTH.x, OVER_MOTH.y)
+    await page.keyboard.up('ControlOrMeta')
+    await expect(await tab).toHaveURL('/puppets/moth-parade')
+    await expect(page).toHaveURL('/')
+  })
+
+  test('a drag moves what can be seen there, and nothing if that is the paper', async ({ page }) => {
+    await open(page, '/')
+    const moon = await boxOf(piece(page, 'home-moon'))
+    await drag(page, OVER_PAPER, { x: 80, y: 40 })
+    await drag(page, OVER_MOTH, { x: -60, y: 50 })
+    await expectBox(piece(page, 'home-moth'), moved(MOTH, -60, 50))
+    await expectBox(piece(page, 'home-moon'), moon)
+    await expect(page).toHaveURL('/')
+  })
+})
+
 test('the whole site has the hand-drawn cursors', async ({ page }) => {
   await open(page, '/')
   await expect(page.locator('body')).toHaveCSS('cursor', /cursor.*auto|data:image.*auto/)

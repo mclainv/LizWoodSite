@@ -37,7 +37,7 @@ function Corkboard({ board, onLogo }: { board: Board; onLogo?: () => void }) {
     '--phone-height': height,
   } as CSSProperties
   return (
-    <div ref={element} className={styles.board} style={sizes}>
+    <div {...visit.handlers} ref={element} className={styles.board} style={sizes}>
       <Header stack={visit.headerStack} onLogo={onLogo} />
       {board.pieces.map((piece) => {
         const props = visit.propsFor(piece)
