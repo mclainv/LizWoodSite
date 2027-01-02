@@ -1,6 +1,7 @@
 // What a mouse, a trackpad and fingers do to the pieces of one Arrangement.
 import { useEffect, useEffectEvent, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import { DESKTOP_BOARD, PHONE_WIDTH, toBoard, type Point } from '../board/coordinates.ts'
+import { HOLD, meaning } from '../board/finger.ts'
 import { frameOf, type Frame, type Part } from '../board/frame.ts'
 import type { ArrangementName } from '../content/board.ts'
 import { moveTo, under, type DeskPiece, type Move } from './desk.ts'
@@ -13,9 +14,6 @@ const LEAST = { piece: 24, pin: 10 }
 const DRAG_AFTER = 4
 /** Screen px a press may miss a picture by. */
 const MISS = { mouse: 4, finger: 10 }
-/** A finger on a piece that is not picked scrolls, unless it stays still this long (ms) or pulls sideways this far (px). */
-const HOLD = 280
-const PULL = 9
 /** Screen px from the top or bottom edge where dragging also scrolls, and how far for each frame. */
 const EDGE = 60
 const EDGE_STEP = 10
@@ -221,10 +219,10 @@ export function useHands({ arrangement, pieces, picked, part, desk, note, stage,
 
     const lifting = waiting.current
     if (lifting?.pointerId === event.pointerId) {
-      const [across, down] = [Math.abs(point.x - lifting.start.x), Math.abs(point.y - lifting.start.y)]
-      if (Math.hypot(across, down) <= PULL) return
+      const means = meaning(lifting.start, point, true)
+      if (means === 'nothing yet') return
       stopWaiting()
-      if (across > 1.3 * down) drag(event.pointerId, lifting.pick(), 'piece', 'move')
+      if (means === 'lift') drag(event.pointerId, lifting.pick(), 'piece', 'move')
       return
     }
 

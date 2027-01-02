@@ -64,7 +64,7 @@ test('a Label is pressed between its letters too', () => {
 })
 
 test('a Fixture that opens nothing is pressed through', () => {
-  const star: Piece = { ...label('star', 150, 200, 2, { link: null }), kind: 'decoration' }
+  const star: Piece = { ...label('star', 150, 200, 2, { link: null }), kind: 'decoration', pin: null }
   expect(mouse([star, item('back', 150, 220, 1)], 190, 205)).toEqual({ id: 'back', part: 'piece' })
   expect(finger([star], 150, 200)).toBeUndefined()
 })
