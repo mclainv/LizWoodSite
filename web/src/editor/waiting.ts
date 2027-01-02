@@ -1,7 +1,8 @@
 import { DESKTOP_BOARD, phoneHeight, PHONE_WIDTH, type Point } from '../board/coordinates.ts'
+import { frameOf, type Frame } from '../board/frame.ts'
 import type { ArrangementName, Spot } from '../content/board.ts'
-import { frameOf, type DeskPiece } from './desk.ts'
-import { boxOf, type Box, type Frame } from './geometry.ts'
+import type { DeskPiece } from './desk.ts'
+import { boxOf, type Box } from './geometry.ts'
 
 // Where a new piece waits until Liz places it. Worked out once, when it is
 // added, and stored, so that it doesn't wander while other pieces move.

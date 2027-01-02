@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import type { ArrangementName } from '../content/board.ts'
-import { frameOf, type DeskPiece } from './desk.ts'
-import { boxOf, framesTouch, onFrame, type Frame } from './geometry.ts'
+import { frameOf, onFrame, type Frame } from '../board/frame.ts'
+import type { DeskPiece } from './desk.ts'
+import { boxOf, framesTouch } from './geometry.ts'
 import { waitingSpot } from './waiting.ts'
 
 const opens = (project: string | null) => ({ project, board: null, url: null })

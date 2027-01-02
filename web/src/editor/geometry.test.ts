@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { boxOf, framesTouch, moveFrame, onFrame, pinFrom, pinFrame, pinchFrame, resizeFrame, turnFrame, type Frame } from './geometry.ts'
+import { onFrame, pinFrame, type Frame } from '../board/frame.ts'
+import { boxOf, framesTouch, moveFrame, pinFrom, pinchFrame, resizeFrame, turnFrame } from './geometry.ts'
 
 const frame: Frame = { x: 100, y: 200, width: 40, height: 20, rotation: 0 }
 /** Four points of it, as numbers a person can check. */

@@ -1,9 +1,10 @@
 // What a mouse, a trackpad and fingers do to the pieces of one Arrangement.
 import { useEffect, useEffectEvent, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import { DESKTOP_BOARD, PHONE_WIDTH, toBoard, type Point } from '../board/coordinates.ts'
+import { frameOf, type Frame, type Part } from '../board/frame.ts'
 import type { ArrangementName } from '../content/board.ts'
-import { frameOf, moveTo, under, type DeskPiece, type Move, type Part } from './desk.ts'
-import { moveFrame, pinchFrame, resizeFrame, turnFrame, type Corner, type Frame } from './geometry.ts'
+import { moveTo, under, type DeskPiece, type Move } from './desk.ts'
+import { moveFrame, pinchFrame, resizeFrame, turnFrame, type Corner } from './geometry.ts'
 import { isSeen } from './seen.ts'
 
 /** The smallest a corner makes a picture and a Pin, in Board units. */

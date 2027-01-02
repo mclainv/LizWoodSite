@@ -1,12 +1,10 @@
 import type { Point } from '../board/coordinates.ts'
+import { onFrame, shortest, turned, type Frame } from '../board/frame.ts'
 import type { Pin } from '../content/board.ts'
 
-// How a picture or a Pin lies on a Board, in Board units, and what the handles
-// and fingers do to it. Each gesture is worked out from where things were when
-// it started, so rounding never adds up.
+// What the handles and fingers do to a picture or a Pin on a Board. Each gesture
+// is worked out from where things were when it started, so rounding never adds up.
 
-/** Its centre, size and turn in degrees. */
-export type Frame = { x: number; y: number; width: number; height: number; rotation: number }
 /** Which corner: left or right, top or bottom. */
 export type Corner = readonly [-1 | 1, -1 | 1]
 export type Box = { left: number; top: number; right: number; bottom: number }
@@ -17,15 +15,6 @@ const UPRIGHT = 2
 const STEP = 10
 
 const limit = (value: number, least: number, most: number) => Math.min(Math.max(value, least), most)
-
-function turned({ x, y }: Point, degrees: number): Point {
-  const angle = (degrees * Math.PI) / 180
-  const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
-  return { x: x * cos - y * sin, y: x * sin + y * cos }
-}
-
-/** The same turn, from -180 up to 180 degrees. */
-const shortest = (degrees: number) => ((((degrees + 180) % 360) + 360) % 360) - 180
 
 export function moveFrame(frame: Frame, from: Point, to: Point): Frame {
   return { ...frame, x: frame.x + to.x - from.x, y: frame.y + to.y - from.y }
@@ -64,28 +53,8 @@ export function pinchFrame(frame: Frame, from: Fingers, to: Fingers, least: numb
   return { ...moveFrame(frame, middle(from), middle(to)), ...scaled(frame, by), rotation }
 }
 
-/** A point of the Board as a share of the picture: 0 to 1 is on it. */
-export function onFrame(point: Point, frame: Frame): Point {
-  const { x, y } = turned({ x: point.x - frame.x, y: point.y - frame.y }, -frame.rotation)
-  return { x: x / frame.width + 0.5, y: y / frame.height + 0.5 }
-}
-
-type PinSpot = Omit<Pin, 'picture'>
-
-/** Where a Pin is on the Board. `proportion` is its picture's width by its height. */
-export function pinFrame(picture: Frame, pin: PinSpot, proportion: number): Frame {
-  const from = turned({ x: (pin.x - 0.5) * picture.width, y: (pin.y - 0.5) * picture.height }, picture.rotation)
-  return {
-    x: picture.x + from.x,
-    y: picture.y + from.y,
-    width: pin.width,
-    height: pin.width / proportion,
-    rotation: shortest(picture.rotation + pin.rotation),
-  }
-}
-
 /** The Pin to store for one that is put at `pin` on the Board. Its centre stays on the picture, or close by. */
-export function pinFrom(picture: Frame, pin: Frame): PinSpot {
+export function pinFrom(picture: Frame, pin: Frame): Omit<Pin, 'picture'> {
   const { x, y } = onFrame(pin, picture)
   return {
     x: limit(x, -0.1, 1.1),

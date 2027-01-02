@@ -1,7 +1,8 @@
 import { clampToBoard, DESKTOP_BOARD, PHONE_WIDTH, pictureIn, type Point } from '../board/coordinates.ts'
+import { frameOf, onFrame, type Frame, type Part } from '../board/frame.ts'
 import type { ArrangementName, Picture, Piece, Pin, Spot } from '../content/board.ts'
 import type { Edits } from './edits.ts'
-import { framesTouch, onFrame, pinFrame, pinFrom, type Frame } from './geometry.ts'
+import { framesTouch, pinFrom } from './geometry.ts'
 import type { Draft } from './what-changed.ts'
 
 // The pieces of a Board as the Editor handles them: read from the Draft, found
@@ -15,9 +16,6 @@ export type DeskPiece = Piece & {
   /** What visitors open with it. */
   opens: { project: string | null; board: string | null; url: string | null }
 }
-
-/** A piece is worked as a whole, or by its Pin alone. */
-export type Part = 'piece' | 'pin'
 
 type File = Draft['media'][number]
 
@@ -70,15 +68,6 @@ export function nameOf({ kind, alt }: Pick<Piece, 'kind' | 'alt'>): string {
 export function shownAt(piece: DeskPiece, arrangement: ArrangementName): Piece | undefined {
   const spot = piece.spots[arrangement]
   return spot && { ...piece, picture: pictureIn(piece, arrangement), spots: { desktop: spot, phone: spot } }
-}
-
-/** Where a piece that is in this Arrangement lies, or its Pin. */
-export function frameOf(piece: DeskPiece, arrangement: ArrangementName, part: Part): Frame {
-  const { x, y, width, rotation } = piece.spots[arrangement]!
-  const picture = pictureIn(piece, arrangement)
-  const frame = { x, y, width, height: (width * picture.height) / picture.width, rotation }
-  if (part === 'piece' || !piece.pin) return frame
-  return pinFrame(frame, piece.pin, piece.pin.picture.width / piece.pin.picture.height)
 }
 
 export type Move = { id: string; spots?: Partial<Record<ArrangementName, Partial<Spot>>>; pin?: Partial<Pin>; edits: Edits }

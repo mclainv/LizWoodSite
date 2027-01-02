@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { draft as rows } from '../../test-site/draft.ts'
+import { frameOf } from '../board/frame.ts'
 import { applyEdits } from './apply-edits.ts'
-import { frameOf, moveTo, nameOf, piecesOn, restack, shownAt, under, withMove, type DeskPiece } from './desk.ts'
+import { moveTo, nameOf, piecesOn, restack, shownAt, under, withMove, type DeskPiece } from './desk.ts'
 import type { Draft } from './what-changed.ts'
 
 const draft: Draft = { shape: 1, ...rows }
