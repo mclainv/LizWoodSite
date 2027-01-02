@@ -186,6 +186,21 @@ test.describe('with real touches', () => {
     expect(await scrolled(page)).toBe(0)
   })
 
+  test('a finger whose lifting was never told does not stop the next one', async ({ page }) => {
+    await open(page, '/')
+    // As when a phone shows something of its own in the middle of a drag.
+    await page.evaluate(() => {
+      const lose = (event: Event) => event.stopImmediatePropagation()
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) window.addEventListener(type, lose, true)
+      Object.assign(window, { tellAgain: () => ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) => window.removeEventListener(type, lose, true)) })
+    })
+    await touch(page, { from: ON_MOTH, to: { x: ON_MOTH.x + 20, y: ON_MOTH.y }, holdMs: 400 })
+    await page.evaluate(() => (window as unknown as { tellAgain: () => void }).tellAgain())
+    await touch(page, { from: { x: 250, y: 360 }, to: { x: 250, y: 460 }, holdMs: 400 }) // the moon
+    await expect.poll(async () => (await boxOf(piece(page, 'home-moon')))[1]).toBeGreaterThan(330)
+    await expect(piece(page, 'home-moth')).not.toHaveAttribute('data-held')
+  })
+
   test('two fingers, which zoom, lift nothing', async ({ page }) => {
     await open(page, '/')
     const item = await boxOf(piece(page, 'home-moth'))

@@ -56,11 +56,10 @@ export function usePresses(boardElement: RefObject<HTMLElement | null>, pieces: 
 
   function down(event: PointerEvent) {
     const byFinger = event.pointerType === 'touch'
-    if (byFinger && press.current?.isDown) {
-      // A second finger: together they zoom.
-      if (!press.current.grab) over(press.current)
-      return
-    }
+    // A second finger: together they zoom. Once one has hold of an Item, it is the only one that counts.
+    const isSecond = byFinger && !event.isPrimary
+    if (press.current?.isDown && !(isSecond && press.current.grab)) over(press.current)
+    if (isSecond) return
     press.current = undefined
     const target = event.target as Element
     // The Header and the Credit look after themselves.
