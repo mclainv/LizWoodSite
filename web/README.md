@@ -74,7 +74,24 @@ Home, About and the Categories are not in the database: they are in `src/content
 
 **A video** of a Gallery is shown as `<video preload="metadata">` with `#t=0.001` on its address, so that phones draw a still frame. Nothing makes the still in advance: the browser fetches the start of the file and its index to draw it, which for the 92 MB video is a few MB. An MP4 with its index at the front would cost less.
 
-**To change what a copy holds**, raise `COPY_SHAPE` and turn older copies into the new form in `siteFrom()`. The newest copy may be older than the code.
+**To change what a copy holds**, raise `COPY_SHAPE` and turn older copies into the new form in `siteFrom()`. The newest copy may be older than the code. A column that older copies can do without, as `media.visible` is, needs no new form.
+
+## The Boards by mouse and finger
+
+Everything is in `src/board/`. `pressed.ts` says what is under a point, `usePresses.ts` what a press means, and `useVisit.ts` what it changes.
+
+| | A mouse | A finger |
+| --- | --- | --- |
+| Opens | A click on a picture or a Label | A tap |
+| Unpins | A click on the Pin | A tap on the Pin, or within 44 px of room around its middle |
+| Moves an Item | A drag of more than 5 px | A hold of 0.28 s, or a pull sideways. On a sideways phone, where nothing scrolls, a pull any way |
+| Scrolls | The wheel | A swipe up or down, wherever it starts. An Item held near the top or bottom of the screen scrolls the Board along |
+
+- **A press goes to what can be seen there.** A browser only knows the box round a picture, so what is under a point is worked out, from the map in `media.visible`. A Label counts as a whole, and a Fixture that opens nothing is pressed through. A picture without a map is solid, which includes all of them in copies saved before 2027.
+- **Links stay links and Pins stay buttons.** When the browser clicks on the wrong one, `usePresses.ts` stops that click and sends the same one to the right one. Clicks from the keyboard or a screen reader are left alone.
+- **A Pin's room is at most half its picture's short side**, so that there is always some picture left for opening.
+- **What a tap, a swipe and a hold are** is in `finger.ts`, which the Editor uses too.
+- **The pointing hand and a middle click** still go by the box in front.
 
 ## Changing pages
 

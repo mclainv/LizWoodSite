@@ -221,7 +221,7 @@ These are gaps the rebuild is meant to close, listed so nobody looks for them in
 
 These seven were marked **Decide** until the developer settled them on Liz's behalf on 2026-12-03, in [Which unclear behaviours of the current site are intended?](https://github.com/mclainv/LizWoodSite/issues/15). The lines above carry the same answers in place.
 
-1. **Fall speed.** One speed on every Board: the quick drop Home has today.
+1. **Fall speed.** One speed on every Board, and on a phone as on a computer: the quick drop Home has today.
 2. **The About Item.** Liz's signed polaroid opens her Instagram in a new tab, wired in by the developer. Otherwise an Item's link is optional, and the links Liz sets open only Categories and Projects.
 3. **Labels.** A Label opens the Category or Project of the Items beside it, through a link stored on the Label itself. Signs that caption nothing stay plain.
 4. **Grabbing cursor.** Kept: the grabbing hand shows whenever the pointer is over an Item.
@@ -229,4 +229,4 @@ These seven were marked **Decide** until the developer settled them on Liz's beh
 6. **Video.** It waits for the visitor to press play, and plays with sound.
 7. **Full-size viewer.** It steps to the next and previous image.
 
-Left to the prototypes: the exact fall on a phone (touch), and the video's still frame and how stepping looks (navigation and Project pages).
+Left to the prototypes: the video's still frame and how stepping looks (navigation and Project pages).
