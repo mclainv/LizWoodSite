@@ -1,9 +1,10 @@
+import type { CopyTables } from '../content/published-copy.ts'
 import { LARGEST_PICTURE, LARGEST_VIDEO, NOT_A_PICTURE, PART, PICTURES, TOO_LARGE, VIDEO, VIDEO_TOO_LARGE } from '../editor/accepted.ts'
 import type { Refused } from './change-draft.ts'
 import type { RunBatch } from './database.ts'
 import { columnsOf } from './draft-tables.ts'
 
-export type Uploaded = { file: { id: string; file: string; kind: 'image' | 'video'; width: number; height: number } }
+export type Uploaded = { file: CopyTables['media'][number] }
 /** A video that is on its way, and one part of it that has arrived. */
 export type Begun = { upload: string }
 export type Part = { etag: string }

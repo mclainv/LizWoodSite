@@ -288,7 +288,7 @@ test('the backup holds what Recently removed held, so that nothing is nowhere', 
   expect(saved.removal[0]!.contents.gallery_entry).toContainEqual(
     { id: 'g-late', project_id: 'p-moth', media_id: 'late', alt: 'Added since', position: 3 },
   )
-  expect(saved.media).toContainEqual({ id: 'late', file: 'new/late.png', kind: 'image', width: 1, height: 1 })
+  expect(saved.media).toContainEqual({ id: 'late', file: 'new/late.png', kind: 'image', width: 1, height: 1, visible: null })
   await daily('2026-12-29T09:00:00Z')
   expect(await stillThere('late')).toEqual({ row: true, object: true })
 })

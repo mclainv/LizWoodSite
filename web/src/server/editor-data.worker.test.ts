@@ -37,7 +37,7 @@ test('the ready-made files come with it, used or not, and never become part of a
   expect(draft.media.map((m) => m.id)).not.toContain('tape')
   await save()
   expect((await read(1)).live?.site.media.find((m) => m.id === 'pink-pin')).toEqual({
-    id: 'pink-pin', file: 'pins/pink-pin.png', kind: 'image', width: 16, height: 16,
+    id: 'pink-pin', file: 'pins/pink-pin.png', kind: 'image', width: 16, height: 16, visible: null,
   })
 })
 
