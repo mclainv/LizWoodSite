@@ -24,9 +24,9 @@ beforeEach(() => env.MEDIA.delete(key))
 
 test('a picture is stored under a name of its own, and answered with its row', async () => {
   const answer = await send()
-  const row = { id, file: key, kind: 'image', width: 300, height: 200 }
+  const row = { id, file: key, kind: 'image', width: 300, height: 200, visible: null }
   expect(await answer.json()).toEqual({ file: row })
-  expect(await stored()).toEqual([{ ...row, visible: null }])
+  expect(await stored()).toEqual([row])
   const file = await env.MEDIA.get(key)
   expect(file?.httpMetadata?.contentType).toBe('image/png')
   expect(await file?.text()).toBe('a picture')
@@ -43,8 +43,9 @@ test('sent again, because its answer never came, it is the same file', async () 
 
 test('it keeps where the picture can be seen', async () => {
   const visible = JSON.stringify({ w: 4, h: 2, cells: btoa('\u00f0') })
-  await send({ query: `name=a.png&width=300&height=200&visible=${encodeURIComponent(visible)}` })
+  const answer = await send({ query: `name=a.png&width=300&height=200&visible=${encodeURIComponent(visible)}` })
   expect((await stored())[0]?.visible).toBe(visible)
+  expect(await answer.json()).toMatchObject({ file: { visible } }) // for the preview, before the Draft is read again
 })
 
 test.each([
@@ -93,7 +94,7 @@ test('a film goes up in parts, and is one file in the end', async () => {
   expect(await env.MEDIA.head(film)).toBeNull()
   const first = 'a'.repeat(PART)
   const etags = [await part(upload, 1, first), await part(upload, 2, 'the end')]
-  const row = { id, file: film, kind: 'video', width: 1920, height: 1080 }
+  const row = { id, file: film, kind: 'video', width: 1920, height: 1080, visible: null }
   expect(await (await finish(upload, etags)).json()).toEqual({ file: row })
   expect(await stored()).toEqual([{ ...row, visible: null }])
   const file = await env.MEDIA.get(film)
@@ -105,7 +106,7 @@ test('a film whose last answer never came can be finished again, and begun again
   const upload = await begin()
   const etags = [await part(upload, 1, 'a short film')]
   await finish(upload, etags)
-  const row = { id, file: film, kind: 'video', width: 1920, height: 1080 }
+  const row = { id, file: film, kind: 'video', width: 1920, height: 1080, visible: null }
   expect(await (await finish(upload, etags)).json()).toEqual({ file: row })
   // It is there already, so there is nothing to send.
   expect(await (await put('?name=other.mp4&width=1920&height=1080')).json()).toEqual({ file: row })

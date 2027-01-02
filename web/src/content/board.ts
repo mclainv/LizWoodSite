@@ -9,7 +9,15 @@ export type Picture = {
   /** Real size in pixels: the only source of a piece's proportions. */
   width: number
   height: number
+  /** Where it can be seen. Left out of a picture without see-through parts. */
+  seen?: SeenMap
 }
+
+/**
+ * A grid of `w` by `h` laid over a picture. `cells` has one bit for each of its
+ * cells, rows first, in base64: set where the picture can be seen.
+ */
+export type SeenMap = { w: number; h: number; cells: string }
 
 export type Pin = {
   picture: Picture

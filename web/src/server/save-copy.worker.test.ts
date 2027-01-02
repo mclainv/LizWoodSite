@@ -34,6 +34,13 @@ test('a copy holds the Draft as it was when it was saved', async () => {
   })
 })
 
+test('a copy says where a picture with see-through parts can be seen', async () => {
+  await saveCopy(run, 'liz@example.com', fixedPages.categories)
+  const { media } = (await newest())!.site
+  expect(media.find(({ id }) => id === 'moon')!.visible).toMatch(/^{"w":16,"h":16,"cells":"/)
+  expect(media.find(({ id }) => id === 'moth')!.visible).toBeNull()
+})
+
 test('an Unfinished Project stays behind, with its Gallery and the Item that opens it', async () => {
   await saveCopy(run, 'liz@example.com', fixedPages.categories)
   const { site } = (await newest())!

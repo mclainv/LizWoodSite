@@ -118,6 +118,21 @@ test('an Item carries its Pin, its place in each Arrangement and its own phone p
   ])
 })
 
+test('a picture on a Board says where it can be seen, if parts of it are see-through', () => {
+  const map = { w: 2, h: 1, cells: 'gA==' }
+  const site = siteWith({
+    media: [image('title'), image('words'), { ...image('moth'), visible: JSON.stringify(map) }, { ...image('pin'), visible: null }],
+    piece: [piece('p'), piece('q', { media_id: 'pin' })],
+    placement: [...both('p'), place('q', 'desktop'), place('q', 'phone', 'moth')],
+  })
+  const [p, q] = pieces(site)
+  expect(p!.picture).toEqual({ file: 'moth.png', ...size, seen: map })
+  expect(q!.picture).toEqual({ file: 'pin.png', ...size })
+  expect(q!.spots.phone!.picture).toEqual({ file: 'moth.png', ...size, seen: map })
+  // Nothing on a Project's page is touched through, so its visitors don't download it.
+  expect(gallery(site)[0]).toEqual({ kind: 'image', alt: '', picture: { file: 'moth.png', ...size } })
+})
+
 test.each([
   [{ link_board: 'about' }, { to: 'page', path: '/about' }],
   [{ link_board: 'home' }, { to: 'page', path: '/' }],

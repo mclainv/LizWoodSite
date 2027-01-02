@@ -1,10 +1,11 @@
 // The desk: a Board in both its Arrangements, and the piece that is picked.
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PHONE_WIDTH, DESKTOP_BOARD, toBoard, type Point } from '../board/coordinates.ts'
+import { frameOf, type Part } from '../board/frame.ts'
 import type { ArrangementName } from '../content/board.ts'
 import { newPiece, openInstead } from './add.ts'
 import { AddSheet } from './AddSheet.tsx'
-import { frameOf, moveTo, piecesOn, restack, withMove, type DeskPiece, type Move, type Part, type Restack } from './desk.ts'
+import { moveTo, piecesOn, restack, withMove, type DeskPiece, type Move, type Restack } from './desk.ts'
 import type { Edits } from './edits.ts'
 import type { Keeper, Kept } from './keeper.ts'
 import type { FirstPick } from './places.ts'

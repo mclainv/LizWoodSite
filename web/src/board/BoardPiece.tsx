@@ -1,4 +1,4 @@
-import type { AnimationEvent, ComponentProps, CSSProperties, ReactNode } from 'react'
+import type { AnimationEvent, CSSProperties, ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { ArrangementName, Link as PieceLink, Piece, Spot } from '../content/board.ts'
 import { sized } from '../content/media-path.ts'
@@ -11,13 +11,13 @@ export type BoardPieceProps = {
   stack: Partial<Record<ArrangementName, number>>
   /** What differs from the stored spots, for instance where it has been moved to. */
   moved?: Partial<Record<ArrangementName, Partial<Spot>>>
+  /** A finger has hold of it, or has let go of it past the Board's edge. */
+  held?: 'lifted' | 'sliding back'
   /** Set while it falls: how far in Board units, and for how long after the pause. */
   falling?: { distance: number; seconds: number }
   onFallen?: () => void
   /** For the Pin, which is a button only when there is this to call. */
   onUnpin?: (pin: HTMLElement) => void
-  /** For the box that holds the picture and the Pin. */
-  handlers?: Omit<ComponentProps<'div'>, 'children' | 'className' | 'style'>
   /** Drawn over the picture, turning with it. */
   children?: ReactNode
 }
@@ -26,7 +26,7 @@ export type BoardPieceProps = {
  * One Item or Fixture, holding both Arrangements' numbers: the stylesheet picks
  * the ones for this screen, so it is in place before any script runs.
  */
-export function BoardPiece({ piece, stack, moved, falling, onFallen, onUnpin, handlers, children }: BoardPieceProps) {
+export function BoardPiece({ piece, stack, moved, held, falling, onFallen, onUnpin, children }: BoardPieceProps) {
   const desktop = piece.spots.desktop && { ...piece.spots.desktop, ...moved?.desktop }
   const phone = piece.spots.phone && { ...piece.spots.phone, ...moved?.phone }
   const desktopPicture = pictureIn(piece, 'desktop')
@@ -66,12 +66,12 @@ export function BoardPiece({ piece, stack, moved, falling, onFallen, onUnpin, ha
 
   return (
     <div
-      {...handlers}
       className={falling ? `${styles.piece} ${styles.falling}` : styles.piece}
       style={style}
       data-piece={piece.id}
       data-kind={piece.kind}
       data-only={only}
+      data-held={held}
       inert={falling !== undefined}
       onAnimationEnd={(event: AnimationEvent) => event.target === event.currentTarget && onFallen?.()}
     >

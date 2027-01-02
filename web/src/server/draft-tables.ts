@@ -9,7 +9,7 @@ export type Table = keyof CopyTables
 export type Sources = Record<Exclude<Table, 'media'>, string>
 
 const tables: { [T in Table]: { order: string; columns: (keyof CopyTables[T][number] & string)[] } } = {
-  media: { order: 'id', columns: ['id', 'file', 'kind', 'width', 'height'] },
+  media: { order: 'id', columns: ['id', 'file', 'kind', 'width', 'height', 'visible'] },
   project: {
     order: 'id',
     columns: ['id', 'category', 'slug', 'name', 'title_media_id', 'description_media_id', 'description_text'],

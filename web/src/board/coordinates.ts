@@ -11,6 +11,9 @@ export const PHONE_SCREEN = '(orientation: portrait)'
 
 export const DESKTOP_BOARD: Size = { width: 1500, height: 860 }
 export const PHONE_WIDTH = 390
+export const boardWidth = (arrangement: ArrangementName) => (arrangement === 'desktop' ? DESKTOP_BOARD.width : PHONE_WIDTH)
+/** The Arrangement this screen shows. */
+export const arrangementNow = (): ArrangementName => (window.matchMedia(PHONE_SCREEN).matches ? 'phone' : 'desktop')
 /** How far a phone Board goes on below its lowest piece. */
 const PHONE_FOOT = 104
 

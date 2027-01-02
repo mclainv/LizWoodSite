@@ -22,7 +22,8 @@ const place = (piece_id: string, arrangement: PlacementRow['arrangement'], spot:
 
 export const draft: DraftRows = {
   media: [
-    image('moon', 'home/cut-out-moon.png', 64, 64), // a cut-out: clear outside the circle
+    // A cut-out: clear outside the circle, as its map says.
+    { ...image('moon', 'home/cut-out-moon.png', 64, 64), visible: '{"w":16,"h":16,"cells":"AAAH8B/4P/w//n/+f/5//n/+f/5//n/+P/wf+A/wAAA="}' },
     image('label-puppets', 'home/label-puppets.png', 80, 24),
     image('moth', 'puppets/moth-parade.png', 90, 60),
     image('label-moth', 'puppets/label-moth-parade.png', 70, 20),

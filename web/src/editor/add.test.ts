@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest'
 import { draft as rows } from '../../test-site/draft.ts'
+import { frameOf } from '../board/frame.ts'
 import type { ReadyFile } from '../server/editor-data.ts'
 import { newPiece, openInstead } from './add.ts'
 import { applyEdits } from './apply-edits.ts'
-import { frameOf, piecesOn } from './desk.ts'
+import { piecesOn } from './desk.ts'
 import { framesTouch } from './geometry.ts'
 import type { Draft } from './what-changed.ts'
 

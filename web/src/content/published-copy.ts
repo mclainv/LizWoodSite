@@ -1,5 +1,5 @@
 import type { DraftRows } from '../../build/draft-rows.ts'
-import type { ArrangementName, Board, Link, Picture, Piece, Spot } from './board.ts'
+import type { ArrangementName, Board, Link, Picture, Piece, Spot, SeenMap } from './board.ts'
 import type { Entry, Gallery } from './gallery.ts'
 import { mediaPath } from './media-path.ts'
 import type { FixedPages, Project, Site } from './site.ts'
@@ -13,7 +13,15 @@ export const COPY_SHAPE = 1
 
 /** The rows of the Draft's tables that a copy holds (migrations/0002_draft.sql). */
 export type CopyTables = {
-  media: { id: string; file: string; kind: 'image' | 'video'; width: number; height: number }[]
+  media: {
+    id: string
+    file: string
+    kind: 'image' | 'video'
+    width: number
+    height: number
+    /** The JSON of a `SeenMap`. Copies saved before 2027 don't say. */
+    visible?: string | null
+  }[]
   project: {
     id: string
     category: string
@@ -91,6 +99,11 @@ function read(copy: DraftRows, fixed: FixedPages): { site: Site; problems: strin
     if (found && found.kind !== 'image') problems.push(`${user} uses ${found.file}, which is not a picture`)
     return file(id, user)
   }
+  /** As a Board needs it, where a press on a see-through part goes to what is underneath. */
+  const pictureOnBoard = (id: string, user: string): Picture => {
+    const map = media.get(id)?.visible
+    return { ...picture(id, user), ...(map && { seen: JSON.parse(map) as SeenMap }) }
+  }
 
   const galleryRows = (projectId: string) =>
     copy.gallery_entry.filter((e) => e.project_id === projectId).sort((a, b) => a.position - b.position)
@@ -137,7 +150,7 @@ function read(copy: DraftRows, fixed: FixedPages): { site: Site; problems: strin
   for (const row of copy.placement) {
     const { x, y, width, rotation, stack } = row
     const spot: Spot = { x, y, width, rotation, stack }
-    if (row.media_id !== null) spot.picture = picture(row.media_id, row.piece_id)
+    if (row.media_id !== null) spot.picture = pictureOnBoard(row.media_id, row.piece_id)
     spots.set(row.piece_id, { ...spots.get(row.piece_id), [row.arrangement]: spot })
   }
 
@@ -147,7 +160,7 @@ function read(copy: DraftRows, fixed: FixedPages): { site: Site; problems: strin
     if (row.kind === 'decoration' ? count !== 1 : count !== 2) {
       problems.push(`${row.id} is on ${count} Arrangement(s), and a ${row.kind} belongs on ${row.kind === 'decoration' ? 1 : 2}`)
     }
-    const base = { id: row.id, picture: picture(row.media_id, row.id), alt: row.alt, link: linkOf(row), spots: placed }
+    const base = { id: row.id, picture: pictureOnBoard(row.media_id, row.id), alt: row.alt, link: linkOf(row), spots: placed }
     if (row.kind !== 'item') return { ...base, kind: row.kind, pin: null }
     // The table insists that an Item has all of its Pin.
     const pin = {

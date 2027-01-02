@@ -8,11 +8,11 @@ type Pictures = 'title_media_id' | 'description_media_id'
 
 /**
  * Rows for the Draft's tables. As in a published copy, except that a Project may
- * be Unfinished, that an Item's picture may say where it can be seen, and that a
- * file may be one of the ready-made ones the Editor offers.
+ * be Unfinished, and that a file may be one of the ready-made ones the Editor
+ * offers.
  */
 export type DraftRows = Omit<CopyTables, 'project' | 'media'> & {
-  media: (CopyTables['media'][number] & { visible?: string | null; ready?: Ready | null })[]
+  media: (CopyTables['media'][number] & { ready?: Ready | null })[]
   project: (Omit<ProjectRow, Pictures> & { [Column in Pictures]: string | null })[]
 }
 
